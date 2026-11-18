@@ -1,0 +1,27 @@
+Build-Information
+=================
+
+Version        : v3.1
+Programmdatei  : OpenLoco.exe, gebaut am 19.11.2026 00:13 (Ortszeit)
+Konfiguration  : Release / x64, Visual Studio 2022
+Netzwerkversion: 3 (Instanzen mit abweichender Version werden abgelehnt)
+
+Neueste Quelldatei: OpenLoco\src\Network\MultiplayerVersion.h (19.11.2026 00:13 Ortszeit)
+
+STAND: AKTUELL - die Programmdatei ist neuer als jede Quelldatei.
+
+Selbsttest: bestanden (19.11.2026 00:17)
+
+OpenLoco.pdb liegt nicht im Repository, sondern als OpenLoco-Mehrspieler-v3.1-pdb.zip
+am GitHub-Release v3.1. Sie muss exakt zu dieser exe passen, sonst stehen in
+CRASH-STACK-Zeilen keine Funktionsnamen.
+
+Inhalt
+------
+OpenLoco.exe       das Spiel
+data\              Sprachdateien und Objekte. Gehoeren neben die exe.
+SETUP\openloco.yml vollstaendige kommentierte Konfiguration
+LIESMICH.txt       Installations- und Spielanleitung fuer Mitspieler
+
+Nicht enthalten: die Originaldaten von Chris Sawyer's Locomotion. Die braucht
+jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.

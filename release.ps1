@@ -1,0 +1,206 @@
+<#
+Veroeffentlicht eine neue Version des Mehrspieler-Builds.
+
+  .\release.ps1                  # bauen, Selbsttest, committen, taggen, pushen, Release
+  .\release.ps1 -Probelauf       # nur bauen und testen, nichts committen oder hochladen
+  .\release.ps1 -OhneSelbsttest  # Selbsttest auslassen (nur im Notfall)
+
+Ablauf
+ 1. Naechste Versionsnummer: v<Netzwerkversion>.<n+1>. Die erste Zahl ist immer
+    kNetworkVersion aus Network.h - gleiche erste Zahl heisst: kann zusammen spielen.
+ 2. Release-Notizen = Abschnitt "## Unveroeffentlicht" (mit oe) oben in CHANGELOG.md.
+    Ist er leer, wird abgebrochen: ein Release ohne Beschreibung gibt es nicht.
+ 3. Versionsnummer in Network\MultiplayerVersion.h schreiben, Release/x64 bauen.
+ 4. Selbsttest (selbsttest.ps1); muss bestehen.
+ 5. gitlab\build auffrischen, BUILD-INFO.txt schreiben, Changelog-Abschnitt in
+    "## vX.Y - Datum" umbenennen und einen neuen leeren "Unveroeffentlicht" anlegen.
+ 6. Commit "Release vX.Y", annotierter Tag vX.Y, Push (Deploy Key, SSH-Alias github-openloco).
+ 7. Wenn gh angemeldet ist: GitHub-Release mit Notizen, Spiel-Zip und pdb-Zip.
+ 8. MultiplayerVersion.h auf "vX.Y-dev", damit spaetere lokale Builds nicht wie das
+    Release aussehen.
+#>
+param(
+    [switch]$Probelauf,
+    [switch]$OhneSelbsttest,
+    [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\anfaenger_2026-11-18.SV5'),
+    [int]$Dauerlauf = 0
+)
+
+# Nicht 'Stop': git und gh schreiben Statusmeldungen auf stderr, und Windows PowerShell 5.1
+# macht daraus bei 'Stop' einen Abbruch, obwohl alles geklappt hat. Externe Programme werden
+# ueber $LASTEXITCODE geprueft, wichtige Cmdlets einzeln mit -ErrorAction Stop.
+$ErrorActionPreference = 'Continue'
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$unreleased = 'Unver' + [char]0x00F6 + 'ffentlicht'
+
+$gitlab = $PSScriptRoot
+$root = (Resolve-Path (Join-Path $gitlab '..')).Path
+$src = Join-Path $root 'src\OpenLoco\src'
+$versionHeader = Join-Path $src 'Network\MultiplayerVersion.h'
+$networkHeader = Join-Path $src 'Network\Network.h'
+$solution = Join-Path $root 'build\windows\openloco.sln'
+$releaseDir = Join-Path $root 'build\windows\Release'
+$changelog = Join-Path $gitlab 'CHANGELOG.md'
+$buildInfo = Join-Path $gitlab 'build\BUILD-INFO.txt'
+
+function Stop-Release([string]$grund) {
+    Write-Host "ABBRUCH: $grund" -ForegroundColor Red
+    exit 1
+}
+
+function Set-MultiplayerVersion([string]$version) {
+    $text = [IO.File]::ReadAllText($versionHeader, $utf8)
+    $neu = [regex]::Replace($text, 'kMultiplayerVersion = "[^"]*"', "kMultiplayerVersion = `"$version`"")
+    [IO.File]::WriteAllText($versionHeader, $neu, $utf8)
+}
+
+# --- Voraussetzungen -------------------------------------------------------------
+Push-Location $gitlab
+try {
+    git rev-parse --is-inside-work-tree 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { Stop-Release "gitlab\ ist kein Git-Repository." }
+    $remote = git remote get-url origin 2>$null
+    if (-not $remote) { Stop-Release "Kein Remote 'origin' eingerichtet." }
+    $repoSlug = ([regex]::Match($remote, '[:/]([^/:]+/[^/]+?)(\.git)?$')).Groups[1].Value
+
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\amd64\MSBuild.exe' | Select-Object -First 1
+    if (-not $msbuild) { Stop-Release "MSBuild nicht gefunden." }
+
+    # --- 1. Versionsnummer ---------------------------------------------------------
+    $net = [regex]::Match([IO.File]::ReadAllText($networkHeader), 'kNetworkVersion\s*=\s*(\d+)').Groups[1].Value
+    if (-not $net) { Stop-Release "kNetworkVersion nicht gefunden." }
+    git fetch --tags --quiet origin 2>$null
+    $letzte = git tag --list "v$net.*" | ForEach-Object { if ($_ -match "^v$net\.(\d+)$") { [int]$Matches[1] } } | Measure-Object -Maximum
+    $n = if ($letzte.Count -gt 0) { [int]$letzte.Maximum } else { 0 }
+    $version = "v$net.$($n + 1)"
+    Write-Host "Neue Version: $version  (Repository $repoSlug)"
+
+    # --- 2. Release-Notizen --------------------------------------------------------
+    $clText = [IO.File]::ReadAllText($changelog, $utf8)
+    $m = [regex]::Match($clText, "(?ms)^## $unreleased[^\r\n]*\r?\n(.*?)(?=^## |\z)")
+    if (-not $m.Success) { Stop-Release "CHANGELOG.md hat keinen Abschnitt '## $unreleased'." }
+    $notizen = $m.Groups[1].Value.Trim()
+    if (-not $notizen) { Stop-Release "Der Abschnitt '## $unreleased' in CHANGELOG.md ist leer." }
+
+    # --- 3. Bauen -------------------------------------------------------------------
+    $vorher = [IO.File]::ReadAllText($versionHeader, $utf8)
+    Set-MultiplayerVersion $version
+    Write-Host "Baue Release/x64 ..."
+    & $msbuild $solution /p:Configuration=Release /p:Platform=x64 /m /v:minimal /nologo | Select-String -Pattern ' error ' | ForEach-Object { Write-Host $_.Line }
+    if ($LASTEXITCODE -ne 0) {
+        [IO.File]::WriteAllText($versionHeader, $vorher, $utf8)
+        Stop-Release "Build fehlgeschlagen."
+    }
+
+    # --- 4. Selbsttest ---------------------------------------------------------------
+    if (-not $OhneSelbsttest) {
+        & (Join-Path $gitlab 'selbsttest.ps1') -Spielstand $Spielstand -Dauerlauf $Dauerlauf
+        if ($LASTEXITCODE -ne 0) {
+            [IO.File]::WriteAllText($versionHeader, $vorher, $utf8)
+            Stop-Release "Selbsttest nicht bestanden - kein Release."
+        }
+    }
+
+    if ($Probelauf) {
+        [IO.File]::WriteAllText($versionHeader, $vorher, $utf8)
+        Write-Host "Probelauf: Build und Selbsttest in Ordnung. $version wuerde jetzt veroeffentlicht." -ForegroundColor Green
+        Write-Host "Notizen:"; Write-Host $notizen
+        exit 0
+    }
+
+    # --- 5. Build-Ordner, BUILD-INFO, Changelog ------------------------------------
+    cmd /c (Join-Path $gitlab 'build-auffrischen.cmd') | Out-Null
+    if ($LASTEXITCODE -ne 0) { Stop-Release "build-auffrischen.cmd fehlgeschlagen." }
+
+    $exe = Get-Item (Join-Path $releaseDir 'OpenLoco.exe')
+    $neueste = Get-ChildItem (Join-Path $root 'src') -Recurse -File -Include *.cpp, *.h, *.hpp | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $relName = $neueste.FullName.Substring((Join-Path $root 'src').Length + 1)
+    $passt = $exe.LastWriteTime -ge $neueste.LastWriteTime
+    $info = @"
+Build-Information
+=================
+
+Version        : $version
+Programmdatei  : OpenLoco.exe, gebaut am $($exe.LastWriteTime.ToString('dd.MM.yyyy HH:mm')) (Ortszeit)
+Konfiguration  : Release / x64, Visual Studio 2022
+Netzwerkversion: $net (Instanzen mit abweichender Version werden abgelehnt)
+
+Neueste Quelldatei: $relName ($($neueste.LastWriteTime.ToString('dd.MM.yyyy HH:mm')) Ortszeit)
+
+STAND: $(if ($passt) { 'AKTUELL - die Programmdatei ist neuer als jede Quelldatei.' } else { 'VERALTET - es gibt Quelldateien, die neuer sind als die Programmdatei!' })
+
+Selbsttest: $(if ($OhneSelbsttest) { 'AUSGELASSEN' } else { 'bestanden (' + (Get-Date).ToString('dd.MM.yyyy HH:mm') + ')' })
+
+OpenLoco.pdb liegt nicht im Repository, sondern als OpenLoco-Mehrspieler-$version-pdb.zip
+am GitHub-Release $version. Sie muss exakt zu dieser exe passen, sonst stehen in
+CRASH-STACK-Zeilen keine Funktionsnamen.
+
+Inhalt
+------
+OpenLoco.exe       das Spiel
+data\              Sprachdateien und Objekte. Gehoeren neben die exe.
+SETUP\openloco.yml vollstaendige kommentierte Konfiguration
+LIESMICH.txt       Installations- und Spielanleitung fuer Mitspieler
+
+Nicht enthalten: die Originaldaten von Chris Sawyer's Locomotion. Die braucht
+jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
+"@
+    [IO.File]::WriteAllText($buildInfo, ($info -replace "`r?`n", "`r`n"), $utf8)
+
+    $datum = (Get-Date).ToString('yyyy-MM-dd')
+    $clNeu = $clText.Substring(0, $m.Index) + "## $unreleased`r`n`r`n## $version - $datum`r`n`r`n" + $notizen + "`r`n`r`n" + $clText.Substring($m.Index + $m.Length)
+    [IO.File]::WriteAllText($changelog, $clNeu, $utf8)
+
+    # --- 6. Commit, Tag, Push ---------------------------------------------------------
+    git add -A
+    # Ueber eine Datei: Windows PowerShell 5.1 reicht Argumente mit Anfuehrungszeichen
+    # beschaedigt an externe Programme weiter, und die Notizen enthalten welche.
+    $nachricht = Join-Path $env:TEMP "openloco-release-$version.txt"
+    [IO.File]::WriteAllText($nachricht, "Release $version`n`n$notizen`n", $utf8)
+    git commit --quiet -F $nachricht
+    $commitOk = ($LASTEXITCODE -eq 0)
+    Remove-Item $nachricht -ErrorAction SilentlyContinue
+    if (-not $commitOk) { Stop-Release "git commit fehlgeschlagen." }
+    git tag -a $version -m "OpenLoco Mehrspieler $version"
+    git push --quiet origin HEAD
+    if ($LASTEXITCODE -ne 0) { Stop-Release "git push fehlgeschlagen (Deploy Key?). Commit und Tag liegen lokal." }
+    git push --quiet origin $version
+    if ($LASTEXITCODE -ne 0) { Stop-Release "Push des Tags $version fehlgeschlagen." }
+    Write-Host "Gepusht: $version" -ForegroundColor Green
+
+    # --- 7. GitHub-Release (nur mit angemeldetem gh) --------------------------------
+    # Nicht ueber PATH suchen: ein Terminal, das vor der gh-Installation geoeffnet wurde,
+    # kennt den Ordner nicht.
+    $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
+    if (-not $gh -and (Test-Path 'C:\Program Files\GitHub CLI\gh.exe')) { $gh = 'C:\Program Files\GitHub CLI\gh.exe' }
+    $ghOk = $false
+    if ($gh) { & $gh auth status 2>$null | Out-Null; $ghOk = ($LASTEXITCODE -eq 0) }
+    if ($ghOk) {
+        $tmp = Join-Path $gitlab 'release-tmp'
+        if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+        New-Item -ItemType Directory $tmp | Out-Null
+        $spielZip = Join-Path $tmp "OpenLoco-Mehrspieler-$version.zip"
+        $pdbZip = Join-Path $tmp "OpenLoco-Mehrspieler-$version-pdb.zip"
+        $staging = Join-Path $tmp "OpenLoco-Mehrspieler-$version"
+        Copy-Item (Join-Path $gitlab 'build') $staging -Recurse -ErrorAction Stop
+        Remove-Item (Join-Path $staging 'OpenLoco.pdb') -ErrorAction SilentlyContinue
+        Compress-Archive -Path $staging -DestinationPath $spielZip -ErrorAction Stop
+        Compress-Archive -Path (Join-Path $releaseDir 'OpenLoco.pdb') -DestinationPath $pdbZip -ErrorAction Stop
+        $notizDatei = Join-Path $tmp 'notizen.md'
+        [IO.File]::WriteAllText($notizDatei, $notizen, $utf8)
+        & $gh release create $version $spielZip $pdbZip --repo $repoSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
+        if ($LASTEXITCODE -ne 0) { Write-Host "GitHub-Release konnte nicht angelegt werden - Tag und Push sind trotzdem erfolgt." -ForegroundColor Yellow }
+        Remove-Item $tmp -Recurse -Force
+    }
+    else {
+        Write-Host "gh nicht angemeldet: kein GitHub-Release, nur Tag $version. (Einmalig 'gh auth login' mit dem Repo-Token.)" -ForegroundColor Yellow
+    }
+
+    # --- 8. Folgeversion markieren ----------------------------------------------------
+    Set-MultiplayerVersion "$version-dev"
+    Write-Host "Fertig: $version veroeffentlicht. Lokale Builds heissen ab jetzt $version-dev." -ForegroundColor Green
+}
+finally {
+    Pop-Location
+}

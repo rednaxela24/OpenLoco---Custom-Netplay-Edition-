@@ -1,0 +1,94 @@
+OpenLoco - Mehrspieler-Testbuild 1.0
+====================================
+
+Was das ist
+-----------
+OpenLoco ist eine quelloffene Neuimplementierung von Chris Sawyer's
+Locomotion. Dieser Build hat zusaetzlich einen funktionierenden
+Zwei-Spieler-Modus, den es im offiziellen OpenLoco so noch nicht gibt.
+
+Voraussetzung
+-------------
+Eine installierte Locomotion-Version (GOG oder Steam). OpenLoco braucht
+die Originaldaten und startet ohne sie nicht.
+
+Installation
+------------
+1. Diesen Ordner komplett irgendwohin entpacken. Die openloco.exe und der
+   Ordner "data" muessen zusammenbleiben.
+2. openloco.exe starten. Sie fragt beim ersten Mal nach dem
+   Locomotion-Ordner und legt dabei %AppData%\Roaming\OpenLoco\ an.
+3. Spiel wieder beenden.
+4. %AppData%\Roaming\OpenLoco\openloco.yml mit einem Editor oeffnen.
+   Wichtig ist vor allem:
+       network:
+         enabled: true
+   Ohne das gibt es im Titelbildschirm keinen Mehrspieler-Knopf.
+
+   In SETUP\openloco.yml liegt eine vollstaendige, kommentierte Fassung
+   aller Einstellungen. Die kann man auch einfach nach
+   %AppData%\Roaming\OpenLoco\ kopieren und dann nur noch
+   loco_install_path eintragen.
+
+WICHTIG - sonst gibt es sofort einen Desync
+-------------------------------------------
+Alle Mitspieler brauchen exakt dieselbe openloco.exe. Unterschiedliche
+Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
+Titelbildschirm unten links ("Multiplayer v3.x") - vor dem Spielen kurz
+vergleichen. Neue Versionen gibt es auf der GitHub-Seite unter "Releases".
+
+Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
+stehen, weil sie die Simulation veraendern:
+    companyAIDisabled
+    breakdowns_disabled
+
+Spielen
+-------
+Host:   openloco.exe host "C:\Pfad\zum\Szenario.SC5"
+Client: openloco.exe join <IP-des-Hosts>
+
+Alternativ im Spiel ueber den Mehrspieler-Knopf im Titelbildschirm.
+
+Der Host braucht UDP-Port 11754 offen (Firewall, bei Spiel ueber das
+Internet zusaetzlich eine Portweiterleitung im Router).
+
+Anzeige im Spiel
+----------------
+In der Leiste unten steht neben dem Datum alle paar Sekunden kurz der
+Ping. Gelb mit einer Zahl dahinter heisst Rueckstand in Ticks - das ist
+harmlos und holt sich von selbst wieder ein. Rot "DESYNC" heisst, die
+beiden Spielwelten sind auseinandergelaufen.
+
+Startguthaben
+-------------
+Im Mehrspieler bekommt die Spielerfirma das Anderthalbfache des normalen
+Startguthabens - als Geschenk, nicht als zusaetzlicher Kredit, es faellt
+also keine Zinslast darauf an. Der Kredit selbst bleibt unveraendert.
+
+Damit das greift, muss der Server stehen, BEVOR gebaut wird. Am
+einfachsten ueber die Kommandozeile starten; wer stattdessen erst ein
+Szenario startet und danach in der Leiste den Server oeffnet, bekommt den
+Bonus nur, solange noch kein Pfund ausgegeben wurde.
+
+Laeuft etwas auseinander, kann der beigetretene Spieler sich neu
+synchronisieren: entweder auf die rote DESYNC-Anzeige klicken, oder im
+Kartenmenue unten rechts "Mit Server neu synchronisieren" waehlen. Das
+Spiel holt sich dann den kompletten Weltzustand noch einmal vom Host und
+haengt fuer ein, zwei Sekunden. Der Host selbst hat diesen Punkt nicht -
+er ist die Instanz, gegen die synchronisiert wird.
+
+Vorspulen funktioniert auf beiden Seiten. Bei dreifacher Geschwindigkeit
+laeuft es stabil, bei voller Geschwindigkeit kann es je nach Rechner
+knapp werden.
+
+Wenn etwas schiefgeht
+---------------------
+Logs liegen unter %AppData%\Roaming\OpenLoco\logs\ und werden bei jedem
+Start neu angelegt. Bei Problemen bitte die Logs BEIDER Seiten aufheben -
+ein Desync laesst sich nur im Vergleich finden.
+
+Stand
+-----
+Testbuild. Bisher ausschliesslich ueber localhost getestet, echte Latenz
+und Paketverlust sind noch ungeprueft. Zwei Spieler teilen sich eine
+Firma und damit auch das Geld; beide duerfen bauen.

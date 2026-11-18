@@ -1,0 +1,13 @@
+# Kein Git LFS: GitHub packt LFS-Dateien nicht in die Download-Archive der
+# Releases, alte Versionen waeren dann nicht vollstaendig herunterladbar.
+# Die Programmdatei waechst das Repository pro Release um wenige MB; unveraenderte
+# Dateien (data\) speichert Git nur einmal.
+*.exe binary
+*.dat binary
+*.DAT binary
+
+# Textdateien mit Windows-Zeilenenden so lassen, wie sie sind.
+*.txt text eol=crlf
+*.yml text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

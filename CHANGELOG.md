@@ -1,0 +1,101 @@
+# Änderungsverlauf
+
+Neueste Einträge oben. Ein Eintrag pro inhaltlicher Änderung, mit dem Grund,
+nicht nur der Maßnahme. Neue Einträge kommen unter **Unveröffentlicht** —
+`release.ps1` macht daraus beim nächsten Release dessen Notizen und benennt
+den Abschnitt in die Versionsnummer um.
+
+## Unveröffentlicht
+
+## v3.1 - 2026-11-19
+
+Erstes veröffentlichtes Release mit Versionsnummer.
+
+**Für Mitspieler**
+
+- Versionsnummer im Titelbildschirm unten links („Multiplayer v3.x"). Alle
+  Mitspieler sollten dieselbe Version nutzen; gleiche erste Zahl ist
+  mindestens nötig, sonst lehnt der Server die Verbindung ab.
+- Behoben: ein Desync beim Signalbau. Zeigte ein Spieler mit dem
+  Signalwerkzeug auf die freie Seite eines Gleises, das auf der anderen Seite
+  schon ein Signal hatte, und baute der andere Spieler genau dort ein Signal,
+  kostete es auf beiden Rechnern unterschiedlich viel — die Spiele liefen
+  auseinander. Verwaiste Signal-Vorschauen werden jetzt in jedem Fall
+  entfernt.
+- Behoben: `openloco.exe host <Spielstand>` über die Kommandozeile lud
+  anschließend die Karte des Titelbildschirms über das gewählte Spiel und
+  hostete die. Fehler im Original-OpenLoco; den Server aus dem Spielmenü zu
+  öffnen war nicht betroffen.
+
+**Für die Weiterentwicklung**
+
+- Selbsttest (`--selftest`, `selbsttest.ps1`): startet Host und Client ohne
+  Mitspieler, spielt vergessene Signal-Vorschauen, Signalbau von beiden Seiten
+  und die Vorschau neben einem echten Signal durch, speichert beide Welten am
+  selben Tick und vergleicht sie. Alle Desync-Funde dieses Releases kamen aus
+  diesem Test.
+- Chatnachrichten kamen mit angehängtem Nullterminator an (über den Server
+  sogar mit zweien); jeder Textvergleich schlug fehl. `Packet.h` schneidet
+  jetzt am ersten `'\0'` ab. Protokoll unverändert.
+- Bestätigt: die Entfernung verwaister Signal-Vorschauen (Stand 20.09.) wirkt
+  auf beiden Seiten.
+- Weltvergleich: `Company::updateCounter`, Wasserwellen und `unkRng` sind
+  nachweislich lokal und werden ausgeblendet (Begründung in
+  MULTIPLAYER-STAND.md, Abschnitt Selbsttest).
+- Releases über `release.ps1` nach GitHub (privat), mit Versionsnummer,
+  Tag, Release-Notizen aus diesem Changelog und pdb als eigenem Download.
+
+## 2026-11-18
+
+- Neu gebaut (Release / x64, 22:36) und `gitlab\build` aufgefrischt; die
+  Binary enthält jetzt die Signal-Geister-Entfernung. Testlauf Einsteigerkarte
+  ohne KI: 143 Befehle, Befehlsströme beider Seiten identisch, kein Desync.
+  Der neue Signalpfad lief dabei nie, weil kein Signal-Geist liegenblieb —
+  Punkt 1 bleibt offen, Erfolgskriterium in MULTIPLAYER-STAND.md
+  präzisiert. Alte Binary gesichert unter `C:\OL\backup\gitlab-build-2026-09-20`.
+- Undokumentierte Log-Marker nachgetragen (`MEM-DEBUG`, `CLIENT-STATE`,
+  `Step 1…5`), `NetworkBase.cpp` in die Dateiliste. Grund: der Marker
+  `MEM-DEBUG` stammt aus einer Speicherleck-Suche vom Mai, die nirgends
+  festgehalten war.
+- Projektunterlagen angelegt: `gitlab\MULTIPLAYER-STAND.md` als Arbeitsstand,
+  dazu dieser Änderungsverlauf und `gitlab\README.md`. Im Projektstamm
+  `CLAUDE.md` mit den Arbeitsregeln, damit die Dokumentation bei jeder
+  Codeänderung mitgeführt wird statt hinterherzulaufen.
+
+## 2026-09-20
+
+- Absturz beim Sortieren der Fahrzeugliste behoben
+  (`Ui\Windows\VehicleList.cpp`). Die Liste sortiert sich jedes Bild neu, wird
+  aber nur bei Reiter- oder Filterwechsel neu gefüllt; ein verschwundener Zug
+  hinterließ eine Zeile, die ins Leere zeigte. Über den neuen Stacktrace
+  gefunden. Dieselbe Stelle zusätzlich in `Ui\Windows\StationWindow.cpp`, dort
+  sogar garantiert fehlerhaft, weil `removeTrainFromList` absichtlich
+  `EntityId::null` in eine Zeile schreibt.
+- Fehlende Null-Prüfungen in `GameCommands\Vehicles\VehicleRearrange.cpp`.
+  Einziger Fahrzeugbefehl ohne solche Prüfung; Absturz beim schnellen
+  Umhängen mehrerer Wagen, weil im Mehrspieler zwischen Ablegen und Wirkung
+  eine Rundreise liegt.
+- Crash-Diagnose eingebaut (`OpenLoco.cpp`): Ausnahmefilter und
+  Terminate-Handler schreiben Funktion und Quellzeile als `CRASH-STACK` ins
+  Log, aufgelöst über die `OpenLoco.pdb`. Davor endeten vier Abstürze ohne
+  jede Spur.
+- Signal-Geister werden über den echten Entfernen-Befehl beseitigt statt aus
+  dem Kachel-Array gerissen (`Map\TileManager.cpp`). Direktes Löschen hatte
+  bei Haltestellen zuvor selbst einen Desync erzeugt, weil das Element unter
+  sich Spuren hinterlässt. **Noch nicht gebaut und nicht getestet.**
+- Fahrplan-Beschriftungen: Absturz beim Hinzufügen von Fahrplaneinträgen
+  behoben. Die Kartenbeschriftungen merken sich rohe Offsets in die globale
+  Fahrplantabelle; im Mehrspieler beschreiben sie die Tabelle von vor dem
+  Befehl. Verworfen werden sie jetzt, sobald ein replizierter Befehl die
+  Tabellenlänge ändert; der Zeichencode ist zusätzlich abgesichert.
+- Startguthaben im Mehrspieler auf das Anderthalbfache, als Geschenk ohne
+  zusätzlichen Kredit (`World\CompanyManager.cpp`, `Network\Network.cpp`).
+- Resync-Knopf: rote DESYNC-Anzeige anklicken oder Karten-/Chat-Menü. Nutzt
+  die Beitritts-Maschinerie erneut. Netzwerkversion auf 3.
+- Diagnose erweitert: `CMD-MISMATCH` meldet eine Abweichung beim auslösenden
+  Befehl statt erst beim nächsten Würfelwurf; `CMD-EXEC` führt Geld, Kredit,
+  Elementanzahl und bei Fehlschlag die Fehlertext-Nummer mit.
+- KI läuft auf beiden Instanzen innerhalb eines `WorldSimulationScope`.
+  Upstream ließ nur den Host denken, aber `aiThink` zieht aus dem gemeinsamen
+  Zufallsgenerator — der lief damit sofort auseinander.
+- Menütext „Multiplayer Mode" statt „Single Player Mode", eigener String 2439.
