@@ -199,3 +199,13 @@ scenarioSelectedTab: 0
 # Nur zur Fehlersuche. Schreibt eine Zeile pro Tick, bremst das Spiel
 # spuerbar und blaeht die Logs auf hunderttausende Zeilen auf.
 networkDesyncTrace: false
+# --- Mehrspieler-Komfort (gilt nur im Netzwerkspiel) ---
+# Rueckfrage vor grossen Ausgaben - ihr zahlt beide aus derselben Kasse.
+# Einzelner Befehl ab diesem Betrag, bzw. eigene Ausgaben im Spielmonat ab
+# diesem Betrag (die Monatsgrenze fragt nur einmal pro Monat). 0 = aus.
+mpExpenseWarningSingle: 30000
+mpExpenseWarningMonthly: 50000
+# Nach einem erkannten Desync holt sich der Mitspieler selbst die Welt neu.
+mpAutoResync: true
+# Automatisch speichern alle so viele Minuten Echtzeit (statt jeden Spielmonat).
+mpAutosaveMinutes: 5

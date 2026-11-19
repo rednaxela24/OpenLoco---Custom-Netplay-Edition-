@@ -106,7 +106,7 @@ foreach ($log in @($hostLog, $clientLog)) {
     Write-Host ""
     Write-Host "--- $($log.Name)"
     Select-String -Path $log.FullName -Pattern 'SELFTEST-RESULT|SELFTEST-SUMMARY|SELFTEST-SAVE' | ForEach-Object { $_.Line }
-    foreach ($m in 'CMD-MISMATCH', 'NET-DESYNC', 'GHOST-SWEEP', 'GHOST-STRAY', 'giving up', 'CRASH', 'TICK-SLOW') {
+    foreach ($m in 'CMD-MISMATCH', 'NET-DESYNC', 'GHOST-SWEEP', 'GHOST-STRAY', 'giving up', 'CRASH', 'WINDOW-CRASH', 'AUTO-RESYNC', 'EXPENSE-WARNING', 'TICK-SLOW') {
         $n = (Select-String -Path $log.FullName -Pattern $m -SimpleMatch).Count
         if ($n -gt 0) { Write-Host ("{0,-14} {1}" -f $m, $n) }
     }
@@ -144,7 +144,7 @@ function ConvertFrom-CompareWert([string]$wert) {
     return [Int64]$wert
 }
 
-function Get-EchteAbweichungen($logDatei) {
+function Get-EchteAbweichungen($logDatei, [int]$animationen = -1) {
     $echt = New-Object System.Collections.Generic.List[string]
     $typ = $null; $elementTyp = $null; $offset = $null; $links = $null
     foreach ($zeile in Get-Content $logDatei) {
@@ -162,6 +162,10 @@ function Get-EchteAbweichungen($logDatei) {
             $offset = [int]$Matches[1]
             if ($typ -match '^Elements\[') { continue }   # Kachelelemente: Urteil erst mit LHS/RHS
             if ($lokaleFelder -contains $typ -or $typ -match '^waves') { continue }
+            # Animationen hinter numMapAnimations sind Reste, die das Spiel mit Kopien des
+            # letzten Eintrags fuellt; nach einem Resync baut der Client sie beim Laden neu
+            # (IndustryManager::createAllMapAnimations), der Host nicht. Nur diese Slots.
+            if ($animationen -ge 0 -and $typ -match '^animations \[(\d+)\]' -and [int]$Matches[1] -ge $animationen) { continue }
             if ($typ -match '^companies' -and $firmenLokaleOffsets -contains $offset) { continue }
             $echt.Add("$typ Offset $offset")
             continue
@@ -189,7 +193,11 @@ foreach ($v in $vergleiche) {
         if ($v.Etikett -eq 'final') { $bestanden = $false; $gruende.Add("kein Endstand zum Vergleichen") }
         continue
     }
-    $echt = Get-EchteAbweichungen $v.Log.FullName
+    $anzahl = -1
+    $hAnim = if ($hostLog) { Select-String -Path $hostLog.FullName -Pattern "SELFTEST-SAVE: $($v.Etikett) tick=\d+ ok=\w+ animations=(\d+)" | Select-Object -First 1 }
+    $cAnim = if ($clientLog) { Select-String -Path $clientLog.FullName -Pattern "SELFTEST-SAVE: $($v.Etikett) tick=\d+ ok=\w+ animations=(\d+)" | Select-Object -First 1 }
+    if ($hAnim -and $cAnim -and $hAnim.Matches[0].Groups[1].Value -eq $cAnim.Matches[0].Groups[1].Value) { $anzahl = [int]$hAnim.Matches[0].Groups[1].Value }
+    $echt = Get-EchteAbweichungen $v.Log.FullName $anzahl
     if ($echt.Count -eq 0) {
         Write-Host "Weltvergleich $($v.Etikett): GLEICH (bis auf lokale Anzeigefelder)"
     }
@@ -206,7 +214,18 @@ foreach ($log in @($hostLog, $clientLog)) {
     if (-not $summary) { $bestanden = $false; $gruende.Add("keine Zusammenfassung in $($log.Name)"); continue }
     $g = $summary.Matches[0].Groups
     if ([int]$g[3].Value -ne 0 -or $g[4].Value -ne 'done') { $bestanden = $false; $gruende.Add("$($g[1].Value): $($g[3].Value) FAIL, Ende $($g[4].Value)") }
-    foreach ($m in 'CMD-MISMATCH', 'NET-DESYNC', 'CRASH') {
+    # Der Selbsttest schleust gegen Ende absichtlich einen Desync ein (DESYNC-INJECT), um
+    # Erkennung, Schnappschuss und Auto-Resync zu pruefen. Ob das geklappt hat, sagen dessen
+    # eigene SELFTEST-RESULT-Zeilen; NET-DESYNC und AUTO-RESYNC sind dann erwartet. Ein
+    # Desync VOR der Einschleusung bleibt ein Fehler.
+    $zeilen = Get-Content $log.FullName
+    $einschleusung = ($zeilen | Select-String -Pattern 'SELFTEST: injecting a desync|SELFTEST: tick \d+ sending .SELFTEST host DESYNC-INJECT' | Select-Object -First 1)
+    $bisZeile = if ($einschleusung) { $einschleusung.LineNumber } else { $zeilen.Count }
+    $vorher = $zeilen | Select-Object -First $bisZeile
+    foreach ($m in 'NET-DESYNC', 'AUTO-RESYNC') {
+        if (($vorher | Select-String -Pattern $m -SimpleMatch).Count -gt 0) { $bestanden = $false; $gruende.Add("$m vor der absichtlichen Einschleusung in $($log.Name)") }
+    }
+    foreach ($m in 'CMD-MISMATCH', 'CRASH') {
         if ((Select-String -Path $log.FullName -Pattern $m -SimpleMatch).Count -gt 0) { $bestanden = $false; $gruende.Add("$m in $($log.Name)") }
     }
 }

@@ -2492,3 +2492,7 @@ strings:
   2437: "Sort by"
   2438: "{OUTLINE}{COLOUR WINDOW_2}Multiplayer Mode"
   2439: Resynchronise with server
+  2440: Large expense
+  2441: "This costs {CURRENCY32} - both of you pay from the same company account.{NEWLINE}Do it anyway?"
+  2442: "Your spending this month would reach {CURRENCY32} - both of you pay from the same company account.{NEWLINE}Do it anyway?"
+  2443: Spend

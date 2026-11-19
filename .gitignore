@@ -1,6 +1,6 @@
-# Die Symboldatei (62 MB) haengt als eigener Download am jeweiligen GitHub-Release
-# (OpenLoco-Mehrspieler-vX.Y-pdb.zip) und passt dort exakt zur Programmdatei.
-# Im Repository wuerde sie es mit jedem Release um 60 MB wachsen lassen.
+# Die Symboldatei (62 MB) steckt in der Spiel-Zip des jeweiligen GitHub-Releases und
+# passt dort exakt zur Programmdatei. Im Repository wuerde sie es mit jedem Release
+# um 60 MB wachsen lassen.
 build/OpenLoco.pdb
 
 # Arbeitsdateien des Release-Skripts

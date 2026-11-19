@@ -197,6 +197,53 @@ schlug fehl (der Selbsttest-Host verstand das `READY` des Clients nicht).
 den Puffer hinaus, egal was `length` behauptet. Was über die Leitung geht,
 ist unverändert — Netzwerkversion bleibt 3.
 
+### 9. Desync-Erkennung griff praktisch nie
+
+Der Client verglich seinen Zufallszustand mit dem des Servers nur, wenn er
+**genau** auf dem Tick stand, den der Ping meldete. Ein Client läuft aber fast
+immer 2–4 Ticks hinterher. Im ersten Internet-Spiel lagen zwischen Beginn des
+Desyncs (Tick ~73195, an `els=` ablesbar) und der Meldung (Tick 76351) über
+eine Minute. Jetzt merken sich beide Seiten ihren Zufallszustand am Ende jedes
+der letzten 2048 Ticks (`Network/DesyncGuard.cpp`). Der Host prüft jeden Pong,
+der Client jeden Ping gegen diese Historie — sofort oder sobald er den Tick
+erreicht. Kein Protokollwechsel: der Pong trug Tick und Zufallszustand schon.
+
+Auf einen Desync folgt automatisch: der Host legt einen Tick 300 Ticks in der
+Zukunft fest und teilt ihn per Chat-Steuernachricht `SYS SNAPSHOT <tick>` mit;
+beide speichern genau dort (`DESYNC-SNAPSHOT`), danach holt sich der Client
+eine frische Welt (`AUTO-RESYNC`, abschaltbar mit `mpAutoResync: false`). Ein
+`CMD-MISMATCH` löst dasselbe aus. Erkennt nur der Client etwas, meldet er es
+mit `SYS DESYNC <tick>`.
+
+**Wichtige Grenze des Zufallsvergleichs** (gefunden mit dem absichtlichen
+Desync im Selbsttest): Der Zufallsgenerator ist *eine* feste Zahlenfolge, ein
+Desync verschiebt nur die Position darin. Ziehen die beiden Welten danach in
+einem Tick unterschiedlich viele Zahlen, können die Positionen wieder
+übereinanderfallen — der Zufall stimmt dann wieder, die Welten bleiben
+verschieden. Im Test geschah das sechs Ticks nach der Einschleusung. Darum
+gilt ein Client nach einem erkannten Desync bis zu seinem Resync als desynchron,
+auch wenn spätere Pongs wieder passen. Und darum ist eine Weltprüfsumme für
+v4.0 eingeplant; vermutlich erklärt das auch, warum im ersten Internet-Spiel
+`els=` 3000 Ticks vor dem Zufall abwich.
+
+Beim Einbau aufgefallen und behoben: `NetworkServer::sendChatMessages` hielt die
+Sperre der Chat-Warteschlange, während es die Nachrichten verarbeitete. Die
+Antwort auf `SYS DESYNC` sendet selbst eine Nachricht und nimmt dieselbe Sperre
+→ `resource deadlock would occur`, der Host blieb stehen. Jetzt wird die
+Warteschlange unter der Sperre nur ausgetauscht.
+
+### 10. Ein einzelnes Fenster beendete das ganze Spiel
+
+Wirft das Aktualisieren oder Zeichnen eines Fensters eine Ausnahme, wird jetzt
+nur dieses Fenster geschlossen (`WINDOW-CRASH`, `Ui/WindowManager.cpp`). Vorher
+lief die Ausnahme bis `main`, der Host zeigte ein Fehlerfenster und stand still,
+der Client verlor die Verbindung. Der eigentliche Fehler bleibt damit
+sichtbar — im Log und im Selbsttest (`sellcar-host-windows-survived`).
+
+Ebenfalls: Rückfragen (Ja/Nein-Dialoge) liefen in einer eigenen Schleife ohne
+Netzwerk. Wer länger als 15 s überlegte, flog raus. `promptTickLoop` hält das
+Netzwerk jetzt am Leben.
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -219,6 +266,41 @@ ist unverändert — Netzwerkversion bleibt 3.
   darauf an. Zwei Wege: bei Firmengründung (Start über Kommandozeile `host`,
   dort ist der Server vorher offen) und nachträglich in `Network::openServer`
   für Firmen, die noch unberührt sind (Server aus der Leiste geöffnet).
+- **Ausgaben-Warnung** (`Network/ExpenseGuard.cpp`). Beide teilen eine Kasse;
+  vor einem Befehl, der allein mindestens `mpExpenseWarningSingle` (30 000)
+  kostet, oder der die eigenen Ausgaben dieses Spielmonats über
+  `mpExpenseWarningMonthly` (50 000) hebt, fragt das Spiel nach. Die
+  Monatsgrenze fragt nur einmal pro Monat. Abgelehnte Befehle werden gar nicht
+  erst gesendet. Dafür läuft die lokale Kostenabfrage jetzt *vor* dem Senden
+  (vorher danach). Beträge in Spielwährung ohne Umrechnung, also bei £ genau
+  wie angezeigt. 0 schaltet die jeweilige Grenze ab.
+- **Spielernamen.** Der Client meldet sich mit dem „bevorzugten Besitzernamen"
+  aus den Optionen an, ist der leer, mit dem Windows-Benutzernamen. Erscheint im
+  Host-Log bei `NET-NAME`, `NET-DIAG` und `CMD-EXEC … by=client#1('Name')`.
+- **Tastenkürzel** im Gleis-/Straßenbau: `Entf` entfernt das Stück an der
+  aktuellen Position, `Einfg` baut es. Bestehende Konfigurationen bekommen die
+  Tasten einmalig, wenn diese Kürzel dort noch unbelegt waren
+  (`mpShortcutDefaultsApplied`). `X` öffnet wie bisher das Abriss-Werkzeug.
+- **Eigene Hintergrundmusik** (`Jukebox.cpp`, `Audio/Audio.cpp`, `Audio/Music.cpp`).
+  WAV-Dateien aus `%AppData%\OpenLoco\music` (der Ordner wird beim ersten
+  Start angelegt) kommen hinter die 30 Originaltitel, laufen in jeder Epoche
+  und sind immer Teil der eigenen Abspielliste. Titel = Dateiname. Format:
+  unkomprimiertes PCM, 8 oder 16 Bit, Mono oder Stereo, beliebige Abtastrate;
+  der Lader durchläuft die RIFF-Blöcke und verträgt Zusatzblöcke (`LIST`/`INFO`)
+  und längere `fmt`-Blöcke — der Original-Lader hätte solche Dateien abgelehnt.
+  Höchstens 64 Songs; immer nur einer im Speicher. Titel liegen in Text-IDs ab
+  8100 und werden bei jedem Zugriff neu eingehängt (Sprachwechsel lädt die
+  Texttabelle neu). Die Auswahlliste im Jukebox-Fenster fasst nur 40 Einträge
+  (feste Puffer in `Dropdown.cpp`) und wird darauf gekürzt; im Musik-Auswahl-
+  fenster stehen alle. Nebenbei behoben: ein Klick knapp unter die letzte Zeile
+  der Musikauswahl las hinter der Liste (`>` statt `>=`, Fehler im Original).
+  Rein lokal, beeinflusst die Simulation nicht — jeder hört seine eigene Musik.
+  Getestet mit einer erzeugten WAV mit `LIST`-Block: gefunden, abgespielt,
+  fünfmal gewechselt.
+- **Autosave im Mehrspieler** alle `mpAutosaveMinutes` (5) Minuten Echtzeit
+  statt jeden Spielmonat — beim Vorspulen war das alle paar Sekunden.
+- **Leisere Logs.** `NET-DIAG` alle 10 s statt jede Sekunde (bei Auffälligkeiten
+  weiter sekündlich), `MEM-DEBUG` einmal pro Minute.
 - **Menütext** „Multiplayer Mode" statt „Single Player Mode" unter dem
   Mehrspieler-Knopf. Eigener String 2439 statt Überschreiben des
   Originaltexts; en-GB und de-DE gepflegt, übrige Sprachen fallen auf en-GB
@@ -264,7 +346,18 @@ Befehl ausgeführt hat, bevor das Ergebnis geprüft wird.
 5. Zwischenstand `checkpoint` wird gespeichert.
 6. **Seiten-Vorschau:** echtes Signal links (Host), der Client legt eine
    Vorschau auf die rechte Seite, dann baut der Host rechts ein echtes Signal.
-7. Endstand `final` wird gespeichert, beide beenden sich.
+7. **Wagen verkaufen bei offenem Fenster:** der Host öffnet Wagenliste und
+   Fahrzeugliste eines Zuges mit mindestens zwei Wagen, der Client verkauft den
+   letzten Wagen einzeln. Geprüft: der Zug ist auf beiden Seiten einen Wagen
+   kürzer, und beim Host hat kein Fenster geworfen
+   (`sellcar-host-windows-survived`). Nachgestellt aus dem Absturz im ersten
+   Internet-Spiel. Gewählt wird nur ein Zug, der gerade verändert werden darf
+   (`canBeModified`); gibt es keinen, entfällt der Fall.
+8. **Absichtlicher Desync:** der Client zieht einmal heimlich eine Zufallszahl.
+   Geprüft: Schnappschuss auf beiden Seiten, Auto-Resync beim Client, danach
+   nicht mehr desynchron — und der Endstand muss trotzdem gleich sein.
+   `NET-DESYNC`/`AUTO-RESYNC` sind ab dieser Stelle erwartet, davor ein Fehler.
+9. Endstand `final` wird gespeichert, beide beenden sich.
 
 Gespeichert wird am Ende eines Ticks, auf beiden Seiten am selben Tick, nach
 `%AppData%\OpenLoco\save\selftest\`. Ein Wächter beendet eine hängende Instanz
@@ -281,6 +374,7 @@ aus — jedes ist nachgewiesen lokal:
 | `savedView*`, `lastMapWindow*` | Kamera und Kartenfenster |
 | `companies`, Offset 18–21 | `Company::updateCounter`: `updateOwnerStatus()` zählt ihn einmal **pro Bild** hoch und liest ihn nur selbst (alle 128 Bilder ein replizierter Statusbefehl). Beeinflusst die Simulation nicht. Verhalten des Originals. |
 | `unkRng` | `gPrng2`, der lokale Zufall für Klang und Anzeige |
+| `animations[i]` mit `i` ≥ Anzahl lebender Animationen | Reste hinter `numMapAnimations`, die das Spiel mit Kopien des letzten Eintrags füllt. Nach dem Laden einer Welt baut `IndustryManager::createAllMapAnimations()` sie um — nach einem Resync also nur beim Client. Die Anzahl steht in `SELFTEST-SAVE … animations=`, gefiltert wird nur, wenn sie auf beiden Seiten gleich ist. |
 | `waves` und Oberflächen-Byte 1, **nur Bit `0x40`** | Wasserwellen: `createWave()` läuft zwar im Simulationstick, würfelt aber mit `gPrng2` und markiert die Oberfläche mit `flag6`, das nur `createWave` und `PaintSurface` lesen. Rein optisch. |
 
 Alles andere ist ein echter Unterschied. Die Gegenprobe — Zwischen- und
@@ -299,15 +393,23 @@ lässt sich nur im Vergleich finden.
 
 | Marker | Bedeutung |
 |---|---|
-| `CMD-EXEC` | jeder replizierte Befehl mit Index, Befehls-ID, Tick, Firma, Ergebnis, Geld vorher/nachher und Elementanzahl |
+| `CMD-EXEC` | jeder replizierte Befehl mit Index, Befehls-ID, Tick, Firma, Ergebnis, Geld vorher/nachher und Elementanzahl; am Ende `name=` (Klartext, z.B. `vehicleSell`) und beim Host `by=host` / `by=client#N` — wer den Befehl ausgelöst hat. Beide Spieler teilen eine Firma, `company=` kann das nicht unterscheiden |
+| `NET-DESYNC server` | der Host hat in einem Pong des Clients einen anderen Zufallszustand gefunden als in seiner eigenen Historie für denselben Tick. Kommt ~1 s nach Beginn eines Desyncs. Danach `back in sync`, sobald es wieder passt |
+| `DESYNC-SNAPSHOT` | nach einem Desync speichern Host und Client am **selben** Tick ihre Welt nach `%AppData%\OpenLoco\save\desync\desync_<tick>_<host/client>.SV5` (die letzten 6 bleiben). Vergleich: `openloco compare -a <host> <client>` |
+| `AUTO-RESYNC` | der Client holt sich nach dem Schnappschuss selbst eine frische Welt; höchstens 3-mal in 10 Minuten, danach bleibt die rote Anzeige stehen (`suppressed`) |
+| `WINDOW-CRASH` | ein Fenster warf beim Aktualisieren oder Zeichnen eine Ausnahme und wurde geschlossen, statt das Spiel zu beenden. Der Stack steht im `THROW-STACK` davor |
+| `EXPENSE-WARNING` | Rückfrage vor einer großen Ausgabe (Grenzen in `openloco.yml`), mit Antwort |
+| `NET-NAME` | Name, mit dem ein Client beitritt (Client: `joining as`, Host: `client #N joined as`) |
+| `SAVE-FAILED` | Spielstand konnte nicht geschrieben werden (z.B. keine Schreibrechte im Ordner); das Spiel zeigt „Speichern fehlgeschlagen" statt abzustürzen |
 | `CMD-MISMATCH` | derselbe Befehl lieferte auf Host und Client verschiedene Ergebnisse — **die früheste und genaueste Desync-Meldung** |
-| `NET-DESYNC` | Zufallsgeneratoren weichen ab; fällt erst auf, wenn die Abweichung einen Würfelwurf erreicht |
+| `NET-DESYNC` | Zufallsgeneratoren weichen ab; fällt erst auf, wenn die Abweichung einen Würfelwurf erreicht. Seit v3.3 gegen eine Historie geprüft (siehe Abschnitt 9), dadurch innerhalb von etwa einer Sekunde |
 | `GHOST-SWEEP` | verwaiste Vorschau gefunden und entfernt (Gleis, Straße, Signal; bei Signalen mit `sides=` und ggf. `(beside a real signal)`) |
 | `MP-VERSION` | dritte Zeile jedes Logs: Mehrspieler-Version und Netzwerkversion dieses Builds |
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (Haltestelle) — Verdachtsfall für den nächsten Mismatch |
 | `GHOST-VEHICLE` | Fahrzeugvorschau vor einem replizierten Befehl hochgehoben |
 | `TICK-SLOW` | ein Teilschritt eines Ticks brauchte über 250 ms — zeigt Hänger mit Namen |
-| `CRASH` / `CRASH-STACK` | Stacktrace mit Funktion und Quellzeile, aufgelöst über die `OpenLoco.pdb` neben der exe |
+| `CRASH` / `CRASH-STACK` | Stacktrace mit Funktion und Quellzeile, aufgelöst über die `OpenLoco.pdb` neben der exe; jede Zeile trägt zusätzlich `[exe+0x…]`, damit sich ein Stack ohne pdb nachträglich mit der pdb des Releases auflösen lässt |
+| `THROW-STACK` | Stacktrace **im Moment des Werfens** einer C++-Ausnahme (Vectored Exception Handler), höchstens 10 pro Lauf, `GameException` ausgenommen. Nötig, weil Ausnahmen, die erst oben in `main` gefangen werden, dort keinen Stack mehr haben. Auch abgefangene, harmlose Ausnahmen erscheinen hier — maßgeblich ist die letzte vor einem `CAUGHT AT TOP LEVEL` |
 | `ORDER-INSERT: refused` | Fahrplaneinfügung mit unmöglichem Offset abgelehnt statt Speicher zu zerlegen |
 | `NET-DIAG` | pro Sekunde: RTT, Tick-Rückstand, Befehlsindizes, Pakete/s, Desync-Flag |
 | `SELFTEST:` | Ablauf des Selbsttests: Kandidaten, Schritte, gesendete Absprachen, gesetzte Vorschauen mit Zustand der Kachel |
@@ -341,7 +443,7 @@ diff s.txt c.txt
 
 ```
 src/OpenLoco/src/OpenLoco.cpp                        Tick-Schleife, WorldSimulationScope, TICK-SLOW, Crash-Diagnose, Selbsttest-Aufrufe, Kommandozeilen-Start, MP-VERSION
-src/OpenLoco/src/GameCommands/GameCommands.cpp/.h    WorldSimulationScope, _gameCommandFlags, RNG-Leak-Melder
+src/OpenLoco/src/GameCommands/GameCommands.cpp/.h    WorldSimulationScope, _gameCommandFlags, RNG-Leak-Melder, getCommandName
 src/OpenLoco/src/GameCommands/Vehicles/VehicleOrderInsert.cpp
 src/OpenLoco/src/GameCommands/Vehicles/VehicleRearrange.cpp
 src/OpenLoco/src/GameCommands/Track/CreateTrack.cpp  CREATE-TRACK-FAIL für die fünf stummen Abbruchpfade
@@ -349,11 +451,22 @@ src/OpenLoco/src/Map/TileManager.cpp/.h              removeAllGhostElements (ink
 src/OpenLoco/src/Map/TreeElement.cpp                 Baumausbreitung als CompanyId::neutral
 src/OpenLoco/src/Network/Network.cpp/.h              Version 3, Stats, Resync-Fassade, Startguthaben beim Serverstart, Chat an Selbsttest
 src/OpenLoco/src/Network/NetworkClient.cpp/.h        Szenen-Flag, Resync, CMD-MISMATCH, Diagnose
-src/OpenLoco/src/Network/NetworkServer.cpp/.h        Ergebnis im Paket, Join-Index, Diagnose
+src/OpenLoco/src/Network/NetworkServer.cpp/.h        Ergebnis im Paket, Join-Index, Diagnose, Absender je Befehl (by=)
+src/OpenLoco/src/S5/S5.cpp                           Speichern ohne Schreibrecht: false statt Absturz
 src/OpenLoco/src/Network/Packet.h                    PongPacket, result im GameCommandPacket, chatText (Nullterminator)
 src/OpenLoco/src/Network/MultiplayerVersion.h        Mehrspieler-Version, geschrieben von gitlab/release.ps1
 src/OpenLoco/src/Ui/Windows/TitleVersion.cpp         Mehrspieler-Version im Titelbildschirm
-src/OpenLoco/src/Network/NetworkBase.cpp             MEM-DEBUG-Zähler in der Empfangsschleife
+src/OpenLoco/src/Network/NetworkBase.cpp             MEM-DEBUG-Zähler in der Empfangsschleife (1x/min)
+src/OpenLoco/src/Network/DesyncGuard.cpp/.h          Zufalls-Historie, Desync-Schnappschuss, Auto-Resync
+src/OpenLoco/src/Network/ExpenseGuard.cpp/.h         Ausgaben-Warnung
+src/OpenLoco/src/Ui/WindowManager.cpp/.h             Fenster-Absturzschutz (WINDOW-CRASH)
+src/OpenLoco/src/Input/Shortcuts.cpp                 Entf/Einfg im Bau-Fenster
+src/OpenLoco/src/Localisation/StringIds.h            2440-2443 Ausgaben-Warnung
+src/Utility/include/OpenLoco/Utility/String.hpp      nullTerminatedView: Länge bis zum Nullzeichen (Fehler im Original)
+src/OpenLoco/src/Jukebox.cpp/.h                      eigene Songs aus %AppData%\OpenLoco\music
+src/OpenLoco/src/Audio/Audio.cpp/.h, Music.cpp       WAV-Lader für eigene Songs, Wiedergabe
+src/OpenLoco/src/Ui/Windows/MusicSelection.cpp       eigene Songs in der Musikauswahl, Klick-Grenze
+src/OpenLoco/src/Ui/Windows/MusicJukebox.cpp         Auswahlliste auf 40 Einträge begrenzt
 src/OpenLoco/src/Network/SelfTest.cpp/.h             Selbsttest (--selftest), siehe Abschnitt Selbsttest
 src/OpenLoco/src/CommandLine.cpp/.h                  Option --selftest
 src/OpenLoco/CMakeLists.txt                          SelfTest.cpp/.h, MultiplayerVersion.h eingetragen
@@ -410,13 +523,65 @@ lokale Stand `vX.Y-dev`.
 Veröffentlicht wird ausschließlich mit `gitlab\release.ps1` (siehe
 `README.md`): bauen, Selbsttest, Commit, Tag, Push nach
 `github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privat) und
-GitHub-Release mit Spiel-Zip und pdb-Zip. Release-Notizen sind der Abschnitt
+GitHub-Release mit Spiel-Zip, die ab v3.3 auch die passende pdb enthält. Release-Notizen sind der Abschnitt
 `## Unveröffentlicht` aus `CHANGELOG.md`.
+
+---
+
+## Geplant für v4.0 (neue Netzwerkversion 4)
+
+Alles, was neue Pakete oder Paketfelder braucht, wird hier gesammelt und
+zusammen in **einer** Protokolländerung umgesetzt — dann müssen alle Mitspieler
+nur einmal gleichzeitig aktualisieren.
+
+- **Karten-Ping:** Alt+Klick auf die Karte setzt eine kurz blinkende Markierung,
+  die der Mitspieler sieht (mit Name), plus Meldung „X hat hier gepingt" mit
+  Sprung dorthin. Neues Paket: Position + Absender.
+- **Aktivitäts-Ticker:** Meldung im Spiel, wer was gekauft oder verkauft hat
+  („Spieler 2 hat einen Wagen verkauft (+1 243 £)"). Braucht den Absender im
+  `GameCommandPacket`, den bisher nur das Host-Log kennt.
+- **„Wo ist mein Mitspieler?"**: Sprung zur Kameraposition des anderen.
+- **Eigene Objekte (Mods) im Mehrspieler**, z.B. neue Züge wie den RRX für
+  eine eigene Kampagne. Einzelspieler kann OpenLoco das schon: eigene
+  Fahrzeug-Objekte (`.DAT`) kommen nach `%AppData%\OpenLoco\objects` und werden
+  im Szenario-Editor ausgewählt. Im Mehrspieler fehlt: der Weltzustand beim
+  Beitritt/Resync wird ohne `SaveFlags::packCustomObjects` übertragen — wer das
+  Objekt nicht installiert hat, kann nicht mitspielen. Plan: Objekte beim
+  Beitritt mitschicken (oder vorher abgleichen und klar ablehnen), Selbsttest-
+  Fall mit einem eigenen Objekt. Das Objekt selbst (Grafiken, Werte) ist keine
+  Programmierarbeit, sondern entsteht mit einem Objekt-Editor.
+- **Weltprüfsumme im Ping** (Elementanzahl, Geld, Fahrzeuge) zusätzlich zum
+  Zufallszustand — erkennt Abweichungen, bevor sie den Zufall erreichen (im
+  ersten Internet-Spiel wich `els=` 3000 Ticks früher ab als der Zufall).
 
 ---
 
 ## Offen
 
+0. **Erstes Internet-Spiel (v3.2, 19.11.2026) — zwei getrennte Probleme.**
+   Beide Logs liegen vor (Host `openloco_2026-11-19_18_52_52.log`, Client
+   `openloco_2026-11-19_18_51_03.log`). 493 Befehle, auf beiden Seiten
+   identisch, RTT 25–50 ms.
+   - **Host-Absturz „Malformed vehicle. Incorrect subType!"** um 19:12:09,
+     thrown in `Vehicles/Vehicle.h:289` (`VehicleBase::as<>`), gefangen erst
+     oben in `main` (`CAUGHT AT TOP LEVEL`), kein `TICK-DEBUG` davor — also
+     sehr wahrscheinlich aus der Oberfläche, nicht aus der Simulation. Das
+     Fehlerfenster blockierte den Host, der Client lief darum in den Timeout.
+     Zwei Sekunden davor hatte der **Client** vier Fahrzeuge verkauft
+     (`cmd=6`, idx 490–493); der Host-Spieler hatte den Zug gebaut. Verdacht
+     (ungeprüft): ein beim Host offenes Fahrzeugfenster oder eine Liste hielt
+     die ID eines verkauften Fahrzeugs — Muster wie Abschnitt 4. Ab v3.3 zeigt
+     `THROW-STACK` die Stelle. Danach: Selbsttest-Fall „Client verkauft, Host
+     hat das Fenster offen".
+   - **Desync ab Tick ~73195** (idx 472): von da an hat der Client ein
+     Kartenelement mehr als der Host (`els=`), bis idx 480 fünf mehr und 2
+     Geld Unterschied; `NET-DESYNC` meldet es erst bei Tick 76351. Alle
+     Befehlsergebnisse waren gleich — die Abweichung kam also aus der
+     Simulation oder aus lokalem Zustand, nicht aus einem Befehl. Zwischen
+     idx 471 (Tick 73116) und 472 (Tick 73195) gab es keinen Befehl; im
+     Client-Log steht dort nur ein Autosave. Ursache offen. Ansatz: mit
+     `networkDesyncTrace` (Tick-Spur) nachstellen oder beim nächsten Mal
+     sofort beide Spielstände sichern und mit `compare` vergleichen.
 1. **Dauerlauf mit KI** noch nicht gelaufen. Bisher nur der kurze Selbsttest
    auf der Einsteigerkarte (ohne KI-Firmen). Nächster Schritt:
    `selbsttest.ps1` mit einem Szenario mit KI und `-Dauerlauf 20000` oder

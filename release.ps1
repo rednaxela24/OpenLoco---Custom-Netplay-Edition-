@@ -15,7 +15,7 @@ Ablauf
  5. gitlab\build auffrischen, BUILD-INFO.txt schreiben, Changelog-Abschnitt in
     "## vX.Y - Datum" umbenennen und einen neuen leeren "Unveroeffentlicht" anlegen.
  6. Commit "Release vX.Y", annotierter Tag vX.Y, Push (Deploy Key, SSH-Alias github-openloco).
- 7. Wenn gh angemeldet ist: GitHub-Release mit Notizen, Spiel-Zip und pdb-Zip.
+ 7. Wenn gh angemeldet ist: GitHub-Release mit Notizen und Spiel-Zip (inkl. pdb).
  8. MultiplayerVersion.h auf "vX.Y-dev", damit spaetere lokale Builds nicht wie das
     Release aussehen.
 #>
@@ -132,9 +132,9 @@ STAND: $(if ($passt) { 'AKTUELL - die Programmdatei ist neuer als jede Quelldate
 
 Selbsttest: $(if ($OhneSelbsttest) { 'AUSGELASSEN' } else { 'bestanden (' + (Get-Date).ToString('dd.MM.yyyy HH:mm') + ')' })
 
-OpenLoco.pdb liegt nicht im Repository, sondern als OpenLoco-Mehrspieler-$version-pdb.zip
-am GitHub-Release $version. Sie muss exakt zu dieser exe passen, sonst stehen in
-CRASH-STACK-Zeilen keine Funktionsnamen.
+OpenLoco.pdb liegt nicht im Repository, aber in der Spiel-Zip des GitHub-Releases
+$version, passend zu genau dieser exe. Mit ihr stehen in CRASH-STACK- und
+THROW-STACK-Zeilen Funktionsnamen und Quellzeilen.
 
 Inhalt
 ------
@@ -180,16 +180,17 @@ jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
         $tmp = Join-Path $gitlab 'release-tmp'
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
         New-Item -ItemType Directory $tmp | Out-Null
+        # Die pdb kommt MIT in die Spiel-Zip: Stuerzt ein Mitspieler ab, stehen dann in
+        # seinem Log (CRASH-STACK / THROW-STACK) direkt Funktion und Quellzeile. Ohne sie
+        # waere der erste Internet-Absturz (v3.2) nicht zu verorten gewesen.
         $spielZip = Join-Path $tmp "OpenLoco-Mehrspieler-$version.zip"
-        $pdbZip = Join-Path $tmp "OpenLoco-Mehrspieler-$version-pdb.zip"
         $staging = Join-Path $tmp "OpenLoco-Mehrspieler-$version"
         Copy-Item (Join-Path $gitlab 'build') $staging -Recurse -ErrorAction Stop
-        Remove-Item (Join-Path $staging 'OpenLoco.pdb') -ErrorAction SilentlyContinue
+        Copy-Item (Join-Path $releaseDir 'OpenLoco.pdb') (Join-Path $staging 'OpenLoco.pdb') -Force -ErrorAction Stop
         Compress-Archive -Path $staging -DestinationPath $spielZip -ErrorAction Stop
-        Compress-Archive -Path (Join-Path $releaseDir 'OpenLoco.pdb') -DestinationPath $pdbZip -ErrorAction Stop
         $notizDatei = Join-Path $tmp 'notizen.md'
         [IO.File]::WriteAllText($notizDatei, $notizen, $utf8)
-        & $gh release create $version $spielZip $pdbZip --repo $repoSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
+        & $gh release create $version $spielZip --repo $repoSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
         if ($LASTEXITCODE -ne 0) { Write-Host "GitHub-Release konnte nicht angelegt werden - Tag und Push sind trotzdem erfolgt." -ForegroundColor Yellow }
         Remove-Item $tmp -Recurse -Force
     }

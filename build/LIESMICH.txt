@@ -63,12 +63,28 @@ einfachsten ueber die Kommandozeile starten; wer stattdessen erst ein
 Szenario startet und danach in der Leiste den Server oeffnet, bekommt den
 Bonus nur, solange noch kein Pfund ausgegeben wurde.
 
+Seit Version 3.3 passiert das automatisch: ein Desync wird nach etwa einer
+Sekunde erkannt, und das Spiel des beigetretenen Spielers holt sich die Welt
+selbst neu (kurze Pause). Von Hand geht es weiterhin so:
 Laeuft etwas auseinander, kann der beigetretene Spieler sich neu
 synchronisieren: entweder auf die rote DESYNC-Anzeige klicken, oder im
 Kartenmenue unten rechts "Mit Server neu synchronisieren" waehlen. Das
 Spiel holt sich dann den kompletten Weltzustand noch einmal vom Host und
 haengt fuer ein, zwei Sekunden. Der Host selbst hat diesen Punkt nicht -
 er ist die Instanz, gegen die synchronisiert wird.
+
+Gemeinsame Kasse: Kostet etwas allein 30.000 oder mehr, oder wuerden deine
+Ausgaben in diesem Spielmonat 50.000 erreichen, fragt das Spiel vorher nach.
+Die Grenzen stehen in der openloco.yml (mpExpenseWarningSingle /
+mpExpenseWarningMonthly, 0 = aus).
+
+Bauen: Im Gleis- und Strassenbau-Fenster entfernt Entf das Stueck an der
+aktuellen Position, Einfg baut es.
+
+Eigene Musik: WAV-Dateien in %AppData%\Roaming\OpenLoco\music ablegen (der
+Ordner entsteht beim ersten Start). Sie laufen zusammen mit der
+Originalmusik, der Dateiname ist der Titel. MP3 vorher in WAV umwandeln,
+z.B. mit Audacity (Exportieren -> WAV, 16 Bit). Jeder hoert seine eigene Musik.
 
 Vorspulen funktioniert auf beiden Seiten. Bei dreifacher Geschwindigkeit
 laeuft es stabil, bei voller Geschwindigkeit kann es je nach Rechner

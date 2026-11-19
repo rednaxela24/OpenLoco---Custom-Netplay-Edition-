@@ -34,8 +34,9 @@ folgen. Ältere Versionen bleiben dort ebenfalls zum Download.
 | `build-auffrischen.cmd` | Kopiert den aktuellen Build aus `..\build\windows\Release` hierher. |
 
 Die Symboldatei `OpenLoco.pdb` (für lesbare Absturzberichte) liegt nicht im
-Repository, sondern als `OpenLoco-Mehrspieler-vX.Y-pdb.zip` am jeweiligen
-Release — dort passt sie garantiert zur Programmdatei dieser Version.
+Repository, sondern in der Spiel-Zip des jeweiligen Releases — dort passt sie
+garantiert zur Programmdatei dieser Version. Sie gehört neben die exe; dann
+stehen bei einem Absturz Funktion und Quellzeile im Log.
 
 Der Quellcode liegt lokal unter `C:\OL\OpenLoco-master` und ist nicht Teil
 dieses Repositorys.
@@ -54,7 +55,7 @@ Das Skript
    laufen — schlägt der fehl, wird nichts veröffentlicht,
 4. frischt `build\` und `BUILD-INFO.txt` auf, committet, setzt den Tag und
    pusht,
-5. legt das GitHub-Release mit Spiel-Zip und pdb-Zip an.
+5. legt das GitHub-Release mit der Spiel-Zip (inklusive pdb) an.
 
 Einmalig nötig auf dem Rechner, der veröffentlicht:
 

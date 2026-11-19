@@ -7,6 +7,72 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.3 - 2026-11-19
+
+**Für Mitspieler**
+
+- **Eigene Hintergrundmusik:** WAV-Dateien in `%AppData%\OpenLoco\music`
+  ablegen (der Ordner entsteht beim ersten Start) — sie laufen zusammen mit der
+  Originalmusik, in jeder Epoche. Der Dateiname ist der Titel. MP3 vorher in
+  WAV umwandeln (z.B. mit Audacity: Exportieren → WAV, 16 Bit).
+- **Ausgaben-Warnung:** Kostet etwas allein 30 000 oder mehr, oder würden
+  deine Ausgaben in diesem Spielmonat 50 000 erreichen, fragt das Spiel nach —
+  ihr zahlt beide aus derselben Kasse. Grenzen in `openloco.yml`
+  (`mpExpenseWarningSingle`, `mpExpenseWarningMonthly`, 0 = aus).
+- **Desyncs werden sofort erkannt und selbst behoben:** statt nach über einer
+  Minute nach etwa einer Sekunde; danach holt sich das Spiel des Mitspielers
+  von selbst die Welt neu (ein, zwei Sekunden Pause). Abschaltbar mit
+  `mpAutoResync: false`.
+- **Ein fehlerhaftes Fenster beendet nicht mehr das Spiel**, es wird nur
+  geschlossen. Genau so endete das erste Internet-Spiel.
+- **Rückfragen trennen die Verbindung nicht mehr**, auch wenn man länger
+  überlegt (vorher nach 15 s).
+- **Tastenkürzel im Bau-Fenster:** `Entf` entfernt das Stück an der aktuellen
+  Position, `Einfg` baut es.
+- **Spielernamen:** Name aus den Optionen („bevorzugter Besitzername"), sonst
+  der Windows-Benutzername.
+- **Weniger Festplattenlast:** im Mehrspieler automatisch speichern alle 5
+  Minuten Echtzeit statt jeden Spielmonat (beim Vorspulen alle paar Sekunden).
+
+**Für die Weiterentwicklung**
+
+- Desync-Prüfung gegen eine Zufalls-Historie, Desync-Schnappschuss beider
+  Seiten am selben Tick (`save\desync\`), Auto-Resync — `Network/DesyncGuard`.
+- Selbsttest: neue Fälle „Wagen verkaufen, während der Host das Zugfenster
+  offen hat" und „absichtlicher Desync" (prüft Erkennung, Schnappschuss und
+  Auto-Resync von Anfang bis Ende).
+- Behoben, gefunden durch den absichtlichen Desync: der Host blieb stehen, wenn
+  die Antwort auf eine Chat-Steuernachricht selbst eine Nachricht sendete
+  (Sperre doppelt genommen, `NetworkServer::sendChatMessages`).
+- Während eines Resyncs schickt der Client keine Pongs aus seiner alten Welt
+  mehr (der Host meldete denselben Desync sonst ein zweites Mal).
+- `Utility::nullTerminatedView` gab nach dem Nullzeichen trotzdem die volle
+  Feldlänge zurück (Fehler im Original) — Spielernamen im Log endeten auf 27
+  Nullzeichen.
+- Ein Desync gilt bis zum Resync als offen, auch wenn der Zufall später wieder
+  passt — der Zufallsgenerator kann nach einem Desync wieder „einrasten",
+  obwohl die Welten verschieden bleiben.
+- Logs: `NET-DIAG` alle 10 s statt jede Sekunde, `MEM-DEBUG` einmal pro Minute.
+- Karten-Ping und weitere Ideen für v4.0 in MULTIPLAYER-STAND.md gesammelt.
+
+- **Wer hat was gemacht:** `CMD-EXEC` nennt jetzt den Befehl im Klartext
+  (`name=vehicleSell`) und im Host-Log den Auslöser (`by=host` /
+  `by=client#1`). Ohne Protokolländerung, der Server merkt sich den Absender.
+- **Absturz beim Speichern behoben:** Konnte ein Spielstand nicht geschrieben
+  werden (z.B. Ordner ohne Schreibrechte), beendete das das Spiel. Jetzt kommt
+  die vorgesehene Meldung „Speichern fehlgeschlagen" (`S5.cpp`). Im ersten
+  Internet-Spiel beim Mitspieler passiert.
+- **Absturzdiagnose für Mitspieler.** Erstes Internet-Spiel (v3.2, 19.11.):
+  Der **Host** stürzte nach längerem Spiel mit „Malformed vehicle. Incorrect
+  subType!" ab, zwei Sekunden nachdem der Client vier Fahrzeuge verkauft hatte;
+  das Fehlerfenster hielt den Host an, der Client lief in den Timeout. Bis dahin
+  493 Befehle, beide Seiten identisch. Die Ausnahme wurde erst oben
+  in `main` gefangen — dort ist der Stack weg, das Log konnte also nicht sagen,
+  wo es passierte. Neu: `THROW-STACK` hält den Stack im Moment des Werfens
+  fest, jede Stackzeile trägt `[exe+0x…]`, und die pdb liegt jetzt in der
+  Spiel-Zip, damit auch beim Mitspieler Funktionsnamen im Log stehen.
+  Die Ursache selbst ist noch offen (siehe MULTIPLAYER-STAND.md, Offen).
+
 ## v3.2 - 2026-11-19
 
 - **Einfachere Einrichtung:** Der Mehrspieler ist jetzt ab Werk eingeschaltet

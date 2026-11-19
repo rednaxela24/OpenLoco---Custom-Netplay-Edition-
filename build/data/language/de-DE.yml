@@ -2429,3 +2429,7 @@ strings:
   2375: "{SMALLFONT}{COLOUR BLACK}Wählen Sie ob die Streckenplanung der KI Unternehmen als Vorschau angezeigt werden soll."
   2438: "{OUTLINE}{COLOUR WINDOW_2}Mehrspieler-Modus"
   2439: Mit Server neu synchronisieren
+  2440: Große Ausgabe
+  2441: "Das kostet {CURRENCY32} - ihr zahlt beide aus derselben Firmenkasse.{NEWLINE}Trotzdem ausführen?"
+  2442: "Deine Ausgaben in diesem Monat würden {CURRENCY32} erreichen - ihr zahlt beide aus derselben Firmenkasse.{NEWLINE}Trotzdem ausführen?"
+  2443: Ausgeben
