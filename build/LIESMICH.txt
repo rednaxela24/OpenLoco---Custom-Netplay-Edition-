@@ -1,5 +1,5 @@
-OpenLoco - Mehrspieler-Testbuild 1.0
-====================================
+OpenLoco - Mehrspieler (Version: siehe Titelbildschirm unten links)
+=================================================================
 
 Was das ist
 -----------
@@ -16,19 +16,12 @@ Installation
 ------------
 1. Diesen Ordner komplett irgendwohin entpacken. Die openloco.exe und der
    Ordner "data" muessen zusammenbleiben.
-2. openloco.exe starten. Sie fragt beim ersten Mal nach dem
-   Locomotion-Ordner und legt dabei %AppData%\Roaming\OpenLoco\ an.
-3. Spiel wieder beenden.
-4. %AppData%\Roaming\OpenLoco\openloco.yml mit einem Editor oeffnen.
-   Wichtig ist vor allem:
-       network:
-         enabled: true
-   Ohne das gibt es im Titelbildschirm keinen Mehrspieler-Knopf.
+2. openloco.exe starten. Sie sucht Locomotion selbst; findet sie es nicht,
+   oeffnet sich ein Fenster, in dem man den Locomotion-Ordner auswaehlt.
+   Das ist alles - der Mehrspieler-Knopf ist ab Version 3.2 von Anfang an da.
 
-   In SETUP\openloco.yml liegt eine vollstaendige, kommentierte Fassung
-   aller Einstellungen. Die kann man auch einfach nach
-   %AppData%\Roaming\OpenLoco\ kopieren und dann nur noch
-   loco_install_path eintragen.
+   Wer Einstellungen aendern will: %AppData%\Roaming\OpenLoco\openloco.yml.
+   Eine vollstaendige, kommentierte Fassung liegt in SETUP\openloco.yml.
 
 WICHTIG - sonst gibt es sofort einen Desync
 -------------------------------------------

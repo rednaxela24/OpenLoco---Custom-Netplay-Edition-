@@ -367,7 +367,7 @@ src/OpenLoco/src/Ui/Windows/VehicleList.cpp          Sortierung abgesichert
 src/OpenLoco/src/Ui/Windows/StationWindow.cpp        Sortierung abgesichert
 src/OpenLoco/src/Ui/Windows/Vehicle.cpp              convertGhost im Netzwerk deaktiviert
 src/OpenLoco/src/Ui/Windows/BuildVehicle.cpp         lastCreatedVehicleId abgesichert
-src/OpenLoco/src/Config.cpp/.h                       networkDesyncTrace
+src/OpenLoco/src/Config.cpp/.h                       networkDesyncTrace, network.enabled ab Werk an
 src/OpenLoco/src/Localisation/StringIds.h            2438 multiplayer_mode, 2439 multiplayer_resync
 data/language/en-GB.yml, de-DE.yml                   Texte 2438 und 2439
 ```

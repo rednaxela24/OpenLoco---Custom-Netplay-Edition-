@@ -7,6 +7,19 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.2 - 2026-11-19
+
+- **Einfachere Einrichtung:** Der Mehrspieler ist jetzt ab Werk eingeschaltet
+  (`network: enabled` Standard `true`, `Config.h/.cpp`). Bisher musste jeder
+  neue Mitspieler erst `openloco.yml` von Hand bearbeiten oder die Vorlage
+  kopieren, sonst fehlte der Mehrspieler-Knopf. Jetzt: entpacken, starten,
+  beim ersten Mal den Locomotion-Ordner auswählen (falls er nicht selbst
+  gefunden wird) — fertig. `LIESMICH.txt` entsprechend gekürzt.
+
+- `LIESMICH.txt`: Überschrift nannte noch „Mehrspieler-Testbuild 1.0" und
+  passte damit nicht zu den Versionsnummern v3.x. Verweist jetzt auf die
+  Anzeige im Titelbildschirm.
+
 ## v3.1 - 2026-11-19
 
 Erstes veröffentlichtes Release mit Versionsnummer.
