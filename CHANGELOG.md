@@ -7,6 +7,43 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.8 - 2026-11-21
+
+- **Viel schnelleres Beitreten und Resynchronisieren.** Die Welt wurde bisher
+  auf einen Schlag geschickt, und der größte Teil der Pakete ging unterwegs
+  verloren und kam erst nach einer Sekunde nochmal. Jetzt geht sie in einem
+  gleichmäßigen Strom. Außerdem schickt der Host nur noch die Mods mit, die
+  dem Mitspieler fehlen, statt jedes Mal alle. **Netzwerkversion 6:** Host und
+  Mitspieler müssen beide diese Version haben.
+- **Mod-Verwaltung.** Im Titelbildschirm gibt es den Knopf „Mods verwalten".
+  Er zeigt alle installierten Mods, markiert defekte rot (mit Grund) und
+  löscht eine ausgewählte Mod nach Rückfrage. Scheitert ein Beitritt an einer
+  Mod, steht sie dort als „beim Beitritt gescheitert", und das Log nennt den
+  Grund.
+- **Chat kommt an.** Nachrichten des Mitspielers erscheinen jetzt eine halbe
+  Minute lang oben in der Bildschirmmitte, mit Hinweiston.
+- **Eigene Symbole im Haltestellen-Menü:** Bahnhof, Straßenbahn-Haltestelle,
+  Bushaltestelle und LKW-Ladestelle haben jetzt je ein eigenes Bild statt der
+  Fahrzeugbilder.
+- **Speichern an einem gesperrten Ort** (zum Beispiel direkt nach `C:\`)
+  meldet jetzt, dass der Ordner schreibgeschützt ist.
+- **Autosaves bleiben erhalten.** Bricht die Verbindung ab und läuft das Spiel
+  im Vorspulen allein weiter, wird höchstens alle 5 Minuten automatisch
+  gespeichert, statt alle paar Sekunden alte Autosaves wegzuräumen.
+- Bauvorschauen ändern nicht mehr den Firmenstatus („baut gerade bei …").
+  Das wich zwischen Host und Mitspieler ab.
+- Mehr Diagnose für die nächste Fehlersuche: Entscheidungen der KI und ein
+  Vergleich der Welt vor und nach jedem Resync stehen im Log.
+
+- **Absturz bei „Nachricht senden" behoben.** Im Zeitleisten-Menü stürzte das
+  Spiel sofort ab, wenn der Mitspieler (noch) keine eigene Firma hatte: Das
+  Fenster wollte deren Namen anzeigen und griff ins Leere. Jetzt steht dort
+  „der andere Spieler". Die Nachricht kommt beim Mitspieler allerdings noch
+  nicht sichtbar an, nur im Log.
+- **Server-Adresse wird gemerkt.** Beim Beitreten über das Titelmenü steht
+  die Adresse vom letzten Mal schon im Feld, man muss sie nicht jedes Mal neu
+  eintippen.
+
 ## v3.7 - 2026-11-20
 
 **Wichtig: neue Netzwerkversion 5.** Beide Spieler brauchen diese Version, mit

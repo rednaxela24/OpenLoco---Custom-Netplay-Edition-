@@ -138,6 +138,12 @@ if ($hostLog -and $clientLog) {
 #   nur Bit 0x40                die Oberflaeche mit flag6, das nur createWave und PaintSurface
 #                               lesen (Nachweis: Selbsttest 18.11.2026, 25 von 25 Oberflaechen
 #                               genau dieses Bit)
+#   towns/stations Offset 8-39  LabelFrame (Namensschild-Rahmen fuer jede Zoomstufe).
+#                               Town::updateLabel und Station.cpp rechnen ihn mit
+#                               WindowManager::getCurrentRotation(), der lokalen Kameradrehung.
+#                               Nachweis: Desync-Vergleich 4. Internet-Spiel (Drehung 1 gegen 3)
+#                               und Selbsttest 20.11.2026 mit schiffe_2026-11-20.SV5.
+$labelFrameOffsets = 8..39
 $lokaleFelder = @('var_014A', 'vehiclePreviewRotationFrame', 'savedViewX', 'savedViewY', 'savedViewZoom', 'savedViewRotation',
     'lastMapWindowFlags', 'lastMapWindowSize', 'lastMapWindowVar88A', 'lastMapWindowVar88C', 'unkRng [0]', 'unkRng [1]', 'unkRng',
     'activeMessageIndex')   # gerade angezeigte Meldung, nur Bildschleife/Nachrichtenfenster schreiben sie
@@ -171,6 +177,7 @@ function Get-EchteAbweichungen($logDatei, [int]$animationen = -1) {
             # (IndustryManager::createAllMapAnimations), der Host nicht. Nur diese Slots.
             if ($animationen -ge 0 -and $typ -match '^animations \[(\d+)\]' -and [int]$Matches[1] -ge $animationen) { continue }
             if ($typ -match '^companies' -and $firmenLokaleOffsets -contains $offset) { continue }
+            if ($typ -match '^(towns|stations) \[\d+\]' -and $labelFrameOffsets -contains $offset) { continue }
             # Message.timeActive (0xC8/0xC9): Anzeigezaehler der gerade gezeigten Meldung, nur
             # die Bildschleife (MessageManager::sub_428E47) und die Nachrichtenfenster schreiben ihn.
             if ($typ -match '^messages \[\d+\]' -and ($offset -eq 200 -or $offset -eq 201)) { continue }

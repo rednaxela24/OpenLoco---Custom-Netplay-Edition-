@@ -27,10 +27,10 @@ WICHTIG - sonst gibt es sofort einen Desync
 -------------------------------------------
 Alle Mitspieler brauchen exakt dieselbe openloco.exe. Unterschiedliche
 Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
-Titelbildschirm unten links, z.B. "Multiplayer v3.7 (Netz 5)" - vor dem
+Titelbildschirm unten links, z.B. "Multiplayer v3.8 (Netz 6)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
 Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
-v3.6 Netz 4, ab v3.7 Netz 5). Neue Versionen gibt es auf der GitHub-Seite
+v3.6 Netz 4, v3.7 Netz 5, danach Netz 6). Neue Versionen gibt es auf der GitHub-Seite
 unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
@@ -42,6 +42,8 @@ Spielen
 -------
 Host:   openloco.exe host "C:\Pfad\zum\Szenario.SC5"
 Client: openloco.exe join <IP-des-Hosts>
+(Beim Beitreten ueber das Titelmenue steht die Adresse vom letzten Mal schon
+im Feld; einfach mit Enter bestaetigen.)
 
 Alternativ im Spiel ueber den Mehrspieler-Knopf im Titelbildschirm.
 
@@ -130,8 +132,18 @@ Szenario-Auswahl unten:
     Ohne Haken spielt man das Szenario original.
 Im Mehrspieler: Der Host startet das Szenario mit Haken, oeffnet dann den
 Server, der Mitspieler tritt bei und bekommt die Mods automatisch mit der Welt
-- er muss nichts installieren. Waehrend eines Netzwerkspiels lassen sich keine
-Objekte nachladen (Cheat-Menue -> Objektauswahl ist dann gesperrt).
+- er muss nichts installieren. Mods, die er schon hat, werden nicht nochmal
+geschickt; das Beitreten geht dadurch deutlich schneller. Waehrend eines
+Netzwerkspiels lassen sich keine Objekte nachladen (Cheat-Menue ->
+Objektauswahl ist dann gesperrt).
+
+Mods verwalten: Im Titelbildschirm unter dem Mehrspieler-Balken steht
+"Mods verwalten". Dort stehen alle installierten Mods; rote Eintraege laden
+nicht (defekte Datei, doppelt, oder beim Beitreten abgelehnt), unten steht
+der Grund. Eintrag anklicken, "Loeschen" und "Wirklich loeschen?" klicken.
+Scheitert das Beitreten mit einer Liste fehlender Objekte, dort nachsehen
+und die genannte Mod loeschen; der Host schickt sie beim naechsten Beitritt
+neu mit.
 
 Neues Fahrzeugmodell, alte Route: Fahrzeug anhalten (wie beim Verkaufen muss
 es stehen), dann im Fahrzeugfenster im Reiter "Details" den Knopf "Neues
@@ -151,7 +163,17 @@ den Fahrplan aendern oder die Gewaesser auf gleiche Hoehe bringen und
 verbinden.
 
 Speichern geht jederzeit ueber das Menue - jeder speichert seine eigene Kopie
-derselben Welt. Wer das Spiel beendet, einen anderen Spielstand laedt oder zum
+derselben Welt. Bitte im vorgeschlagenen Ordner "save" speichern; direkt nach
+C:\ laesst Windows nicht schreiben (das Spiel meldet das dann).
+
+Chat: Unten rechts in der Zeitleiste auf den Karten-Knopf klicken, dort
+"Nachricht senden". Die
+Nachricht erscheint beim Mitspieler eine halbe Minute lang oben in der
+Bildschirmmitte.
+
+Naeher heranzoomen: Weiter als die naechste Zoomstufe geht es nicht, aber
+unter Optionen -> Anzeige laesst sich das ganze Bild vergroessern
+(Skalierung), z.B. auf einem 2K-Monitor auf 1,5 oder 2. Wer das Spiel beendet, einen anderen Spielstand laedt oder zum
 Titelbildschirm geht, trennt damit die Verbindung; der andere bekommt eine
 Meldung (beim Host als Zeitungsartikel, auch wenn die Verbindung einfach
 abreisst). Geht der Host, bleibt die Welt beim Mitspieler offen und kann noch
