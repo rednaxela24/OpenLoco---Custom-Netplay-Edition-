@@ -13,11 +13,14 @@ Unter **Releases** (rechts auf der Repository-Seite) liegt jede Version als
 `OpenLoco-Mehrspieler-vX.Y.zip`. Herunterladen, entpacken, `LIESMICH.txt`
 folgen. Ältere Versionen bleiben dort ebenfalls zum Download.
 
-- Alle Mitspieler brauchen **dieselbe erste Versionszahl** (`v3.x`) — das ist
-  die Netzwerkversion; abweichende Versionen werden beim Verbinden abgelehnt.
-  Am sichersten spielen alle mit genau demselben Release.
+- Alle Mitspieler brauchen **dieselbe Netzwerkversion**. Sie steht im
+  Titelbildschirm in Klammern: „Multiplayer v3.5 (Netz 4)". Abweichende
+  Netzwerkversionen werden beim Verbinden abgelehnt. Bis v3.4 war das Netz 3,
+  ab v3.5 ist es Netz 4. Am sichersten spielen alle mit genau demselben
+  Release.
 - Welche Version läuft, steht unten links im Titelbildschirm
-  („Multiplayer v3.x") und in der ersten Zeile jedes Logs (`MP-VERSION`).
+  („Multiplayer v3.5 (Netz 4)") und in den ersten Zeilen jedes Logs
+  (`MP-VERSION`).
 - Nicht enthalten sind die Originaldaten von Chris Sawyer's Locomotion. Die
   braucht jeder Mitspieler selbst (GOG oder Steam).
 
@@ -48,7 +51,8 @@ dieses Repositorys.
 
 Das Skript
 
-1. bestimmt die nächste Nummer `v<Netzwerkversion>.<n+1>`,
+1. bestimmt die nächste Nummer: höchster Tag `vX.Y` → `vX.Y+1` (neue
+   Hauptnummer nur mit `-Hauptversion N`),
 2. nimmt den Abschnitt `## Unveröffentlicht` aus `CHANGELOG.md` als
    Release-Notizen (bricht ab, wenn er leer ist),
 3. schreibt die Nummer ins Spiel, baut Release/x64 und lässt den Selbsttest

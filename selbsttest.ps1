@@ -56,6 +56,9 @@ Write-Host "Dauerlauf  : $Dauerlauf Ticks"
 
 function Get-NewLogs { Get-ChildItem $logOrdner -Filter '*.log' | Where-Object { $_.LastWriteTime -ge $start } }
 
+# Paketnummern knapp unter dem 16-Bit-Ueberlauf starten: der Test laeuft so in Sekunden ueber
+# den Ueberlauf, an dem frueher 50 s Pakete als Duplikate verworfen wurden (NET-DUP).
+$env:OPENLOCO_NET_SEQ_START = '65000'
 $hostProzess = Start-Process -FilePath $Programm -ArgumentList @('host', "`"$Spielstand`"", '--selftest', $Dauerlauf) -WorkingDirectory $arbeitsordner -PassThru
 
 # Erst verbinden, wenn der Server wirklich offen ist - sonst gibt der Client nach 5 s auf.

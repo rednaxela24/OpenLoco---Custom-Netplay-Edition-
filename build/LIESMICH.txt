@@ -27,8 +27,9 @@ WICHTIG - sonst gibt es sofort einen Desync
 -------------------------------------------
 Alle Mitspieler brauchen exakt dieselbe openloco.exe. Unterschiedliche
 Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
-Titelbildschirm unten links ("Multiplayer v3.x") - vor dem Spielen kurz
-vergleichen. Neue Versionen gibt es auf der GitHub-Seite unter "Releases".
+Titelbildschirm unten links, z.B. "Multiplayer v3.5 (Netz 4)" - vor dem
+Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
+Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, ab v3.5 Netz 4). Neue Versionen gibt es auf der GitHub-Seite unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
 stehen, weil sie die Simulation veraendern:
@@ -82,19 +83,41 @@ Bauen: Im Gleis- und Strassenbau-Fenster entfernt Entf das Stueck an der
 aktuellen Position, Einfg baut es.
 
 Bahnhoefe und Haltestellen: eigener Knopf oben rechts in der Leiste. Er
-zeigt alle Gleis-, Strassen- und Tramarten mit Bahnhof bzw. Haltestelle und
-oeffnet das Bau-Fenster direkt dort.
+oeffnet ein kleines Fenster mit vier Bildern - Bahnhof, Tram-Haltestelle,
+Bushaltestelle, LKW-Ladestelle. Ein Klick oeffnet das Bau-Fenster direkt mit
+dieser Haltestelle. Was es im aktuellen Spieljahr noch nicht gibt, ist
+ausgegraut.
 
-Eigene Musik: Lautsprecher-Menue -> Musik -> "Songs importieren..." und
+Eigene Musik: "Songs importieren..." unter Optionen -> Audio (auch im
+Titelbildschirm) oder im Spiel unter Lautsprecher-Menue -> Musik, dann
 Dateien auswaehlen (MP3, WAV, M4A, WMA, FLAC - auch mehrere auf einmal). Sie
 werden umgewandelt und laufen sofort mit der Originalmusik, der Dateiname ist
 der Titel. Gespeichert werden sie in %AppData%\Roaming\OpenLoco\music; WAV-Dateien
 kann man dort auch von Hand ablegen. Jeder hoert seine eigene Musik.
+Im Vollbild erscheint das Auswahlfenster auf dem Desktop - danach kommt das
+Spiel von selbst zurueck. Das Spiel laeuft waehrenddessen weiter; solange das
+Fenster offen ist, ist der Knopf gesperrt.
+
+Echte Staedtenamen: Im Szenario-Editor beim Erzeugen der Landschaft, Reiter
+"Staedte", steht "Staedtenamen". Zur Wahl: zufaellig erzeugt, Deutschland -
+Nordrhein-Westfalen, Deutschland - Grossstaedte oder eine eigene Liste ueber
+"Staedteliste importieren...". Die Datei wird nach
+%AppData%\Roaming\OpenLoco\townlists kopiert. Moegliche Formate (UTF-8):
+
+  ["Koeln", "Bonn", "Aachen"]                      (JSON-Liste)
+  {"name": "Meine Gegend", "towns": ["Koeln", "Bonn"]}   (JSON mit Namen)
+  eine Textdatei (.txt), ein Ort pro Zeile, # leitet Kommentare ein
+
+Umlaute duerfen direkt in der Datei stehen. Namen ab 32 Zeichen werden
+uebersprungen. Gibt es mehr Staedte als Namen, bekommen die uebrigen erzeugte
+Namen. Der Mitspieler braucht die Datei nicht - die Namen stecken im
+Spielstand.
 
 Speichern geht jederzeit ueber das Menue - jeder speichert seine eigene Kopie
 derselben Welt. Wer das Spiel beendet, einen anderen Spielstand laedt oder zum
 Titelbildschirm geht, trennt damit die Verbindung; der andere bekommt eine
-Meldung. Geht der Host, bleibt die Welt beim Mitspieler offen und kann noch
+Meldung (beim Host als Zeitungsartikel, auch wenn die Verbindung einfach
+abreisst). Geht der Host, bleibt die Welt beim Mitspieler offen und kann noch
 gespeichert werden.
 
 Vorspulen funktioniert auf beiden Seiten. Bei dreifacher Geschwindigkeit

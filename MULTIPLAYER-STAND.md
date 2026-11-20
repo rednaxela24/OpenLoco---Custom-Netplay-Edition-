@@ -223,7 +223,7 @@ einem Tick unterschiedlich viele Zahlen, können die Positionen wieder
 verschieden. Im Test geschah das sechs Ticks nach der Einschleusung. Darum
 gilt ein Client nach einem erkannten Desync bis zu seinem Resync als desynchron,
 auch wenn spätere Pongs wieder passen. Und darum ist eine Weltprüfsumme für
-v4.0 eingeplant; vermutlich erklärt das auch, warum im ersten Internet-Spiel
+die nächste Protokolländerung eingeplant; vermutlich erklärt das auch, warum im ersten Internet-Spiel
 `els=` 3000 Ticks vor dem Zufall abwich.
 
 Beim Einbau aufgefallen und behoben: `NetworkServer::sendChatMessages` hielt die
@@ -312,9 +312,133 @@ Selbsttest-Ordner hingen daran; beim Mitspieler wurde daraus `C:\Users\music`
 `Platform::getUserDirectory()` (= `%AppData%\OpenLoco`) + `music`,
 `save\desync`, `save\selftest`.
 
+### 14. Befehle außerhalb eines Ticks liefen beim Client einen Tick zu früh (20.11.2026, Netzwerkversion 4)
+
+Drittes Internet-Spiel, 02:54: Der Client kauft eine Lok für 30 855, die
+Ausgaben-Warnung fragt nach. Während der Dialog offen ist, tickt der Client
+nicht (der Dialog hat seine eigene Schleife), der Host läuft weiter. Nach 241
+Ticks Vorsprung greift die Bremse des Hosts (`kMaxHostLeadTicks = 240`): Er
+hält die Simulation an und pumpt nur noch die Befehlswarteschlange
+(`OpenLoco.cpp`, Zweig mit `getHostLeadTicks()`). Der Kaufbefehl kommt an und
+läuft beim Host **nach** Tick 107486, gestempelt mit 107486. Der Client stand
+noch bei 107245, holte auf und führte den Befehl am **Anfang** von Tick
+107486 aus (`processGameCommands` direkt nach dem Hochzählen). Das ist ein
+ganzer Tick Simulation früher, und `NET-DESYNC` meldet es sofort im selben
+Tick. Beide Logs zeigen denselben Befehl, dasselbe Ergebnis und dieselbe
+Tick-Nummer. Der Unterschied liegt allein darin, *wann innerhalb* des Ticks
+er lief.
+
+Dasselbe gilt für Befehle, die der Host im Pausenzustand ausführt (Pumpe im
+Pausen-Zweig), sobald der Client dabei hinterherhinkt.
+
+Neue, einheitliche Bedeutung: **Ein Befehl mit Stempel T läuft auf jeder
+Instanz nach dem Ende von Tick T und vor der Simulation von T+1.**
+`processGameCommands()` bekommt deshalb immer den zuletzt *fertigen* Tick: im
+Tick selbst `getScenarioTicks() - 1`, aus den Pumpen (Pause, Bremse,
+`shouldProcessTick` = falsch) `getScenarioTicks()`. Der Host stempelt mit
+genau diesem Wert (`NetworkServer::runGameCommands(completedTick)`), der
+Client führt Befehle mit Stempel == übergebener Tick aus, wie bisher.
+
+Dazu gehört eine zweite Korrektur: Ping (Host) und Pong (Client) melden den
+Zufallszustand **am Tick-Ende** aus der Historie (`DesyncGuard::lookup`),
+nicht den aktuellen. Ein nach dem Tick ausgeführter Befehl hat den aktuellen
+Zustand schon verändert und hätte sonst einen falschen Alarm ausgelöst.
+
+Die Bedeutung des Stempels hat sich geändert, deshalb ist
+**`kNetworkVersion` jetzt 4**. Ein Client mit Netzwerkversion 3 (v3.4 und
+älter) würde an einem Host mit Netzwerkversion 4 (ab v3.5) beim ersten Befehl
+auseinanderlaufen und wird darum abgelehnt.
+
+Ob die beiden früheren Desyncs „ohne Befehl in der Nähe" (Offen 0 und 0b)
+denselben Ursprung haben, ist nicht belegt. Möglich wäre es, wenn der Host
+dabei pausiert war oder gebremst hat.
+
+### 15. Nach rund 55 Minuten verschwanden 50 Sekunden Pakete (20.11.2026)
+
+Drittes Internet-Spiel, 03:05:03, 53 Minuten nach dem Beitritt: Der Client
+verarbeitet 50 Sekunden lang kein einziges Paket vom Host. Es gibt kein
+`NET-DIAG` (das wird nur beim Ping geschrieben) und keine Pongs an den Host,
+dessen `clientTick` bleibt bei 132181 stehen. Danach fehlen die Befehle
+1138–1147 für immer (`gcLag=10`, Warteschlange leer). Erst der manuelle Resync
+holt den Client zurück. Der Host lief normal weiter und empfing sogar noch
+Befehle vom Client.
+
+Ursache in `NetworkConnection::checkOrRecordReceivedSequence`
+(Original-OpenLoco): Die Duplikat-Erkennung soll sich die letzten 1024
+Paketnummern merken. Sie entfernte bei vollem Fenster aber mit `pop_back()`
+die eben erst *neueste* Nummer und behielt damit für immer die ersten 1023
+Nummern der Verbindung. `sequence_t` ist 16 Bit. Nach 65 536 Paketen, bei
+rund 20 Datenpaketen pro Sekunde und Richtung nach etwa 55 Minuten, fangen die
+Nummern wieder bei 0 an. Jedes Paket mit der Nummer 0–1022 galt dann als
+Duplikat: Der Empfangsfaden **bestätigte** es (der Absender wiederholt es also
+nie) und warf es weg. 1023 Pakete zu je 1/20 s ergeben die beobachteten 50
+Sekunden. Das trifft beide Richtungen, auch Befehle vom Client zum Host.
+
+Behoben mit `pop_front()`. Neu ist der Zähler `NET-DUP` (verworfene Duplikate
+pro Minute; ein paar sind normal, Hunderte nicht). Der Selbsttest setzt
+`OPENLOCO_NET_SEQ_START=65000`, beide Seiten beginnen dann knapp unter dem
+Überlauf und laufen in den ersten Sekunden darüber. Der alte Fehler hätte dort
+die Weltübertragung zerlegt.
+
+Der zweite Hänger im Client-Log um 03:06:41 hat eine andere Ursache: Der Host
+hat das Spiel beendet (`Server closed` um 03:06:43), und der Client lief
+danach in den Timeout.
+
+### 16. „Songs importieren" warf auf den Desktop und hing (20.11.2026)
+
+Beobachtung des Spielers (Vollbild, `mode: fullscreen` in der openloco.yml):
+Nach dem Klick auf „Songs importieren…" landete er auf dem Desktop, ein
+Auswahlfenster war nirgends zu sehen, und das Spiel reagierte nicht mehr. Im
+Log dieses Laufs (`openloco_2026-11-20_14_22_43.log`) steht nach dem Start
+nichts mehr, keine `MUSIC-IMPORT`-Zeile, der Dialog wurde also nie
+geschlossen.
+
+Ursache: `GetOpenFileNameW` bekam das Spielfenster als Besitzer
+(`GetActiveWindow()`). Im exklusiven Vollbild minimiert SDL das Spielfenster,
+sobald es den Fokus verliert, und das passiert, wenn der Dialog erscheint.
+Windows blendet aber Fenster aus, deren Besitzer minimiert ist. Der Dialog
+verschwand also mit dem Spiel, während der Hauptthread in ihm wartete. Der
+Städtelisten-Import (`TownNameLists.cpp`) hatte denselben Fehler.
+
+Behoben:
+- Beide Dialoge haben keinen Besitzer mehr (`hwndOwner = nullptr`) und
+  erscheinen als eigenes Fenster auf dem Desktop. Danach holt
+  `Ui::bringToFront()` (neu in `Ui.cpp`) das Spiel zurück und stellt es wieder
+  her, falls es minimiert war.
+- Der Musikimport läuft auf einem eigenen Thread
+  (`MusicImport::startImport`). Vorher blockierte der offene Dialog den
+  Hauptthread, im Netzwerkspiel standen damit beide still. Ein Import zur Zeit:
+  Solange einer läuft, sind beide Knöpfe ausgegraut (Jukebox und Optionen →
+  Audio). Das ist die Sperre, die der Spieler sich gewünscht hat. Das Ergebnis
+  holt `MusicJukebox::pollImport()` einmal pro Bild im Hauptthread ab
+  (`OpenLoco.cpp`, nach `WindowManager::update`): Musik neu laden, Fenster
+  auffrischen, Meldung zeigen. Die `MUSIC-IMPORT`-Zeilen sammelt der Thread
+  und erst der Hauptthread schreibt sie ins Log, denn der Logger ist nicht für
+  zwei Threads gebaut. Der Thread ist abgelöst (`detach`): Beendet jemand das
+  Spiel bei offenem Dialog, endet der Prozess einfach.
+- Der Städtelisten-Import blockiert weiterhin. Er läuft nur im
+  Szenario-Editor, nie im Netzwerkspiel.
+
+Noch nicht von einem Menschen im Vollbild angeklickt (Stand des Builds).
+
 ---
 
 ## Funktionen, die dazugekommen sind
+
+- **Zeitungsmeldung, wenn der Mitspieler geht** (`NetworkServer.cpp`,
+  `postPlayerLeftNews`). Wunsch aus dem dritten Spiel: Der Host merkte nicht,
+  dass der andere weg war. Neuer Meldungstyp `MessageType::multiplayerPlayerLeft`
+  (Nummer 31, `Message.h`/`Message.cpp`/`MessageManager.cpp`) im Stil der
+  Zeitungsartikel, mit dem Gesicht der Firma des Mitspielers
+  (`getSecondaryPlayerId`). Zwei Texte: 2462 „Mitspieler weg!" bei `SYS BYE`,
+  2463 „Verbindung abgerissen!" beim 15-s-Timeout. Die Meldung landet nur beim
+  Host im Spielzustand. Das ist unbedenklich, weil der Client, um den es geht,
+  in dem Moment schon entfernt ist, und wer neu beitritt, bekommt den ganzen
+  Zustand. Bei mehr als einem Client wäre das ein Desync, aber das gibt es im
+  Zweispielermodus nicht. Ein Spielstand mit dieser Meldung lässt sich nur mit
+  Builds öffnen, die den Typ kennen (Original-Locomotion und ältere Builds
+  kennen nur 31 Typen). Der Client zeigt beim Gehen des Hosts weiterhin die
+  bisherige rote Meldung (Text 1935).
 
 - **Ping-/Latenzanzeige** in der Zeitleiste neben dem Datum (TimePanel.cpp).
   Blinkt alle 5 Sekunden kurz auf. Gelb mit Zahl = Rückstand in Ticks
@@ -365,27 +489,60 @@ Selbsttest-Ordner hingen daran; beim Mitspieler wurde daraus `C:\Users\music`
   Rein lokal, beeinflusst die Simulation nicht — jeder hört seine eigene Musik.
   Getestet mit einer erzeugten WAV mit `LIST`-Block: gefunden, abgespielt,
   fünfmal gewechselt.
-- **Songs importieren** (`Audio/MusicImport.cpp`, Knopf im Jukebox-Fenster
-  `MusicJukebox.cpp`). Wunsch aus dem zweiten Spiel: den Ordner von Hand zu
+- **Songs importieren** (`Audio/MusicImport.cpp`). Knöpfe im Jukebox-Fenster
+  (`MusicJukebox.cpp`, Lautsprecher-Menü) und seit dem dritten Spiel auch in
+  **Optionen → Audio** (`Options.cpp`), weil die Spieler dort zuerst gesucht
+  haben, auch im Titelbildschirm. Beide rufen
+  `MusicJukebox::importSongs()`. Wunsch aus dem zweiten Spiel: den Ordner von Hand zu
   befüllen und MP3 vorher umzuwandeln war zu umständlich. Windows-Dialog
   `GetOpenFileNameW` mit Mehrfachauswahl; jede Datei läuft durch Windows Media
   Foundation (`IMFSourceReader`, Ausgabe 16-Bit-PCM) und wird als WAV in
   `%AppData%\OpenLoco\music` geschrieben — auch WAVs, damit 24-Bit- oder
   Float-WAVs nicht am eigenen Lader scheitern. Mehr als zwei Kanäle wird
   abgelehnt (Lader kann nur Mono/Stereo). Danach `Jukebox::loadCustomMusic()`.
-  Blockiert, solange Dialog und Umwandlung laufen (ein 3-Minuten-MP3 ≈ 1 s,
-  35 MB WAV); im Mehrspieler hält das kurz beide an, die Verbindung bleibt.
+  Dialog und Umwandlung laufen seit Abschnitt 16 in einem eigenen Thread
+  (`MusicImport::startImport`), das Spiel läuft währenddessen weiter; ein
+  3-Minuten-MP3 braucht ≈ 1 s und wird 35 MB WAV.
   Getestet mit einem eigenen Testprogramm gegen genau diese Datei: zwei MP3
   (48 kHz Stereo) und eine Windows-WAV umgewandelt, Kopfdaten geprüft, eine
   fehlende Datei sauber als Fehler gemeldet. Den Dialog selbst hat noch kein
   Mensch angeklickt. Nur Windows; anderswo bleibt der Ordner.
 - **Bahnhofs-/Haltestellen-Knopf** in der oberen Leiste (`ToolbarTop.cpp`,
-  `road_station_menu`). Menü aus `companyGetAvailableRailTracks` und
-  `companyGetAvailableRoads`, nur Einträge mit mindestens einer heute baubaren
-  Station (`getAvailableCompatibleStations`). Auswahl → `Construction::
-  openWithFlags` + `switchTab(tab_station)`. Das Symbol zeigt eine
-  Bushaltestelle, sonst einen Bahnhof. Text 2444. Im Spiel per Klick getestet
-  (Menü erscheint, „Railway Track" öffnet den Bahnhofs-Reiter).
+  `road_station_menu`). Er öffnet das Fenster **„Bahnhof oder Haltestelle
+  bauen"** (`Ui/Windows/StationPicker.cpp`, `WindowType::stationPicker`) mit
+  vier Bild-Knöpfen: Bahnhof, Tram-Haltestelle, Bushaltestelle,
+  LKW-Ladestelle. Jeder zeigt das Bild der Haltestelle und ihren Namen. Die
+  erste Fassung war ein Menü der Gleis- und Straßenarten; Rückmeldung aus dem
+  dritten Spiel: „ich klicke auf Haltestelle und bekomme Straßen". Zuordnung:
+  Tram = Straßenobjekt ohne `RoadObjectFlags::isRoad`, Bus =
+  Straßenhaltestelle mit `RoadStationFlags::passenger`, LKW = mit `freight`.
+  Bevorzugt wird die zuletzt gebaute Gleis- bzw. Straßenart
+  (`lastRailroadOption`/`lastRoadOption`) und die zuletzt gewählte Haltestelle.
+  Ein Klick trägt sie wie der Bahnhofs-Reiter in
+  `Scenario::getConstruction().roadStations/trainStations` ein, öffnet das
+  Baufenster (`openWithFlags`) und wechselt auf den Bahnhofs-Reiter. Nicht
+  verfügbare Arten sind ausgegraut („noch nicht da"). Beim Überfahren der
+  Leiste mit offenem Menü öffnet sich das Fenster nicht (eigener
+  `onMouseHover`). Texte 2444, 2450–2454. Eigene Symbole statt der
+  Spielgrafiken wären möglich, bräuchten aber eine eigene Grafikdatei als
+  Objekt.
+- **Städtelisten** (`World/TownNameLists.cpp/.h`, Reiter *Städte* im
+  Landschaftsgenerator `LandscapeGeneration.cpp`). Statt der Silbenerzeugung
+  des Städtenamen-Objekts bekommen die Städte einer neu erzeugten Karte echte
+  Namen: eingebaut „Deutschland – Nordrhein-Westfalen" (rund 200 Orte) und
+  „Deutschland – Großstädte", dazu eigene Listen über „Städteliste
+  importieren…". Die Datei wird nach `%AppData%\OpenLoco\townlists` kopiert
+  und ausgewählt. Formate (UTF-8): JSON-Liste `["Köln", "Bonn"]`, JSON-Objekt
+  `{"name": "…", "towns": [...]}` (auch `staedte`, `städte`, `cities`), YAML
+  oder Text mit einem Namen pro Zeile (`#` = Kommentar). Namen ab 32 Zeichen,
+  leere und doppelte werden übersprungen. Auswahl in `openloco.yml`
+  `town_name_list`. Eingehakt in `TownManager::generateTownName`: freie Namen
+  aus der Liste, Auswahl über den Zufallsgenerator der Stadt; sind alle
+  vergeben, geht es mit erzeugten Namen weiter. **Nur ohne Netzwerkspiel**:
+  Die Namen landen als normale Benutzertexte im Spielstand, der Mitspieler
+  bekommt sie mit der Welt und braucht die Datei nicht. Würde während eines
+  Netzwerkspiels eine Stadt aus einer lokalen Datei benannt, wären beide Welten
+  verschieden. Texte 2455–2461.
 - **Fahrzeugliste** (`VehicleList.cpp::onUpdate`) wird jedes Bild neu befüllt
   statt nur umsortiert — sonst erschienen gekaufte Fahrzeuge erst nach
   Reiterwechsel. Fehler im Original-OpenLoco, gehört zu Punkt 8.
@@ -499,7 +656,9 @@ lässt sich nur im Vergleich finden.
 | `MP-VERSION` | dritte Zeile jedes Logs: Mehrspieler-Version und Netzwerkversion dieses Builds |
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (Haltestelle) — Verdachtsfall für den nächsten Mismatch |
 | `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
-| `NET-BYE` | jemand verlässt das Netzwerkspiel absichtlich: `leaving the network game (Grund)` auf der gehenden Seite, beim Host `client #N 'Name' left the game`, beim Client `the host left the game, continuing offline` |
+| `NET-DUP` | einmal pro Minute: so viele Pakete wurden als Duplikat verworfen. Einzelne sind normal (verlorene Bestätigung), Hunderte heißen, dass echte Pakete verloren gehen (Abschnitt 15). Zeigt auch den Teststart `OPENLOCO_NET_SEQ_START` |
+| `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund) |
+| `NET-BYE` | jemand verlässt das Netzwerkspiel absichtlich: `leaving the network game (Grund)` auf der gehenden Seite, beim Host `client #N 'Name' left the game` und danach `news posted - 'Name' (company N) left/timed out`, beim Client `the host left the game, continuing offline` |
 | `GHOST-VEHICLE` | Fahrzeugvorschau vor einem replizierten Befehl hochgehoben |
 | `TICK-SLOW` | ein Teilschritt eines Ticks brauchte über 250 ms — zeigt Hänger mit Namen |
 | `CRASH` / `CRASH-STACK` | Stacktrace mit Funktion und Quellzeile, aufgelöst über die `OpenLoco.pdb` neben der exe; jede Zeile trägt zusätzlich `[exe+0x…]`, damit sich ein Stack ohne pdb nachträglich mit der pdb des Releases auflösen lässt |
@@ -536,11 +695,21 @@ diff s.txt c.txt
 ## Geänderte Dateien
 
 ```
+src/OpenLoco/src/Network/NetworkConnection.cpp/.h   Duplikat-Fenster (pop_front), NET-DUP, OPENLOCO_NET_SEQ_START
+src/OpenLoco/src/Message.h, Message.cpp              Meldungstyp multiplayerPlayerLeft (31)
+src/OpenLoco/src/MessageManager.cpp                  Text der Meldung „Mitspieler weg"
+src/OpenLoco/src/Ui.cpp/.h                           bringToFront() nach Windows-Dateidialogen
+src/OpenLoco/src/Ui/Windows/StationPicker.cpp        Fenster „Bahnhof oder Haltestelle bauen"
+src/OpenLoco/src/Ui/WindowType.h                     stationPicker = 62
+src/OpenLoco/src/World/TownNameLists.cpp/.h          Städtelisten (eingebaut + Import), Dialog ohne Besitzer
+src/OpenLoco/src/World/TownManager.cpp               Stadtnamen aus der Liste
+src/OpenLoco/src/Ui/Windows/LandscapeGeneration.cpp  Auswahl und Import der Städteliste
+src/OpenLoco/src/Ui/Windows/Options.cpp              „Songs importieren…" unter Audio
 src/OpenLoco/src/Game.cpp                            Speichern/Laden/Beenden im Mehrspieler lokal, Network::leave
 src/OpenLoco/src/Ui/Windows/ToolbarTop.cpp           Speichern im Mehrspieler lokal, Bahnhofs-/Haltestellen-Knopf
-src/OpenLoco/src/Audio/MusicImport.cpp/.h            Songs importieren (Dialog + Umwandlung über Media Foundation)
-src/OpenLoco/src/Ui/Windows/MusicJukebox.cpp         Knopf „Songs importieren…"
-src/OpenLoco/src/Localisation/StringIds.h            2444 Haltestelle, 2445-2449 Musikimport
+src/OpenLoco/src/Audio/MusicImport.cpp/.h            Songs importieren (Dialog + Umwandlung über Media Foundation, eigener Thread)
+src/OpenLoco/src/Ui/Windows/MusicJukebox.cpp         Knopf „Songs importieren…", pollImport, Knopf gesperrt während Import
+src/OpenLoco/src/Localisation/StringIds.h            2444 Haltestelle, 2445-2449 Musikimport, 2450-2454 Haltestellenarten, 2455-2461 Städtelisten, 2462-2463 Mitspieler weg
 src/OpenLoco/src/OpenLoco.cpp                        Tick-Schleife, WorldSimulationScope, TICK-SLOW, Crash-Diagnose, Selbsttest-Aufrufe, Kommandozeilen-Start, MP-VERSION
 src/OpenLoco/src/GameCommands/GameCommands.cpp/.h    WorldSimulationScope, _gameCommandFlags, RNG-Leak-Melder, getCommandName
 src/OpenLoco/src/GameCommands/Vehicles/VehicleOrderInsert.cpp
@@ -548,13 +717,13 @@ src/OpenLoco/src/GameCommands/Vehicles/VehicleRearrange.cpp
 src/OpenLoco/src/GameCommands/Track/CreateTrack.cpp  CREATE-TRACK-FAIL für die fünf stummen Abbruchpfade
 src/OpenLoco/src/Map/TileManager.cpp/.h              removeAllGhostElements (inkl. Signal-Seiten-Vorschauen), countUsedElements
 src/OpenLoco/src/Map/TreeElement.cpp                 Baumausbreitung als CompanyId::neutral
-src/OpenLoco/src/Network/Network.cpp/.h              Version 3, Stats, Resync-Fassade, Startguthaben beim Serverstart, Chat an Selbsttest
+src/OpenLoco/src/Network/Network.cpp/.h              Version 4 (Befehlsstempel = fertiger Tick), Stats, Resync-Fassade, Startguthaben beim Serverstart, Chat an Selbsttest
 src/OpenLoco/src/Network/NetworkClient.cpp/.h        Szenen-Flag, Resync, CMD-MISMATCH, Diagnose
-src/OpenLoco/src/Network/NetworkServer.cpp/.h        Ergebnis im Paket, Join-Index, Diagnose, Absender je Befehl (by=)
+src/OpenLoco/src/Network/NetworkServer.cpp/.h        Zeitungsmeldung beim Gehen des Clients, runGameCommands(completedTick), Ping mit Tick-Ende-Zufall, Ergebnis im Paket, Join-Index, Diagnose, Absender je Befehl (by=)
 src/OpenLoco/src/S5/S5.cpp                           Speichern ohne Schreibrecht: false statt Absturz
 src/OpenLoco/src/Network/Packet.h                    PongPacket, result im GameCommandPacket, chatText (Nullterminator)
-src/OpenLoco/src/Network/MultiplayerVersion.h        Mehrspieler-Version, geschrieben von gitlab/release.ps1
-src/OpenLoco/src/Ui/Windows/TitleVersion.cpp         Mehrspieler-Version im Titelbildschirm
+src/OpenLoco/src/Network/MultiplayerVersion.h        Mehrspieler-Version, geschrieben von gitlab/release.ps1 (seit v3.5 unabhängig von der Netzwerkversion)
+src/OpenLoco/src/Ui/Windows/TitleVersion.cpp         Mehrspieler-Version und „(Netz N)" im Titelbildschirm
 src/OpenLoco/src/Network/NetworkBase.cpp             MEM-DEBUG-Zähler in der Empfangsschleife (1x/min)
 src/OpenLoco/src/Network/DesyncGuard.cpp/.h          Zufalls-Historie, Desync-Schnappschuss, Auto-Resync
 src/OpenLoco/src/Network/ExpenseGuard.cpp/.h         Ausgaben-Warnung
@@ -581,7 +750,7 @@ src/OpenLoco/src/Ui/Windows/Vehicle.cpp              convertGhost im Netzwerk de
 src/OpenLoco/src/Ui/Windows/BuildVehicle.cpp         lastCreatedVehicleId abgesichert
 src/OpenLoco/src/Config.cpp/.h                       networkDesyncTrace, network.enabled ab Werk an
 src/OpenLoco/src/Localisation/StringIds.h            2438 multiplayer_mode, 2439 multiplayer_resync
-data/language/en-GB.yml, de-DE.yml                   Texte 2438-2449
+data/language/en-GB.yml, de-DE.yml                   Texte 2438-2463
 ```
 
 ---
@@ -603,7 +772,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **3** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **4** — ältere Builds werden beim Verbinden abgelehnt.
 
 Das Auslieferungspaket liegt in `build\windows\Release` (LIESMICH.txt,
 LICENSE.txt, CONTRIBUTORS.md, SETUP\openloco.yml). Zweitkopien der
@@ -613,8 +782,18 @@ Textdateien, die ein Clean überleben, in `distribution\multiplayer\`.
 
 ## Versionen und Releases
 
-Versionen heißen `v<Netzwerkversion>.<n>`, z.B. `v3.1`. Die erste Zahl ist
-immer `kNetworkVersion` — gleiche erste Zahl heißt: kann zusammen spielen.
+Versionen zählen die Releases: `v3.4` → `v3.5` → … Bis v3.4 war die erste
+Zahl die Netzwerkversion. Seit v3.5 ist sie davon entkoppelt, auf Wunsch des
+Nutzers: Ein Sprung auf v4.0, nur weil sich das Protokoll ändert, ergab für
+die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
+`Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
+
+Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
+(`Network.h`, derzeit 4). Der Titelbildschirm zeigt sie neben der Version:
+„Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
+`MP-VERSION`. Achtung: v3.4 (Netz 3) und v3.5 (Netz 4) spielen **nicht**
+zusammen.
+
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
 Titelbildschirm und als `MP-VERSION` im Log. Zwischen zwei Releases heißt der
 lokale Stand `vX.Y-dev`.
@@ -627,11 +806,13 @@ GitHub-Release mit Spiel-Zip, die ab v3.3 auch die passende pdb enthält. Releas
 
 ---
 
-## Geplant für v4.0 (neue Netzwerkversion 4)
+## Geplant für die nächste Protokolländerung (Netzwerkversion 5)
 
 Alles, was neue Pakete oder Paketfelder braucht, wird hier gesammelt und
 zusammen in **einer** Protokolländerung umgesetzt — dann müssen alle Mitspieler
-nur einmal gleichzeitig aktualisieren.
+nur einmal gleichzeitig aktualisieren. (Version 4 kam früher als geplant und
+ohne diese Punkte, weil der Befehlsstempel-Fehler aus Abschnitt 14 eine
+Änderung der Bedeutung erzwang.)
 
 - **Karten-Ping:** Alt+Klick auf die Karte setzt eine kurz blinkende Markierung,
   die der Mitspieler sieht (mit Name), plus Meldung „X hat hier gepingt" mit

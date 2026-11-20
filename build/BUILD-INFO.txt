@@ -1,19 +1,20 @@
 Build-Information
 =================
 
-Version        : v3.4
-Programmdatei  : OpenLoco.exe, gebaut am 20.11.2026 02:58 (Ortszeit)
+Version        : v3.5
+Programmdatei  : OpenLoco.exe, gebaut am 20.11.2026 15:44 (Ortszeit)
 Konfiguration  : Release / x64, Visual Studio 2022
-Netzwerkversion: 3 (Instanzen mit abweichender Version werden abgelehnt)
+Netzwerkversion: 4 (Instanzen mit abweichender Netzwerkversion werden abgelehnt;
+                 im Titelbildschirm als "(Netz 4)" neben der Version)
 
-Neueste Quelldatei: OpenLoco\src\Network\MultiplayerVersion.h (20.11.2026 02:58 Ortszeit)
+Neueste Quelldatei: OpenLoco\src\Network\MultiplayerVersion.h (20.11.2026 15:44 Ortszeit)
 
 STAND: AKTUELL - die Programmdatei ist neuer als jede Quelldatei.
 
-Selbsttest: bestanden (20.11.2026 03:04)
+Selbsttest: bestanden (20.11.2026 15:50)
 
 OpenLoco.pdb liegt nicht im Repository, aber in der Spiel-Zip des GitHub-Releases
-v3.4, passend zu genau dieser exe. Mit ihr stehen in CRASH-STACK- und
+v3.5, passend zu genau dieser exe. Mit ihr stehen in CRASH-STACK- und
 THROW-STACK-Zeilen Funktionsnamen und Quellzeilen.
 
 Inhalt

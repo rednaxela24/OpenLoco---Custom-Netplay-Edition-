@@ -7,6 +7,58 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.5 - 2026-11-20
+
+**Wichtig: neue Netzwerkversion 4.** Beide Spieler brauchen diese Version.
+v3.4 und älter können sich nicht mehr verbinden. Im Titelbildschirm steht
+jetzt „Multiplayer v3.5 (Netz 4)": Die Zahl in Klammern muss bei beiden gleich
+sein. Die Versionsnummer selbst zählt nur noch die Releases und springt
+deswegen nicht auf 4.0.
+
+**Für Mitspieler**
+
+- **Bahnhof oder Haltestelle bauen, neu gemacht.** Der Knopf oben rechts
+  öffnet jetzt ein kleines Fenster mit vier Bildern: Bahnhof,
+  Tram-Haltestelle, Bushaltestelle, LKW-Ladestelle. Ein Klick öffnet das
+  Baufenster direkt mit genau dieser Haltestelle. Arten, die es im aktuellen
+  Spieljahr noch nicht gibt, sind ausgegraut. Vorher erschien ein Menü mit
+  Straßen- und Gleisarten, das war verwirrend.
+- **Echte Städtenamen für neue Karten.** Im Szenario-Editor gibt es beim
+  Erzeugen der Landschaft im Reiter *Städte* die Auswahl „Städtenamen":
+  zufällig erzeugt (wie bisher), „Deutschland – Nordrhein-Westfalen",
+  „Deutschland – Großstädte" oder eine eigene Liste. Über „Städteliste
+  importieren…" lässt sich eine JSON- oder Textdatei mit beliebigen Städten
+  laden (Aufbau siehe LIESMICH.txt). Der Mitspieler braucht die Datei nicht,
+  die Namen stecken im Spielstand.
+- **„Songs importieren…" auch unter Optionen → Audio**, also auch im
+  Titelbildschirm. Bisher gab es den Knopf nur im Musik-Fenster des
+  Lautsprecher-Menüs.
+- **Zeitungsmeldung, wenn der Mitspieler geht.** Verlässt der Mitspieler das
+  Spiel, erscheint beim Host ein Zeitungsartikel mit seinem Firmengesicht.
+  Reißt die Verbindung ab, heißt es „Verbindung abgerissen!". Vorher stand das
+  nur im Log.
+- **Song-Import warf im Vollbild auf den Desktop.** Das Auswahlfenster
+  verschwand zusammen mit dem minimierten Spiel, und das Spiel hing. Jetzt
+  erscheint der Dialog als eigenes Fenster, danach kommt das Spiel von selbst
+  zurück. Das Spiel läuft währenddessen weiter, auch im Netzwerkspiel, und ein
+  zweiter Import ist gesperrt, bis der erste fertig ist. Beim Städtelisten-Import
+  war es derselbe Fehler, auch der ist behoben.
+
+**Fehlerbehebungen im Netzwerkspiel**
+
+- **Desync beim Kauf mit Kostenwarnung behoben.** Blieb die Rückfrage „Große
+  Ausgabe" länger offen, lag der Mitspieler über 240 Ticks zurück. In dieser
+  Lage führte der Host den Befehl am Ende eines Ticks aus, der Mitspieler aber
+  am Anfang desselben Ticks, also einen ganzen Spieltick früher. Das Ergebnis
+  war der Desync um 02:54 im dritten Spiel. Befehle laufen jetzt auf beiden
+  Seiten immer am Ende eines Ticks. Deshalb gilt Netzwerkversion 4.
+- **Nach rund 55 Minuten fror der Mitspieler 50 Sekunden ein und verlor
+  Befehle.** Die Paketnummern laufen nach 65 536 Paketen über. Die
+  Doppelt-Erkennung (aus dem Original-OpenLoco) hielt danach rund 1 000
+  frische Pakete für Wiederholungen, bestätigte sie und warf sie weg. Das war
+  der Hänger um 03:05, den nur der manuelle Sync gelöst hat. Behoben; der
+  Selbsttest läuft jetzt jedes Mal über diesen Überlauf.
+
 ## v3.4 - 2026-11-20
 
 **Für Mitspieler**

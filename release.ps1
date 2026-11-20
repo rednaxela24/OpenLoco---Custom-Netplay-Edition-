@@ -4,10 +4,13 @@ Veroeffentlicht eine neue Version des Mehrspieler-Builds.
   .\release.ps1                  # bauen, Selbsttest, committen, taggen, pushen, Release
   .\release.ps1 -Probelauf       # nur bauen und testen, nichts committen oder hochladen
   .\release.ps1 -OhneSelbsttest  # Selbsttest auslassen (nur im Notfall)
+  .\release.ps1 -Hauptversion 4  # neue Hauptnummer (v4.0) statt weiterzuzaehlen
 
 Ablauf
- 1. Naechste Versionsnummer: v<Netzwerkversion>.<n+1>. Die erste Zahl ist immer
-    kNetworkVersion aus Network.h - gleiche erste Zahl heisst: kann zusammen spielen.
+ 1. Naechste Versionsnummer: hoechster Tag vX.Y -> vX.Y+1 (z.B. v3.4 -> v3.5).
+    Seit v3.5 unabhaengig von kNetworkVersion (Network.h). Ob zwei Builds zusammen
+    spielen, zeigt die Netzwerkversion; sie steht im Titelbildschirm als "(Netz N)".
+    Eine neue Hauptnummer gibt es nur ausdruecklich mit -Hauptversion N (dann vN.0).
  2. Release-Notizen = Abschnitt "## Unveroeffentlicht" (mit oe) oben in CHANGELOG.md.
     Ist er leer, wird abgebrochen: ein Release ohne Beschreibung gibt es nicht.
  3. Versionsnummer in Network\MultiplayerVersion.h schreiben, Release/x64 bauen.
@@ -23,7 +26,8 @@ param(
     [switch]$Probelauf,
     [switch]$OhneSelbsttest,
     [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\anfaenger_2026-11-18.SV5'),
-    [int]$Dauerlauf = 0
+    [int]$Dauerlauf = 0,
+    [int]$Hauptversion = 0
 )
 
 # Nicht 'Stop': git und gh schreiben Statusmeldungen auf stderr, und Windows PowerShell 5.1
@@ -71,9 +75,22 @@ try {
     $net = [regex]::Match([IO.File]::ReadAllText($networkHeader), 'kNetworkVersion\s*=\s*(\d+)').Groups[1].Value
     if (-not $net) { Stop-Release "kNetworkVersion nicht gefunden." }
     git fetch --tags --quiet origin 2>$null
-    $letzte = git tag --list "v$net.*" | ForEach-Object { if ($_ -match "^v$net\.(\d+)$") { [int]$Matches[1] } } | Measure-Object -Maximum
-    $n = if ($letzte.Count -gt 0) { [int]$letzte.Maximum } else { 0 }
-    $version = "v$net.$($n + 1)"
+    # Die Versionsnummer ist seit v3.5 von der Netzwerkversion entkoppelt: Sie zaehlt die
+    # Releases (hoechster Tag vX.Y -> vX.Y+1), die Netzwerkversion steht getrennt daneben.
+    # Neue Hauptnummer nur ausdruecklich mit -Hauptversion.
+    $tags = git tag --list 'v*' | ForEach-Object { if ($_ -match '^v(\d+)\.(\d+)$') { [pscustomobject]@{ Major = [int]$Matches[1]; Minor = [int]$Matches[2] } } }
+    $hoechster = $tags | Sort-Object Major, Minor | Select-Object -Last 1
+    if ($Hauptversion -gt 0) {
+        if ($hoechster -and $Hauptversion -lt $hoechster.Major) { Stop-Release "-Hauptversion $Hauptversion ist kleiner als die vorhandene v$($hoechster.Major).x." }
+        $gleich = $tags | Where-Object { $_.Major -eq $Hauptversion } | Sort-Object Minor | Select-Object -Last 1
+        $version = if ($gleich) { "v$Hauptversion.$($gleich.Minor + 1)" } else { "v$Hauptversion.0" }
+    }
+    elseif ($hoechster) {
+        $version = "v$($hoechster.Major).$($hoechster.Minor + 1)"
+    }
+    else {
+        $version = "v1.0"
+    }
     Write-Host "Neue Version: $version  (Repository $repoSlug)"
 
     # --- 2. Release-Notizen --------------------------------------------------------
@@ -124,7 +141,8 @@ Build-Information
 Version        : $version
 Programmdatei  : OpenLoco.exe, gebaut am $($exe.LastWriteTime.ToString('dd.MM.yyyy HH:mm')) (Ortszeit)
 Konfiguration  : Release / x64, Visual Studio 2022
-Netzwerkversion: $net (Instanzen mit abweichender Version werden abgelehnt)
+Netzwerkversion: $net (Instanzen mit abweichender Netzwerkversion werden abgelehnt;
+                 im Titelbildschirm als "(Netz $net)" neben der Version)
 
 Neueste Quelldatei: $relName ($($neueste.LastWriteTime.ToString('dd.MM.yyyy HH:mm')) Ortszeit)
 
