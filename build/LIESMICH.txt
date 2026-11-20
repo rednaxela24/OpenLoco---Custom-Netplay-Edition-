@@ -81,10 +81,21 @@ mpExpenseWarningMonthly, 0 = aus).
 Bauen: Im Gleis- und Strassenbau-Fenster entfernt Entf das Stueck an der
 aktuellen Position, Einfg baut es.
 
-Eigene Musik: WAV-Dateien in %AppData%\Roaming\OpenLoco\music ablegen (der
-Ordner entsteht beim ersten Start). Sie laufen zusammen mit der
-Originalmusik, der Dateiname ist der Titel. MP3 vorher in WAV umwandeln,
-z.B. mit Audacity (Exportieren -> WAV, 16 Bit). Jeder hoert seine eigene Musik.
+Bahnhoefe und Haltestellen: eigener Knopf oben rechts in der Leiste. Er
+zeigt alle Gleis-, Strassen- und Tramarten mit Bahnhof bzw. Haltestelle und
+oeffnet das Bau-Fenster direkt dort.
+
+Eigene Musik: Lautsprecher-Menue -> Musik -> "Songs importieren..." und
+Dateien auswaehlen (MP3, WAV, M4A, WMA, FLAC - auch mehrere auf einmal). Sie
+werden umgewandelt und laufen sofort mit der Originalmusik, der Dateiname ist
+der Titel. Gespeichert werden sie in %AppData%\Roaming\OpenLoco\music; WAV-Dateien
+kann man dort auch von Hand ablegen. Jeder hoert seine eigene Musik.
+
+Speichern geht jederzeit ueber das Menue - jeder speichert seine eigene Kopie
+derselben Welt. Wer das Spiel beendet, einen anderen Spielstand laedt oder zum
+Titelbildschirm geht, trennt damit die Verbindung; der andere bekommt eine
+Meldung. Geht der Host, bleibt die Welt beim Mitspieler offen und kann noch
+gespeichert werden.
 
 Vorspulen funktioniert auf beiden Seiten. Bei dreifacher Geschwindigkeit
 laeuft es stabil, bei voller Geschwindigkeit kann es je nach Rechner

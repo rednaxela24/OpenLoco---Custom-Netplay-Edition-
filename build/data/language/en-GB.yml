@@ -2496,3 +2496,9 @@ strings:
   2441: "This costs {CURRENCY32} - both of you pay from the same company account.{NEWLINE}Do it anyway?"
   2442: "Your spending this month would reach {CURRENCY32} - both of you pay from the same company account.{NEWLINE}Do it anyway?"
   2443: Spend
+  2444: Build road station
+  2445: Import songs...
+  2446: Add MP3, WAV and other music files as background music
+  2447: Music imported
+  2448: Not all files could be imported
+  2449: The songs play from now on. Details are in the log (MUSIC-IMPORT).

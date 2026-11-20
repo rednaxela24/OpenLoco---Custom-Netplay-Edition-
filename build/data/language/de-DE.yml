@@ -2433,3 +2433,9 @@ strings:
   2441: "Das kostet {CURRENCY32} - ihr zahlt beide aus derselben Firmenkasse.{NEWLINE}Trotzdem ausführen?"
   2442: "Deine Ausgaben in diesem Monat würden {CURRENCY32} erreichen - ihr zahlt beide aus derselben Firmenkasse.{NEWLINE}Trotzdem ausführen?"
   2443: Ausgeben
+  2444: Haltestelle bauen
+  2445: Songs importieren...
+  2446: MP3-, WAV- und andere Musikdateien als Hintergrundmusik hinzufügen
+  2447: Musik importiert
+  2448: Nicht alle Dateien konnten importiert werden
+  2449: Die Songs laufen ab sofort mit. Details stehen im Log (MUSIC-IMPORT).

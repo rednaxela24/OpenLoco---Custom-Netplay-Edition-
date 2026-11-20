@@ -244,6 +244,74 @@ Ebenfalls: Rückfragen (Ja/Nein-Dialoge) liefen in einer eigenen Schleife ohne
 Netzwerk. Wer länger als 15 s überlegte, flog raus. `promptTickLoop` hält das
 Netzwerk jetzt am Leben.
 
+### 11. Beenden, Speichern, Laden — der tote Original-Pfad (20.11.2026)
+
+Beobachtet im zweiten Internet-Spiel (v3.3): Der Host bekam beim Verlassen eine
+endlose Ladeanimation (nur Alt+F4 half), der Client kam über „Beenden" nicht
+mehr heraus. Beide Logs zeigen dutzende `cmd=72 name=multiplayerSave` und
+`cmd=69`, jeweils mit `Unimplemented game command called`.
+
+Ursache: Für vernetzte Spiele ging `Game.cpp` (Speichern-Rückfrage, Laden,
+Beenden) und `ToolbarTop.cpp::prepareSaveGame` in den Ablauf des
+Original-Locomotion — Befehl 72 „Mehrspieler-Speichern", danach über
+`MultiPlayer::flag_2/3/4` in `Ui.cpp` Befehle 69/70. Keiner davon ist in OpenLoco
+umgesetzt: Es passierte nichts, außer dass `flag_2` einen Frame später alle
+Fenster schloss. Dazu wurde `loadSaveQuitGame` (21) wie jeder andere Befehl
+repliziert: Das „Beenden" des Hosts schickte den Client in den Titelbildschirm,
+ohne die Verbindung zu trennen (Client-Log: `scenarioTick=103723` = Titelkarte,
+`tickLag=-9966`). Der Host im Titelbildschirm mit offenem Server erzeugte die
+`Tick interrupted`-Schleife.
+
+Behoben:
+- `doCommand` (GameCommands.cpp) repliziert 21, 69, 70 und 72 nie — Laden,
+  Speichern, Beenden entscheidet jeder Spieler für sich.
+- Speichern ist im Mehrspieler ein ganz normales lokales Speichern (Rückfrage
+  und Menüleiste).
+- `Game::returnToTitle`, `Game::quitGame` und `Game::loadGame` (nach Wahl der
+  Datei) rufen `Network::leave()`: sendet die Chat-Steuernachricht `SYS BYE`,
+  leert beim Host die Chat-Warteschlange einmal, schließt die Verbindung und
+  löscht die Netzwerk-Flags. Der Server entfernt einen Client mit `SYS BYE`
+  sofort (sonst bremst er 15 s lang auf ihn); der Client schließt bei `SYS BYE`
+  vom Host die Verbindung (verzögert in `Network::update`, nie im
+  Paket-Handler) und zeigt „Der andere Spieler hat das Spiel verlassen". Die
+  Welt bleibt beim Client als Einzelspielerstand offen. Kein Protokollwechsel —
+  ein Chattext, Netzwerkversion bleibt 3. Geht `SYS BYE` verloren, greift wie
+  bisher der 15-s-Timeout.
+- Nebenbei (Fehler im Original): nach „Speichern" in der Rückfrage ging es
+  immer mit „Laden" weiter statt mit dem, wofür die Rückfrage geöffnet war.
+
+Getestet: Der Selbsttest beendet beide Seiten jetzt über `Network::leave`. Der
+Host verlässt zuerst; der Client loggt `NET-BYE: the host left the game`. Die
+Gegenrichtung (Client verlässt, Host entfernt ihn) ist gebaut, aber noch in
+keinem Lauf vorgekommen.
+
+### 12. Absturz nach „Auftrag nach oben" — zwei Fehler zusammen (20.11.2026)
+
+Client-Log: nach `vehicleOrderUp` fünf `THROW-STACK` gleichzeitig aus
+`drawRoutingNumbers` (Viewport.cpp) in Threadpool-Threads (paralleles
+Zeichnen), danach endete das Log — Prozess tot. Eine Minute später, nach
+`vehicleOrderDown`, dieselbe Ausnahme, aber das Spiel überlebte.
+
+- Die Ausnahme („Invalid order type") ist die aus Abschnitt 5: Hoch/Runter/
+  Umkehren tauschen Aufträge **unterschiedlicher Größe**, die Tabellenlänge
+  bleibt gleich, also wurden die gemerkten Beschriftungs-Offsets nicht
+  verworfen. Jetzt auch bei Befehl 75, 76 und 83 (`clearNumDisplayFrames`).
+  `drawRoutingNumbers` fing die Ausnahme ohnehin schon ab.
+- Tödlich war `logStackTrace` (OpenLoco.cpp): jeder Aufruf macht
+  `SymInitialize` … `SymCleanup`, und DbgHelp ist nicht threadsicher. Mehrere
+  Threads gleichzeitig → einer räumt DbgHelp unter dem `StackWalk64` des
+  anderen ab (Spur im Log: `SymInitialize failed`). Jetzt hinter einer Sperre,
+  mit Schutz gegen Wiedereintritt im selben Thread.
+
+### 13. Ordner aus `PathId::save` abgeleitet (20.11.2026)
+
+`PathId::save` ist nicht `%AppData%\OpenLoco\save`, sondern der Ordner, in den
+der Spieler zuletzt gespeichert hat (`lastSavePath`). Musik-, Desync- und
+Selbsttest-Ordner hingen daran; beim Mitspieler wurde daraus `C:\Users\music`
+(Zugriff verweigert) und `C:\Users\Default\desync`. Jetzt fest
+`Platform::getUserDirectory()` (= `%AppData%\OpenLoco`) + `music`,
+`save\desync`, `save\selftest`.
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -297,6 +365,30 @@ Netzwerk jetzt am Leben.
   Rein lokal, beeinflusst die Simulation nicht — jeder hört seine eigene Musik.
   Getestet mit einer erzeugten WAV mit `LIST`-Block: gefunden, abgespielt,
   fünfmal gewechselt.
+- **Songs importieren** (`Audio/MusicImport.cpp`, Knopf im Jukebox-Fenster
+  `MusicJukebox.cpp`). Wunsch aus dem zweiten Spiel: den Ordner von Hand zu
+  befüllen und MP3 vorher umzuwandeln war zu umständlich. Windows-Dialog
+  `GetOpenFileNameW` mit Mehrfachauswahl; jede Datei läuft durch Windows Media
+  Foundation (`IMFSourceReader`, Ausgabe 16-Bit-PCM) und wird als WAV in
+  `%AppData%\OpenLoco\music` geschrieben — auch WAVs, damit 24-Bit- oder
+  Float-WAVs nicht am eigenen Lader scheitern. Mehr als zwei Kanäle wird
+  abgelehnt (Lader kann nur Mono/Stereo). Danach `Jukebox::loadCustomMusic()`.
+  Blockiert, solange Dialog und Umwandlung laufen (ein 3-Minuten-MP3 ≈ 1 s,
+  35 MB WAV); im Mehrspieler hält das kurz beide an, die Verbindung bleibt.
+  Getestet mit einem eigenen Testprogramm gegen genau diese Datei: zwei MP3
+  (48 kHz Stereo) und eine Windows-WAV umgewandelt, Kopfdaten geprüft, eine
+  fehlende Datei sauber als Fehler gemeldet. Den Dialog selbst hat noch kein
+  Mensch angeklickt. Nur Windows; anderswo bleibt der Ordner.
+- **Bahnhofs-/Haltestellen-Knopf** in der oberen Leiste (`ToolbarTop.cpp`,
+  `road_station_menu`). Menü aus `companyGetAvailableRailTracks` und
+  `companyGetAvailableRoads`, nur Einträge mit mindestens einer heute baubaren
+  Station (`getAvailableCompatibleStations`). Auswahl → `Construction::
+  openWithFlags` + `switchTab(tab_station)`. Das Symbol zeigt eine
+  Bushaltestelle, sonst einen Bahnhof. Text 2444. Im Spiel per Klick getestet
+  (Menü erscheint, „Railway Track" öffnet den Bahnhofs-Reiter).
+- **Fahrzeugliste** (`VehicleList.cpp::onUpdate`) wird jedes Bild neu befüllt
+  statt nur umsortiert — sonst erschienen gekaufte Fahrzeuge erst nach
+  Reiterwechsel. Fehler im Original-OpenLoco, gehört zu Punkt 8.
 - **Autosave im Mehrspieler** alle `mpAutosaveMinutes` (5) Minuten Echtzeit
   statt jeden Spielmonat — beim Vorspulen war das alle paar Sekunden.
 - **Leisere Logs.** `NET-DIAG` alle 10 s statt jede Sekunde (bei Auffälligkeiten
@@ -406,6 +498,8 @@ lässt sich nur im Vergleich finden.
 | `GHOST-SWEEP` | verwaiste Vorschau gefunden und entfernt (Gleis, Straße, Signal; bei Signalen mit `sides=` und ggf. `(beside a real signal)`) |
 | `MP-VERSION` | dritte Zeile jedes Logs: Mehrspieler-Version und Netzwerkversion dieses Builds |
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (Haltestelle) — Verdachtsfall für den nächsten Mismatch |
+| `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
+| `NET-BYE` | jemand verlässt das Netzwerkspiel absichtlich: `leaving the network game (Grund)` auf der gehenden Seite, beim Host `client #N 'Name' left the game`, beim Client `the host left the game, continuing offline` |
 | `GHOST-VEHICLE` | Fahrzeugvorschau vor einem replizierten Befehl hochgehoben |
 | `TICK-SLOW` | ein Teilschritt eines Ticks brauchte über 250 ms — zeigt Hänger mit Namen |
 | `CRASH` / `CRASH-STACK` | Stacktrace mit Funktion und Quellzeile, aufgelöst über die `OpenLoco.pdb` neben der exe; jede Zeile trägt zusätzlich `[exe+0x…]`, damit sich ein Stack ohne pdb nachträglich mit der pdb des Releases auflösen lässt |
@@ -442,6 +536,11 @@ diff s.txt c.txt
 ## Geänderte Dateien
 
 ```
+src/OpenLoco/src/Game.cpp                            Speichern/Laden/Beenden im Mehrspieler lokal, Network::leave
+src/OpenLoco/src/Ui/Windows/ToolbarTop.cpp           Speichern im Mehrspieler lokal, Bahnhofs-/Haltestellen-Knopf
+src/OpenLoco/src/Audio/MusicImport.cpp/.h            Songs importieren (Dialog + Umwandlung über Media Foundation)
+src/OpenLoco/src/Ui/Windows/MusicJukebox.cpp         Knopf „Songs importieren…"
+src/OpenLoco/src/Localisation/StringIds.h            2444 Haltestelle, 2445-2449 Musikimport
 src/OpenLoco/src/OpenLoco.cpp                        Tick-Schleife, WorldSimulationScope, TICK-SLOW, Crash-Diagnose, Selbsttest-Aufrufe, Kommandozeilen-Start, MP-VERSION
 src/OpenLoco/src/GameCommands/GameCommands.cpp/.h    WorldSimulationScope, _gameCommandFlags, RNG-Leak-Melder, getCommandName
 src/OpenLoco/src/GameCommands/Vehicles/VehicleOrderInsert.cpp
@@ -463,7 +562,7 @@ src/OpenLoco/src/Ui/WindowManager.cpp/.h             Fenster-Absturzschutz (WIND
 src/OpenLoco/src/Input/Shortcuts.cpp                 Entf/Einfg im Bau-Fenster
 src/OpenLoco/src/Localisation/StringIds.h            2440-2443 Ausgaben-Warnung
 src/Utility/include/OpenLoco/Utility/String.hpp      nullTerminatedView: Länge bis zum Nullzeichen (Fehler im Original)
-src/OpenLoco/src/Jukebox.cpp/.h                      eigene Songs aus %AppData%\OpenLoco\music
+src/OpenLoco/src/Jukebox.cpp/.h                      eigene Songs aus %AppData%\OpenLoco\music (fest, nicht aus PathId::save)
 src/OpenLoco/src/Audio/Audio.cpp/.h, Music.cpp       WAV-Lader für eigene Songs, Wiedergabe
 src/OpenLoco/src/Ui/Windows/MusicSelection.cpp       eigene Songs in der Musikauswahl, Klick-Grenze
 src/OpenLoco/src/Ui/Windows/MusicJukebox.cpp         Auswahlliste auf 40 Einträge begrenzt
@@ -476,13 +575,13 @@ src/OpenLoco/src/Viewport.cpp                        drawRoutingNumbers abgesich
 src/OpenLoco/src/World/CompanyManager.cpp/.h         KI auf beiden Seiten, Startguthaben
 src/OpenLoco/src/Ui/Windows/TimePanel.cpp            Ping/DESYNC, Resync, Vorspulen
 src/OpenLoco/src/Ui/Windows/TitleMenu.cpp            Point-Argumente, Menütext
-src/OpenLoco/src/Ui/Windows/VehicleList.cpp          Sortierung abgesichert
+src/OpenLoco/src/Ui/Windows/VehicleList.cpp          Sortierung abgesichert, Liste jedes Bild neu befüllt
 src/OpenLoco/src/Ui/Windows/StationWindow.cpp        Sortierung abgesichert
 src/OpenLoco/src/Ui/Windows/Vehicle.cpp              convertGhost im Netzwerk deaktiviert
 src/OpenLoco/src/Ui/Windows/BuildVehicle.cpp         lastCreatedVehicleId abgesichert
 src/OpenLoco/src/Config.cpp/.h                       networkDesyncTrace, network.enabled ab Werk an
 src/OpenLoco/src/Localisation/StringIds.h            2438 multiplayer_mode, 2439 multiplayer_resync
-data/language/en-GB.yml, de-DE.yml                   Texte 2438 und 2439
+data/language/en-GB.yml, de-DE.yml                   Texte 2438-2449
 ```
 
 ---
@@ -582,6 +681,15 @@ nur einmal gleichzeitig aktualisieren.
      Client-Log steht dort nur ein Autosave. Ursache offen. Ansatz: mit
      `networkDesyncTrace` (Tick-Spur) nachstellen oder beim nächsten Mal
      sofort beide Spielstände sichern und mit `compare` vergleichen.
+0b. **Desync im zweiten Internet-Spiel (v3.3, 20.11.2026) bei Tick 52084.**
+   Wie beim ersten: kein Befehl in der Nähe (letzter idx 337 bei Tick 50614,
+   `vehicleOrderInsert` des Hosts), alle Ergebnisse gleich, Auto-Resync hat
+   funktioniert. Host-Schnappschuss liegt vor
+   (`%AppData%\OpenLoco\save\desync\desync_52387_host.SV5`), der des Clients
+   liegt beim Mitspieler unter `C:\Users\Default\desync\desync_52387_client.SV5`
+   (falscher Ordner, siehe Abschnitt 13). Mit beiden: `openloco compare -a`.
+   Verdacht (ungeprüft): Fahrzeugsimulation nach Platzieren/Fahrplan — beide
+   Desyncs folgten einige hundert bis tausend Ticks auf solche Befehle.
 1. **Dauerlauf mit KI** noch nicht gelaufen. Bisher nur der kurze Selbsttest
    auf der Einsteigerkarte (ohne KI-Firmen). Nächster Schritt:
    `selbsttest.ps1` mit einem Szenario mit KI und `-Dauerlauf 20000` oder

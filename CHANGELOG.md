@@ -7,6 +7,50 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.4 - 2026-11-20
+
+**Für Mitspieler**
+
+- **Eigener Knopf für Bahnhöfe und Haltestellen** oben rechts in der Leiste
+  (neben Straße/Hafen). Er öffnet ein Menü mit allen Gleis-, Straßen- und
+  Tramarten, für die es gerade einen Bahnhof oder eine Haltestelle gibt. Die
+  Auswahl öffnet das Bau-Fenster direkt auf dem Bahnhofs-/Haltestellen-Reiter.
+- **Songs importieren:** Im Musik-Fenster (Lautsprecher-Menü → Musik) gibt es
+  den Knopf „Songs importieren…“. Er öffnet den normalen Windows-Dialog
+  (mehrere Dateien auf einmal). MP3, WAV, M4A, WMA, FLAC werden automatisch
+  umgewandelt und laufen sofort mit. Den Ordner von Hand zu befüllen geht
+  weiterhin.
+- **Fahrzeugliste aktualisiert sich sofort:** Ein neu gekaufter Bus erschien
+  erst nach Schließen und Wiederöffnen der Liste oder einem Reiterwechsel (auch
+  im Original-OpenLoco so; im Mehrspieler fiel es auf, weil der Kauf eine
+  Rundreise später ankommt).
+- **Beenden, Speichern und Laden funktionieren im Mehrspieler.** Bisher hing
+  das Spiel beim Verlassen (Host: endlose Ladeanimation, nur Alt+F4 half;
+  Client kam über „Beenden“ nicht mehr heraus), und „Spiel speichern“ tat
+  nichts außer alle Fenster zu schließen. Ursache: dafür lief noch das
+  Mehrspieler-Protokoll des Original-Locomotion (Befehle 72/69/70), das
+  OpenLoco nie umgesetzt hat. Außerdem wurde „Beenden“ des Hosts an den Client
+  weitergereicht und schickte ihn in den Titelbildschirm, ohne die Verbindung
+  zu trennen. Jetzt gilt: Speichern speichert lokal (jeder seine eigene Kopie
+  derselben Welt). Wer beendet, lädt oder zum Titel geht, meldet sich beim
+  Mitspieler ab (`SYS BYE`) und trennt die Verbindung. Verlässt der Host das
+  Spiel, bekommt der Client die Meldung „Der andere Spieler hat das Spiel
+  verlassen“ und kann offline weiterschauen oder speichern. Verlässt der
+  Client das Spiel, spielt der Host sofort allein weiter, statt 15 s auf ihn zu
+  warten.
+- **Absturz beim Umsortieren von Fahrplänen behoben** (Client, 20.11.,
+  nach „Auftrag nach oben“). Zwei Fehler zusammen: Die Kartenbeschriftungen der
+  Fahrplannummern wurden nach Hoch/Runter/Umkehren nicht verworfen, weil sich
+  dabei die Tabellenlänge nicht ändert. Und die Stack-Diagnose (`THROW-STACK`)
+  war nicht threadsicher: Warfen mehrere Zeichen-Threads gleichzeitig, brachte
+  sie das Spiel um, obwohl die Ausnahme selbst harmlos abgefangen wurde.
+- **Musik- und Desync-Ordner landen wieder unter `%AppData%\OpenLoco`.**
+  Abgeleitet waren sie vom zuletzt benutzten Speicherordner; bei einem
+  Mitspieler wurde daraus `C:\Users\music` (Zugriff verweigert, Fehler beim
+  Start) und `C:\Users\Default\desync`.
+- Nebenbei (Fehler im Original): „Speichern“ in der Rückfrage vor dem
+  Beenden öffnete danach immer den Laden-Dialog, statt das Spiel zu beenden.
+
 ## v3.3 - 2026-11-19
 
 **Für Mitspieler**
