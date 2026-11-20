@@ -14,12 +14,12 @@ Unter **Releases** (rechts auf der Repository-Seite) liegt jede Version als
 folgen. Ältere Versionen bleiben dort ebenfalls zum Download.
 
 - Alle Mitspieler brauchen **dieselbe Netzwerkversion**. Sie steht im
-  Titelbildschirm in Klammern: „Multiplayer v3.5 (Netz 4)". Abweichende
+  Titelbildschirm in Klammern: „Multiplayer v3.7 (Netz 5)". Abweichende
   Netzwerkversionen werden beim Verbinden abgelehnt. Bis v3.4 war das Netz 3,
-  ab v3.5 ist es Netz 4. Am sichersten spielen alle mit genau demselben
-  Release.
+  v3.5 und v3.6 hatten Netz 4, ab v3.7 ist es Netz 5. Am sichersten spielen
+  alle mit genau demselben Release.
 - Welche Version läuft, steht unten links im Titelbildschirm
-  („Multiplayer v3.5 (Netz 4)") und in den ersten Zeilen jedes Logs
+  („Multiplayer v3.7 (Netz 5)") und in den ersten Zeilen jedes Logs
   (`MP-VERSION`).
 - Nicht enthalten sind die Originaldaten von Chris Sawyer's Locomotion. Die
   braucht jeder Mitspieler selbst (GOG oder Steam).

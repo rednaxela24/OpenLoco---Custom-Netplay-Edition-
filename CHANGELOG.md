@@ -7,6 +7,49 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.7 - 2026-11-20
+
+**Wichtig: neue Netzwerkversion 5.** Beide Spieler brauchen diese Version, mit
+v3.6 (Netz 4) lässt sich nicht mehr zusammen spielen.
+
+- **Fahrplan übernehmen.** Im Fahrplan-Reiter eines Fahrzeugs gibt es unter
+  der Auftragsliste den Knopf „Fahrplan übernehmen…". Er zeigt alle eigenen
+  Fahrzeuge derselben Art mit Fahrplan, ein Klick ersetzt den eigenen
+  Fahrplan durch eine Kopie. Damit muss man eine Route nicht mehr Auftrag für
+  Auftrag neu setzen.
+- **Fahrzeug ersetzen durch neues Modell.** Im Details-Reiter (Knopf „Neues
+  Fahrzeug", Menü) steht „Ersetzen durch neues Modell…". Man wählt das neue
+  Modell, und mit einem Klick wird es gekauft, bekommt Fahrplan und Farbe des
+  alten, das alte wird verkauft. Wie beim Verkaufen muss das alte dafür
+  stehen (anhalten oder an der Haltestelle erwischen). Busse, LKW und
+  Straßenbahnen stehen danach genau dort, wo das alte stand, und fahren los. Schiffe und Flugzeuge
+  setzt man wie nach jedem Kauf an Hafen oder Flughafen. Für Züge gibt es das
+  nicht, dort tauscht man Lok und Wagen einzeln, der Fahrplan bleibt dabei.
+- **Schiffe finden ihren Weg.** Bisher schaute ein Schiff nur 7 Felder voraus
+  und fuhr immer in Richtung Ziel. Lag eine Landzunge dazwischen oder musste
+  es erst durch eine Engstelle, drehte es endlos Kreise. Jetzt sucht es über
+  das ganze zusammenhängende Wasser und fährt außen herum. Kann ein Schiff
+  einen Hafen gar nicht erreichen (anderes Gewässer oder andere Wasserhöhe,
+  z.B. nach „Wasser anheben"), kommt eine Meldung „… findet keinen Wasserweg
+  nach …" statt stiller Kreisfahrt. Weil das die Simulation ändert, gibt es
+  die neue Netzwerkversion 5.
+- **Eigene Züge (Mods) in Karriere und Szenarien.** In der Szenario-Auswahl
+  gibt es unten den Haken „Eigene Züge (Mods) verwenden". Ist er gesetzt,
+  kommen alle installierten Mod-Fahrzeuge beim Start ins Szenario und
+  erscheinen in ihrem Baujahr wie die Originale. Ohne Haken spielt man das
+  Szenario original. Mit „Züge importieren…" daneben wählt man `.DAT`-Dateien
+  aus, sie landen im Mod-Ordner.
+- **Der Mitspieler braucht die Mods nicht.** Beim Beitritt schickt der Host
+  seine Mods mit der Welt mit, das Spiel des Mitspielers installiert sie
+  selbst. Im Netzwerkspiel ist die Objektauswahl im Cheat-Menü gesperrt, weil
+  sie nur auf einer Seite gewirkt und sofort einen Desync erzeugt hätte.
+- **Städtenamen auch für Szenarien.** In der Szenario-Auswahl lassen sich die
+  Städte eines Szenarios beim Start umbenennen, z.B. mit der NRW-Liste oder
+  einer eigenen Liste. „Wie im Szenario" lässt die Namen, wie sie sind.
+- **Haltestellen-Knopf klappt wie die anderen Knöpfe ein Menü auf** (Bahnhof,
+  Tram, Bus, LKW) und öffnet sich auch, wenn man mit offenem Menü über die
+  Leiste fährt. Vorher öffnete er ein eigenes Fenster und nur per Klick.
+
 ## v3.6 - 2026-11-20
 
 - **Neues Symbol für den Haltestellen-Knopf.** Oben rechts in der Leiste steht

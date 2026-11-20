@@ -423,6 +423,64 @@ Noch nicht von einem Menschen im Vollbild angeklickt (Stand des Builds).
 
 ---
 
+### 17. Schiffe drehten Kreise statt zum Hafen zu fahren (20.11.2026, Netzwerkversion 5)
+
+Im dritten Internet-Spiel „buggten die Schiffe rum". Mit dem Autosave
+headless simuliert und die Schiffe mitgeschrieben (Befund in Offen 0c): Alle
+drei pendelten endlos zwischen zwei Nachbarfeldern. Ursache ist die
+Original-Wegsuche `waterPathfindToTarget`: gierig, höchstens 7 Felder tief,
+bewertet nur die Luftlinie zum Ziel. Führt der Weg erst vom Ziel weg (um eine
+Landzunge, durch eine Engstelle), landet das Schiff in einem lokalen Minimum.
+Kein Mehrspielerfehler, beide Seiten pendelten gleich.
+
+Neu in `VehicleHead.cpp`:
+- `findWaterRoute` sucht über das ganze zusammenhängende Wasser der
+  Schiffshöhe. Zuerst eine kleine Breitensuche vom Schiff (bis 4096 Felder):
+  ist das Gewässer damit erschöpft, ohne das Ziel zu treffen, ist es
+  unerreichbar, ohne das Meer am Ziel abzusuchen. Sonst A* vom Ziel zurück zum
+  Schiff (bis 65536 Felder); der Vorgänger des Schiffsfelds ist der nächste
+  Schritt. Gleiche Befahrbarkeit wie im Original (gleiche Wasserhöhe, nichts
+  darauf gebaut). Felder mit anderen Schiffen werden zuerst gemieden, im
+  zweiten Durchgang zugelassen, damit sich zwei Schiffe in einem schmalen
+  Kanal nicht für immer blockieren.
+- `waterPathfind` nimmt diesen Schritt; ist das Nachbarfeld das Hafenfeld,
+  kommt wie im Original der Anlegepunkt. Die Original-Suche bleibt als
+  Rückfall, wenn das Ziel an Land liegt (Hafen gerade belegt, dann zielt das
+  Original auf das Stationsschild; Wegpunkt am Ufer), wenn eine Grenze
+  erreicht ist oder das Schiff schon auf dem Zielfeld steht.
+- Wasser einer anderen Höhe am Ziel gilt sofort als unerreichbar, Schiffe
+  wechseln die Höhe nie.
+- Unerreichbar: neue Meldung `MessageType::shipNoWaterRoute` (32, Text 2474,
+  „… findet keinen Wasserweg nach …"), dedupliziert pro Schiff und Hafen, und
+  einmalig `SHIP-PATH` im Log. Gepostet für alle Spielerfirmen
+  (`isPlayerCompany`), nicht nur für die steuernde wie bei
+  `unableToLandAtAirport`. Die steuernde Firma kann auf Host und Client
+  verschieden sein, eine nur einseitig gepostete Meldung würde die
+  Meldungslisten auseinanderlaufen lassen. Das Schiff kreist in dem Fall
+  weiter wie bisher, der Spieler muss den Fahrplan oder das Wasser ändern.
+
+Geprüft mit dem Autosave vom 20.11.2026 19:04: Die beiden Schiffe auf Höhe 4
+fahren westlich um die Landzunge, legen an Hafen 41 an und fahren weiter zu
+Hafen 42. Schiff 113 im Teich auf Höhe 2 meldet Hafen 41 als unerreichbar.
+8000 simulierte Ticks dauerten 3,4 s, also kein spürbarer Mehraufwand.
+
+Im Mehrspieler geprüft mit `selbsttest.ps1 -Spielstand
+%AppData%\OpenLoco\save\selftest-input\schiffe_2026-11-20.SV5 -Dauerlauf 6000`
+(Kopie dieses Autosaves): 198 Befehle auf beiden Seiten gleich, Weltvergleich
+Zwischen- und Endstand gleich, `SHIP-PATH` für Schiff 113 auf beiden Seiten im
+selben Wortlaut. Der Test meldet trotzdem „nicht bestanden": Die Gleis-Fälle
+(`signals-built-c1`, `sideghost-*`) bauen an festen Koordinaten der
+Einsteigerkarte und scheitern auf jeder anderen Karte, auf beiden Seiten
+gleich. Für diesen Spielstand sind nur Befehlsströme und Weltvergleich
+aussagekräftig. Beim ersten Lauf fiel dabei `activeMessageIndex` auf, jetzt
+in der Liste der lokalen Felder (siehe Selbsttest).
+
+Die Wegsuche ist Simulation: v4- und v5-Instanzen würden Schiffe
+verschieden steuern. Darum **`kNetworkVersion` jetzt 5**. In dieselbe
+Version kamen die neuen Spielbefehle 85 und 86 (Fahrplan übernehmen,
+Fahrzeug ersetzen, siehe Funktionen), die eine v4-Instanz nicht kennt. v3.6 (Netz 4) und
+der nächste Build spielen nicht zusammen.
+
 ## Funktionen, die dazugekommen sind
 
 - **Zeitungsmeldung, wenn der Mitspieler geht** (`NetworkServer.cpp`,
@@ -515,10 +573,16 @@ Noch nicht von einem Menschen im Vollbild angeklickt (Stand des Builds).
   halb so groß gezeichnete Spiel-Haltestelle hat niemand als „Haltestelle
   bauen" erkannt. Die Striche des H sind zwei Pixel breit, weil einzelne Pixel
   bei nicht ganzzahliger Bildschirmskalierung verwischen (im Screenshot
-  geprüft). Er öffnet das Fenster **„Bahnhof oder Haltestelle
-  bauen"** (`Ui/Windows/StationPicker.cpp`, `WindowType::stationPicker`) mit
-  vier Bild-Knöpfen: Bahnhof, Tram-Haltestelle, Bushaltestelle,
-  LKW-Ladestelle. Jeder zeigt das Bild der Haltestelle und ihren Namen. Die
+  geprüft). Seit v3.7 öffnet er ein **normales Leisten-Menü** wie die
+  anderen Knöpfe, mit vier Einträgen: Bahnhof, Tram-Haltestelle,
+  Bushaltestelle, LKW-Ladestelle, mit denselben Symbolen und derselben
+  Zeilenhöhe wie das Fahrzeug-Kaufmenü. Rückmeldung zu v3.5/v3.6: Die anderen
+  Knöpfe klappen ihr Menü auf, sobald man mit offenem Menü über die Leiste
+  fährt, der Haltestellen-Knopf öffnete dagegen ein eigenes Fenster und erst
+  nach einem Klick. Die Logik steckt weiter in `Ui/Windows/StationPicker.cpp`,
+  jetzt ohne Fenster (`StationPicker::isAvailable`/`build`).
+  `WindowType::stationPicker` (62) ist unbenutzt und bleibt reserviert, damit
+  sich keine Nummern verschieben. Die
   erste Fassung war ein Menü der Gleis- und Straßenarten; Rückmeldung aus dem
   dritten Spiel: „ich klicke auf Haltestelle und bekomme Straßen". Zuordnung:
   Tram = Straßenobjekt ohne `RoadObjectFlags::isRoad`, Bus =
@@ -528,11 +592,8 @@ Noch nicht von einem Menschen im Vollbild angeklickt (Stand des Builds).
   Ein Klick trägt sie wie der Bahnhofs-Reiter in
   `Scenario::getConstruction().roadStations/trainStations` ein, öffnet das
   Baufenster (`openWithFlags`) und wechselt auf den Bahnhofs-Reiter. Nicht
-  verfügbare Arten sind ausgegraut („noch nicht da"). Beim Überfahren der
-  Leiste mit offenem Menü öffnet sich das Fenster nicht (eigener
-  `onMouseHover`). Texte 2444, 2450–2454. Eigene Symbole statt der
-  Spielgrafiken wären möglich, bräuchten aber eine eigene Grafikdatei als
-  Objekt.
+  verfügbare Arten sind ausgegraut. Texte 2444, 2450–2453 (2454 „noch nicht
+  da" ist seit dem Menü unbenutzt).
 - **Städtelisten** (`World/TownNameLists.cpp/.h`, Reiter *Städte* im
   Landschaftsgenerator `LandscapeGeneration.cpp`). Statt der Silbenerzeugung
   des Städtenamen-Objekts bekommen die Städte einer neu erzeugten Karte echte
@@ -550,6 +611,91 @@ Noch nicht von einem Menschen im Vollbild angeklickt (Stand des Builds).
   bekommt sie mit der Welt und braucht die Datei nicht. Würde während eines
   Netzwerkspiels eine Stadt aus einer lokalen Datei benannt, wären beide Welten
   verschieden. Texte 2455–2461.
+- **Städtenamen und Mods in der Szenario-Auswahl** (`ScenarioSelect.cpp`,
+  Fenster 36 px höher). Wunsch: Auch in Karriere und Szenarien sollen die
+  Städte z.B. NRW-Namen tragen und eigene Züge vorkommen können. Unter der
+  Liste:
+  - „Städtenamen": „Wie im Szenario" oder eine der Städtelisten
+    (`openloco.yml` `scenario_town_name_list`, getrennt von der Auswahl im
+    Landschaftsgenerator). Beim Start bekommen die Städte der Reihe nach freie
+    Namen aus der Liste (`TownManager::renameTownsFromList`, Auswahl wieder
+    über den Zufallsgenerator der Stadt). Alte Benutzertexte werden
+    freigegeben. Ist die Liste aufgebraucht, behalten die übrigen ihren Namen.
+    Stationen und Industrien heißen nach ihrer Stadt und ziehen mit.
+  - Haken „Eigene Züge (Mods) verwenden" (`scenario_use_mods`): Alle
+    installierten Fahrzeug-Objekte, die nicht zum Original gehören
+    (`ObjectHeader::isVanilla`), kommen beim Start ins Szenario
+    (`ModSupport::addInstalledVehicleMods`, `Objects/ModSupport.cpp`). Es sind
+    dieselben Schritte wie beim Schließen der Objektauswahl im Spiel:
+    Auswahlliste aus den geladenen Objekten, Mods samt Abhängigkeiten dazu,
+    laden. Ohne Haken bleibt das Szenario original. Die Fahrzeuge erscheinen
+    in ihrem Baujahr, weil `start()` danach wie immer die verfügbaren
+    Fahrzeuge für das Startjahr bestimmt. Was nicht mehr passt
+    (Objektgrenzen), wird mit `MOD-LOAD` übersprungen.
+  - „Züge importieren…": Windows-Dialog für `.DAT`-Dateien, Kopie nach
+    `%AppData%\OpenLoco\objects` (`PathId::customObjects`), danach
+    `ObjectManager::loadIndex()`. Daneben steht die Zahl installierter
+    Mod-Fahrzeuge.
+
+  Beides läuft in `Scenario::loadAndStart` nach dem Laden und vor `start()`
+  (`applyScenarioSelectOptions`), **nie im Netzwerkspiel**: Dort lädt
+  Befehl 67 das Szenario auf beiden Rechnern, eine lokale Einstellung würde die
+  Welten trennen. In der Auswahl sind die Felder dann ausgegraut. Ablauf im
+  Mehrspieler: Der Host startet das Szenario allein, öffnet den Server, der
+  Freund tritt bei. Texte 2464–2473.
+- **Mods reisen mit der Welt** (`S5.cpp`, `NetworkServer.cpp`). Beim Beitritt
+  und Resync exportiert der Host jetzt mit `SaveFlags::packCustomObjects`; der
+  Client installiert die mitgeschickten Objekte beim Import (vorhandener Weg
+  über `tryInstallObject`). Der Freund braucht die Mod-Dateien also nicht.
+  Dafür ist die Bedingung „nicht im Netzwerk" aus `shouldPackObjects` (aus dem
+  Original-OpenLoco) entfernt, deshalb packen auch lokale Spielstände während
+  eines Netzwerkspiels ihre Mods ein. Protokoll unverändert: Die gepackten
+  Objekte sind Teil des S5-Stroms, den beide Seiten schon lesen; dafür allein
+  wäre Netzwerkversion 4 geblieben (Netz 5 kam mit der Schiffs-Wegsuche,
+  Abschnitt 17). Noch nicht mit echtem Mitspieler und echtem Mod getestet.
+- **Fahrplan übernehmen und Fahrzeug ersetzen** (Wunsch aus dem dritten
+  Internet-Spiel: ein alter Bus, 20 Jahre später ein neues Modell, und die
+  Route musste von Hand neu gesetzt werden). Zwei neue Spielbefehle, darum
+  gehören sie zu Netzwerkversion 5:
+  - `vehicleOrdersCopy` (85, `GameCommands/Vehicles/VehicleOrdersCopy.cpp`):
+    ersetzt den ganzen Fahrplan eines Fahrzeugs durch eine Kopie des
+    Fahrplans eines anderen. Nur gleiche Fahrzeugart und gleicher Besitzer.
+    Die Aufträge werden zuerst kopiert, weil das Löschen der eigenen die
+    globale Auftragstabelle verschiebt. Eingefügt wird über den normalen
+    `vehicleOrderInsert`, damit alle Regeln pro Auftrag gelten wie von Hand.
+    Vorab wird geprüft, ob die Kopie in die globale Tabelle passt.
+    Oberfläche: Knopf „Fahrplan übernehmen…" unter der Auftragsliste
+    (`Vehicle.cpp`, Route-Reiter, Fenster dafür 14 px höher), Auswahlliste
+    mit allen eigenen Fahrzeugen derselben Art, die einen Fahrplan haben,
+    höchstens 40 (Grenze der Dropdowns), nach Nummer sortiert.
+  - `vehicleReplace` (86, `VehicleReplace.cpp`): kauft das gewählte Modell,
+    übernimmt Fahrplan, Farbe und Eil-/Normalbetrieb, verkauft das alte und
+    stellt bei Straßenfahrzeugen das neue genau an die Stelle des alten
+    (`getTrackLoc`/`trackAndDirection`/`subPosition` merken, verkaufen,
+    `placeDownVehicle`, wie `VehicleSell` beim Einzelwagen). Das neue fährt
+    danach immer los, sofern es einen Fahrplan hat: Verkaufen verlangt ein
+    stehendes Fahrzeug (`canBeModified`, „Das Fahrzeug muss zuerst gestoppt
+    werden!"), also halten Spieler es vorher an, und dieser Halt soll nicht
+    am Ersatz hängen bleiben. Fährt das alte noch, scheitert schon die
+    Abfrage mit dieser Meldung, und nichts passiert (im Selbsttest gesehen:
+    `FAILED(err=1157)`, Geld und Elemente unverändert). Schiffe und Flugzeuge bleiben danach unplatziert, sie
+    werden wie nach jedem Kauf an Hafen oder Flughafen gesetzt. Für Züge
+    gesperrt: Ein Zug besteht aus vielen Wagen, und beim Tausch einzelner
+    Wagen bleibt sein Fahrplan ohnehin. Die Abfrage (ohne `apply`) liefert
+    Kaufpreis minus Verkaufserlös, so fragt die Ausgabenwarnung nach dem
+    Nettobetrag. Oberfläche: im Details-Reiter im Menü des „Neues
+    Fahrzeug"-Knopfs der dritte Eintrag „Ersetzen durch neues Modell…". Er
+    öffnet das Kauffenster im Ersetzen-Modus (`BuildVehicle::openForReplace`,
+    Titel „Ersetzen durch…"). Ein Klick auf ein Modell ersetzt, statt eines
+    zu kaufen. Der Modus endet beim Wechsel der Fahrzeugart, beim Schließen
+    und wenn das alte Fahrzeug verschwunden ist.
+  - Beide Befehle stehen in der Liste der Befehle, nach denen die
+    Auftragsbeschriftungen verworfen werden (`ordersReshuffled` in
+    `NetworkServer.cpp`/`NetworkClient.cpp`, siehe Abschnitt 12).
+  Texte 2475–2483.
+- **Objektauswahl im Netzwerkspiel gesperrt** (Cheat-Menü in
+  `ToolbarTop.cpp`). Objekte zu laden oder zu entfernen passiert nur lokal
+  und hätte sofort einen Desync ergeben.
 - **Fahrzeugliste** (`VehicleList.cpp::onUpdate`) wird jedes Bild neu befüllt
   statt nur umsortiert — sonst erschienen gekaufte Fahrzeuge erst nach
   Reiterwechsel. Fehler im Original-OpenLoco, gehört zu Punkt 8.
@@ -609,11 +755,23 @@ Befehl ausgeführt hat, bevor das Ergebnis geprüft wird.
    (`sellcar-host-windows-survived`). Nachgestellt aus dem Absturz im ersten
    Internet-Spiel. Gewählt wird nur ein Zug, der gerade verändert werden darf
    (`canBeModified`); gibt es keinen, entfällt der Fall.
-8. **Absichtlicher Desync:** der Client zieht einmal heimlich eine Zufallszahl.
+8. **Fahrplan übernehmen und Ersetzen:** Der Host sucht zwei eigene Fahrzeuge
+   derselben Art mit verschiedenen Fahrplänen, der Client kopiert den einen
+   auf den anderen (`orderscopy-equal`). Dann sucht der Host ein platziertes
+   Straßenfahrzeug mit Fahrplan, der Client ersetzt es durch sein eigenes
+   Modell. Vorher hält der Host es an und wartet, denn verkaufen lässt sich
+   nur ein stehendes Fahrzeug. Geprüft auf beiden Seiten: das alte ist weg
+   (`replace-old-sold`), ein anderes Fahrzeug mit genau diesem Fahrplan
+   existiert (`replace-new-has-orders`), ist platziert (`replace-new-placed`;
+   das geht nur über `placeDownVehicle` an der Stelle des alten, das Feld
+   selbst lässt sich nicht prüfen, weil es bis zur Prüfung weitergefahren
+   ist) und fährt (`replace-new-running`). Fehlen passende Fahrzeuge (die Einsteigerkarte
+   hat keine Busse), entfallen die Fälle mit einer Logzeile.
+9. **Absichtlicher Desync:** der Client zieht einmal heimlich eine Zufallszahl.
    Geprüft: Schnappschuss auf beiden Seiten, Auto-Resync beim Client, danach
    nicht mehr desynchron — und der Endstand muss trotzdem gleich sein.
    `NET-DESYNC`/`AUTO-RESYNC` sind ab dieser Stelle erwartet, davor ein Fehler.
-9. Endstand `final` wird gespeichert, beide beenden sich.
+10. Endstand `final` wird gespeichert, beide beenden sich.
 
 Gespeichert wird am Ende eines Ticks, auf beiden Seiten am selben Tick, nach
 `%AppData%\OpenLoco\save\selftest\`. Ein Wächter beendet eine hängende Instanz
@@ -630,7 +788,9 @@ aus — jedes ist nachgewiesen lokal:
 | `savedView*`, `lastMapWindow*` | Kamera und Kartenfenster |
 | `companies`, Offset 18–21 | `Company::updateCounter`: `updateOwnerStatus()` zählt ihn einmal **pro Bild** hoch und liest ihn nur selbst (alle 128 Bilder ein replizierter Statusbefehl). Beeinflusst die Simulation nicht. Verhalten des Originals. |
 | `unkRng` | `gPrng2`, der lokale Zufall für Klang und Anzeige |
+| `activeMessageIndex` | die gerade im Nachrichtenfenster gezeigte Meldung. Geschrieben nur von `MessageManager::sub_428E47` (aus der Bildschleife `sub_431695`, neben `dispatchUpdateAll`, nicht aus dem Simulationstick) und von den Nachrichtenfenstern (`News/Common.cpp`, `MessageWindow.cpp`, `Ticker.cpp`). Hängt also davon ab, welches Fenster lokal offen ist. Aufgefallen am 20.11.2026 im Selbsttest mit dem Spielstand `schiffe_2026-11-20.SV5`, der als erster viele Meldungen hat; die Meldungsliste selbst war auf beiden Seiten gleich. Dieselbe Bildschleife zählt auch `timeActive` der angezeigten Meldung hoch. Taucht das künftig im Vergleich auf, hat es dieselbe Ursache. |
 | `animations[i]` mit `i` ≥ Anzahl lebender Animationen | Reste hinter `numMapAnimations`, die das Spiel mit Kopien des letzten Eintrags füllt. Nach dem Laden einer Welt baut `IndustryManager::createAllMapAnimations()` sie um — nach einem Resync also nur beim Client. Die Anzahl steht in `SELFTEST-SAVE … animations=`, gefiltert wird nur, wenn sie auf beiden Seiten gleich ist. |
+| `messages[i]`, Offset 200–201 | `Message::timeActive`, der Anzeigezähler einer Meldung. `sub_428E47` zählt ihn in der Bildschleife für die gerade gezeigte Meldung hoch, die Nachrichtenfenster setzen ihn beim Öffnen und Schließen. Aufgefallen am 20.11.2026 im Zwischenstand des Selbsttests mit `schiffe_2026-11-20.SV5` (1 Byte in `messages [4]`), der Rest der Meldung war gleich. |
 | `waves` und Oberflächen-Byte 1, **nur Bit `0x40`** | Wasserwellen: `createWave()` läuft zwar im Simulationstick, würfelt aber mit `gPrng2` und markiert die Oberfläche mit `flag6`, das nur `createWave` und `PaintSurface` lesen. Rein optisch. |
 
 Alles andere ist ein echter Unterschied. Die Gegenprobe — Zwischen- und
@@ -664,7 +824,11 @@ lässt sich nur im Vergleich finden.
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (Haltestelle) — Verdachtsfall für den nächsten Mismatch |
 | `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
 | `NET-DUP` | einmal pro Minute: so viele Pakete wurden als Duplikat verworfen. Einzelne sind normal (verlorene Bestätigung), Hunderte heißen, dass echte Pakete verloren gehen (Abschnitt 15). Zeigt auch den Teststart `OPENLOCO_NET_SEQ_START` |
-| `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund) |
+| `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund); beim Szenariostart `N scenario town(s) renamed with '…'` |
+| `MOD-LOAD` | Haken „Eigene Züge (Mods)" beim Szenariostart: wie viele Mod-Fahrzeuge hinzugefügt, schon enthalten oder übersprungen wurden (mit Namen) |
+| `MOD-IMPORT` | „Züge importieren…": jede kopierte Datei, am Ende Dateien, neue Objekte im Index, installierte Mod-Fahrzeuge |
+| `SHIP-PATH` | ein Schiff erreicht sein Ziel nicht, weil sein Gewässer nicht dorthin führt (`can't reach tile (x,y)`), einmal pro Schiff und Ziel; `has a route again`, sobald es wieder einen Weg gibt |
+| `MOD-PACK` | Mods im Spielstand bzw. in der Welt für den Beitritt eingepackt (Host) oder mit der Welt angekommen und installiert (Client) |
 | `NET-BYE` | jemand verlässt das Netzwerkspiel absichtlich: `leaving the network game (Grund)` auf der gehenden Seite, beim Host `client #N 'Name' left the game` und danach `news posted - 'Name' (company N) left/timed out`, beim Client `the host left the game, continuing offline` |
 | `GHOST-VEHICLE` | Fahrzeugvorschau vor einem replizierten Befehl hochgehoben |
 | `TICK-SLOW` | ein Teilschritt eines Ticks brauchte über 250 ms — zeigt Hänger mit Namen |
@@ -703,8 +867,13 @@ diff s.txt c.txt
 
 ```
 src/OpenLoco/src/Network/NetworkConnection.cpp/.h   Duplikat-Fenster (pop_front), NET-DUP, OPENLOCO_NET_SEQ_START
-src/OpenLoco/src/Message.h, Message.cpp              Meldungstyp multiplayerPlayerLeft (31)
-src/OpenLoco/src/MessageManager.cpp                  Text der Meldung „Mitspieler weg"
+src/OpenLoco/src/Objects/ModSupport.cpp/.h           Mods: ins Szenario laden, Import-Dialog (MOD-LOAD, MOD-IMPORT)
+src/OpenLoco/src/Ui/Windows/ScenarioSelect.cpp       Städtenamen, Mods-Haken, „Züge importieren…"
+src/OpenLoco/src/Scenario/Scenario.cpp               applyScenarioSelectOptions vor start()
+src/OpenLoco/src/S5/S5.cpp                           Mods auch im Netzwerk einpacken (MOD-PACK)
+src/OpenLoco/src/Message.h, Message.cpp              Meldungstypen multiplayerPlayerLeft (31), shipNoWaterRoute (32)
+src/OpenLoco/src/MessageManager.cpp                  Texte der Meldungen „Mitspieler weg" und „kein Wasserweg"
+src/OpenLoco/src/Vehicles/VehicleHead.cpp            Schiffs-Wegsuche über das ganze Gewässer (findWaterRoute, SHIP-PATH)
 src/OpenLoco/src/Ui.cpp/.h                           bringToFront() nach Windows-Dateidialogen
 src/OpenLoco/src/Ui/Windows/StationPicker.cpp        Fenster „Bahnhof oder Haltestelle bauen"
 src/OpenLoco/src/Ui/WindowType.h                     stationPicker = 62
@@ -716,7 +885,7 @@ src/OpenLoco/src/Game.cpp                            Speichern/Laden/Beenden im 
 src/OpenLoco/src/Ui/Windows/ToolbarTop.cpp           Speichern im Mehrspieler lokal, Bahnhofs-/Haltestellen-Knopf mit eigenem Symbol
 src/OpenLoco/src/Audio/MusicImport.cpp/.h            Songs importieren (Dialog + Umwandlung über Media Foundation, eigener Thread)
 src/OpenLoco/src/Ui/Windows/MusicJukebox.cpp         Knopf „Songs importieren…", pollImport, Knopf gesperrt während Import
-src/OpenLoco/src/Localisation/StringIds.h            2444 Haltestelle, 2445-2449 Musikimport, 2450-2454 Haltestellenarten, 2455-2461 Städtelisten, 2462-2463 Mitspieler weg
+src/OpenLoco/src/Localisation/StringIds.h            2444 Haltestelle, 2445-2449 Musikimport, 2450-2454 Haltestellenarten, 2455-2461 Städtelisten, 2462-2463 Mitspieler weg, 2464-2473 Szenario-Optionen und Mods, 2474 Schiff ohne Wasserweg, 2475-2483 Fahrplan übernehmen und Ersetzen
 src/OpenLoco/src/OpenLoco.cpp                        Tick-Schleife, WorldSimulationScope, TICK-SLOW, Crash-Diagnose, Selbsttest-Aufrufe, Kommandozeilen-Start, MP-VERSION
 src/OpenLoco/src/GameCommands/GameCommands.cpp/.h    WorldSimulationScope, _gameCommandFlags, RNG-Leak-Melder, getCommandName
 src/OpenLoco/src/GameCommands/Vehicles/VehicleOrderInsert.cpp
@@ -753,11 +922,14 @@ src/OpenLoco/src/Ui/Windows/TimePanel.cpp            Ping/DESYNC, Resync, Vorspu
 src/OpenLoco/src/Ui/Windows/TitleMenu.cpp            Point-Argumente, Menütext
 src/OpenLoco/src/Ui/Windows/VehicleList.cpp          Sortierung abgesichert, Liste jedes Bild neu befüllt
 src/OpenLoco/src/Ui/Windows/StationWindow.cpp        Sortierung abgesichert
-src/OpenLoco/src/Ui/Windows/Vehicle.cpp              convertGhost im Netzwerk deaktiviert
-src/OpenLoco/src/Ui/Windows/BuildVehicle.cpp         lastCreatedVehicleId abgesichert
+src/OpenLoco/src/Ui/Windows/Vehicle.cpp              convertGhost im Netzwerk deaktiviert; „Fahrplan übernehmen…", „Ersetzen durch neues Modell…"
+src/OpenLoco/src/Ui/Windows/BuildVehicle.cpp         lastCreatedVehicleId abgesichert; Ersetzen-Modus (openForReplace)
+src/OpenLoco/src/GameCommands/Vehicles/VehicleOrdersCopy.cpp/.h  Befehl 85: Fahrplan übernehmen
+src/OpenLoco/src/GameCommands/Vehicles/VehicleReplace.cpp/.h     Befehl 86: Fahrzeug ersetzen
+src/OpenLoco/src/GameCommands/GameCommands.cpp/.h    Befehle 85/86 eingetragen (Tabelle, Namen)
 src/OpenLoco/src/Config.cpp/.h                       networkDesyncTrace, network.enabled ab Werk an
 src/OpenLoco/src/Localisation/StringIds.h            2438 multiplayer_mode, 2439 multiplayer_resync
-data/language/en-GB.yml, de-DE.yml                   Texte 2438-2463
+data/language/en-GB.yml, de-DE.yml                   Texte 2438-2473
 ```
 
 ---
@@ -779,7 +951,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **4** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **5** — ältere Builds werden beim Verbinden abgelehnt.
 
 Das Auslieferungspaket liegt in `build\windows\Release` (LIESMICH.txt,
 LICENSE.txt, CONTRIBUTORS.md, SETUP\openloco.yml). Zweitkopien der
@@ -796,10 +968,10 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 4). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 5). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
-`MP-VERSION`. Achtung: v3.4 (Netz 3) und v3.5 (Netz 4) spielen **nicht**
-zusammen.
+`MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
+danach (Netz 5, Schiffs-Wegsuche) spielen jeweils **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
 Titelbildschirm und als `MP-VERSION` im Log. Zwischen zwei Releases heißt der
@@ -813,13 +985,14 @@ GitHub-Release mit Spiel-Zip, die ab v3.3 auch die passende pdb enthält. Releas
 
 ---
 
-## Geplant für die nächste Protokolländerung (Netzwerkversion 5)
+## Geplant für die nächste Protokolländerung (Netzwerkversion 6)
 
 Alles, was neue Pakete oder Paketfelder braucht, wird hier gesammelt und
 zusammen in **einer** Protokolländerung umgesetzt — dann müssen alle Mitspieler
 nur einmal gleichzeitig aktualisieren. (Version 4 kam früher als geplant und
 ohne diese Punkte, weil der Befehlsstempel-Fehler aus Abschnitt 14 eine
-Änderung der Bedeutung erzwang.)
+Änderung der Bedeutung erzwang. Version 5 ebenso, wegen der Schiffs-Wegsuche
+aus Abschnitt 17.)
 
 - **Karten-Ping:** Alt+Klick auf die Karte setzt eine kurz blinkende Markierung,
   die der Mitspieler sieht (mit Name), plus Meldung „X hat hier gepingt" mit
@@ -828,15 +1001,6 @@ ohne diese Punkte, weil der Befehlsstempel-Fehler aus Abschnitt 14 eine
   („Spieler 2 hat einen Wagen verkauft (+1 243 £)"). Braucht den Absender im
   `GameCommandPacket`, den bisher nur das Host-Log kennt.
 - **„Wo ist mein Mitspieler?"**: Sprung zur Kameraposition des anderen.
-- **Eigene Objekte (Mods) im Mehrspieler**, z.B. neue Züge wie den RRX für
-  eine eigene Kampagne. Einzelspieler kann OpenLoco das schon: eigene
-  Fahrzeug-Objekte (`.DAT`) kommen nach `%AppData%\OpenLoco\objects` und werden
-  im Szenario-Editor ausgewählt. Im Mehrspieler fehlt: der Weltzustand beim
-  Beitritt/Resync wird ohne `SaveFlags::packCustomObjects` übertragen — wer das
-  Objekt nicht installiert hat, kann nicht mitspielen. Plan: Objekte beim
-  Beitritt mitschicken (oder vorher abgleichen und klar ablehnen), Selbsttest-
-  Fall mit einem eigenen Objekt. Das Objekt selbst (Grafiken, Werte) ist keine
-  Programmierarbeit, sondern entsteht mit einem Objekt-Editor.
 - **Weltprüfsumme im Ping** (Elementanzahl, Geld, Fahrzeuge) zusätzlich zum
   Zufallszustand — erkennt Abweichungen, bevor sie den Zufall erreichen (im
   ersten Internet-Spiel wich `els=` 3000 Ticks früher ab als der Zufall).
@@ -869,6 +1033,33 @@ ohne diese Punkte, weil der Befehlsstempel-Fehler aus Abschnitt 14 eine
      Client-Log steht dort nur ein Autosave. Ursache offen. Ansatz: mit
      `networkDesyncTrace` (Tick-Spur) nachstellen oder beim nächsten Mal
      sofort beide Spielstände sichern und mit `compare` vergleichen.
+0c. **Drittes Internet-Spiel (v3.6, 20.11.2026, 17:39–19:05 Ortszeit).**
+   Host-Log `openloco_2026-11-20_16_39_15.log`, das Client-Log liegt beim
+   Mitspieler. 2289 Befehle. Zwei Desyncs, beide ohne Befehl in der Nähe,
+   beide vom Auto-Resync aufgefangen: `NET-DESYNC` (RNG) bei Tick 96863 und
+   ein vom Client gemeldeter bei Tick 120995. Die Host-Schnappschüsse liegen
+   unter `save\desync\desync_97167_host.SV5` und `desync_121300_host.SV5`.
+   Für `compare` fehlen die Client-Gegenstücke.
+   **Schiffe „buggen rum" ist kein Mehrspielerfehler.** Mit dem letzten
+   Autosave (`autosave_2026-11-20_19-04-44.SV5`) 4000 Ticks headless
+   simuliert und die Schiffe mitgeschrieben (vorübergehende Spur in
+   `simulateGame`, wieder entfernt). Alle drei Schiffe fahren endlos Kreise
+   zwischen zwei Nachbarfeldern. Grund ist die Original-Wegsuche
+   (`VehicleHead.cpp::waterPathfind`). Sie ist gierig, schaut höchstens 7
+   Felder voraus und fährt nur über Wasser **derselben Höhe**:
+   - Schiff 219 und 410 (Wasserhöhe 4) sollen zum Hafen bei Feld (82,166).
+     Der Weg führt erst 8 Felder nach Westen durch eine Engstelle
+     (Zeilen 178–181 nur bei x ≤ 58 Wasser), also weg vom Ziel. Lokales
+     Minimum, Pendeln. Abhilfe im Spiel: Wegpunkte im Fahrplan (Klick aufs
+     Wasser im Fahrplan-Werkzeug), z. B. bei (56,180) und (56,174).
+   - Schiff 113 liegt in einem kleinen Teich auf Wasserhöhe 2 (Felder
+     43–46/292–296, Hafen 40 bei (47,294)). Rundherum ist Land, der Kanal
+     daneben hat Höhe 4. Hafen 41 im Fahrplan ist von dort **nie**
+     erreichbar. Entstanden durch die `raiseWater`-Befehle des Abends, die
+     große Flächen auf Höhe 4 gesetzt haben.
+   **Umgesetzt** in Abschnitt 17 (Wegsuche über das ganze Gewässer, Meldung
+   bei unerreichbarem Hafen, Netzwerkversion 5). Offen bleiben hier nur noch
+   die zwei Desyncs.
 0b. **Desync im zweiten Internet-Spiel (v3.3, 20.11.2026) bei Tick 52084.**
    Wie beim ersten: kein Befehl in der Nähe (letzter idx 337 bei Tick 50614,
    `vehicleOrderInsert` des Hosts), alle Ergebnisse gleich, Auto-Resync hat
@@ -899,6 +1090,13 @@ ohne diese Punkte, weil der Befehlsstempel-Fehler aus Abschnitt 14 eine
    loggt `CMD-EXEC` bei Fehlschlag die Fehlertext-Nummer (`FAILED(err=...)`)
    und `GHOST-VEHICLE` meldet hochgehobene Fahrzeugvorschauen. Noch nicht
    wieder aufgetreten.
+4b. **Selbsttest räumt fremde Autosaves weg.** Host und Client des
+   Selbsttests speichern im Mehrspieler alle `mpAutosaveMinutes` automatisch
+   nach `save\autosave` und löschen dabei die ältesten dort, also die
+   Autosaves des echten Spiels. Ebenso `openloco simulate`. Am 20.11.2026 so
+   passiert und aus einer Sicherung zurückgeholt. Abhilfe: im Selbsttest
+   (`--selftest`) und bei `simulate` das Autosave abschalten oder in
+   `save\selftest` umleiten.
 5. **Falscher Fehlertitel** „Can't rename this company" bei Baufehlern.
    Kosmetisch.
 6. **Internet-Spiel ungetestet.** Bisher ausschließlich localhost, also ohne

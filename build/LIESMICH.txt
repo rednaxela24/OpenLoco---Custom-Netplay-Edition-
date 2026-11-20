@@ -27,9 +27,11 @@ WICHTIG - sonst gibt es sofort einen Desync
 -------------------------------------------
 Alle Mitspieler brauchen exakt dieselbe openloco.exe. Unterschiedliche
 Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
-Titelbildschirm unten links, z.B. "Multiplayer v3.5 (Netz 4)" - vor dem
+Titelbildschirm unten links, z.B. "Multiplayer v3.7 (Netz 5)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
-Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, ab v3.5 Netz 4). Neue Versionen gibt es auf der GitHub-Seite unter "Releases".
+Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
+v3.6 Netz 4, ab v3.7 Netz 5). Neue Versionen gibt es auf der GitHub-Seite
+unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
 stehen, weil sie die Simulation veraendern:
@@ -84,8 +86,8 @@ aktuellen Position, Einfg baut es.
 
 Bahnhoefe und Haltestellen: eigener Knopf oben rechts in der Leiste (gelbes
 Haltestellenschild mit "H" und Bus). Er
-oeffnet ein kleines Fenster mit vier Bildern - Bahnhof, Tram-Haltestelle,
-Bushaltestelle, LKW-Ladestelle. Ein Klick oeffnet das Bau-Fenster direkt mit
+klappt wie die anderen Knoepfe ein Menue auf: Bahnhof, Tram-Haltestelle,
+Bushaltestelle, LKW-Ladestelle. Ein Eintrag oeffnet das Bau-Fenster direkt mit
 dieser Haltestelle. Was es im aktuellen Spieljahr noch nicht gibt, ist
 ausgegraut.
 
@@ -113,6 +115,40 @@ Umlaute duerfen direkt in der Datei stehen. Namen ab 32 Zeichen werden
 uebersprungen. Gibt es mehr Staedte als Namen, bekommen die uebrigen erzeugte
 Namen. Der Mitspieler braucht die Datei nicht - die Namen stecken im
 Spielstand.
+
+Auch fuer Karriere und Szenarien: In der Szenario-Auswahl steht unten
+"Staedtenamen". "Wie im Szenario" laesst die Namen, wie sie sind; mit einer
+Liste (z.B. NRW) werden die Staedte beim Start umbenannt.
+
+Eigene Zuege (Mods): Locomotion-Fahrzeuge als .DAT-Dateien. In der
+Szenario-Auswahl unten:
+  - "Zuege importieren..." - .DAT-Dateien auswaehlen, sie werden nach
+    %AppData%\Roaming\OpenLoco\objects kopiert (dort kann man sie auch von
+    Hand ablegen). Daneben steht, wie viele Mod-Fahrzeuge installiert sind.
+  - Haken "Eigene Zuege (Mods) verwenden" - dann kommen alle installierten
+    Mod-Fahrzeuge beim Start ins Szenario und erscheinen in ihrem Baujahr.
+    Ohne Haken spielt man das Szenario original.
+Im Mehrspieler: Der Host startet das Szenario mit Haken, oeffnet dann den
+Server, der Mitspieler tritt bei und bekommt die Mods automatisch mit der Welt
+- er muss nichts installieren. Waehrend eines Netzwerkspiels lassen sich keine
+Objekte nachladen (Cheat-Menue -> Objektauswahl ist dann gesperrt).
+
+Neues Fahrzeugmodell, alte Route: Fahrzeug anhalten (wie beim Verkaufen muss
+es stehen), dann im Fahrzeugfenster im Reiter "Details" den Knopf "Neues
+Fahrzeug" anklicken -> "Ersetzen durch neues Modell..." und das neue Modell
+waehlen. Es wird gekauft, bekommt Fahrplan und Farbe des alten, das alte
+wird verkauft. Busse, LKW und Strassenbahnen stehen danach an derselben
+Stelle und fahren los; Schiffe und Flugzeuge setzt
+man wie nach jedem Kauf selbst an Hafen oder Flughafen. Bei Zuegen tauscht
+man Lok und Wagen einzeln, der Fahrplan bleibt dabei erhalten.
+Fahrplan von einem anderen Fahrzeug: im Reiter "Fahrplan" unten "Fahrplan
+uebernehmen..." - zeigt alle eigenen Fahrzeuge derselben Art mit Fahrplan.
+
+Schiffe fahren selbst um Landzungen und durch Engstellen zum Hafen. Liegt
+ein Hafen an anderem Wasser oder auf anderer Wasserhoehe (z.B. nach "Wasser
+anheben"), kommt die Meldung "... findet keinen Wasserweg nach ..." - dann
+den Fahrplan aendern oder die Gewaesser auf gleiche Hoehe bringen und
+verbinden.
 
 Speichern geht jederzeit ueber das Menue - jeder speichert seine eigene Kopie
 derselben Welt. Wer das Spiel beendet, einen anderen Spielstand laedt oder zum

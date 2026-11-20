@@ -139,7 +139,8 @@ if ($hostLog -and $clientLog) {
 #                               lesen (Nachweis: Selbsttest 18.11.2026, 25 von 25 Oberflaechen
 #                               genau dieses Bit)
 $lokaleFelder = @('var_014A', 'vehiclePreviewRotationFrame', 'savedViewX', 'savedViewY', 'savedViewZoom', 'savedViewRotation',
-    'lastMapWindowFlags', 'lastMapWindowSize', 'lastMapWindowVar88A', 'lastMapWindowVar88C', 'unkRng [0]', 'unkRng [1]', 'unkRng')
+    'lastMapWindowFlags', 'lastMapWindowSize', 'lastMapWindowVar88A', 'lastMapWindowVar88C', 'unkRng [0]', 'unkRng [1]', 'unkRng',
+    'activeMessageIndex')   # gerade angezeigte Meldung, nur Bildschleife/Nachrichtenfenster schreiben sie
 $firmenLokaleOffsets = 18..21
 
 function ConvertFrom-CompareWert([string]$wert) {
@@ -170,6 +171,9 @@ function Get-EchteAbweichungen($logDatei, [int]$animationen = -1) {
             # (IndustryManager::createAllMapAnimations), der Host nicht. Nur diese Slots.
             if ($animationen -ge 0 -and $typ -match '^animations \[(\d+)\]' -and [int]$Matches[1] -ge $animationen) { continue }
             if ($typ -match '^companies' -and $firmenLokaleOffsets -contains $offset) { continue }
+            # Message.timeActive (0xC8/0xC9): Anzeigezaehler der gerade gezeigten Meldung, nur
+            # die Bildschleife (MessageManager::sub_428E47) und die Nachrichtenfenster schreiben ihn.
+            if ($typ -match '^messages \[\d+\]' -and ($offset -eq 200 -or $offset -eq 201)) { continue }
             $echt.Add("$typ Offset $offset")
             continue
         }
