@@ -7,6 +7,13 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.6 - 2026-11-20
+
+- **Neues Symbol für den Haltestellen-Knopf.** Oben rechts in der Leiste steht
+  jetzt ein gelbes Haltestellenschild mit grünem „H" an einem Mast, daneben
+  ein grüner Bus. Vorher war dort eine verkleinerte Haltestelle aus dem Spiel
+  zu sehen, die man nicht als „Haltestelle bauen" erkannt hat.
+
 ## v3.5 - 2026-11-20
 
 **Wichtig: neue Netzwerkversion 4.** Beide Spieler brauchen diese Version.

@@ -508,7 +508,14 @@ Noch nicht von einem Menschen im Vollbild angeklickt (Stand des Builds).
   fehlende Datei sauber als Fehler gemeldet. Den Dialog selbst hat noch kein
   Mensch angeklickt. Nur Windows; anderswo bleibt der Ordner.
 - **Bahnhofs-/Haltestellen-Knopf** in der oberen Leiste (`ToolbarTop.cpp`,
-  `road_station_menu`). Er öffnet das Fenster **„Bahnhof oder Haltestelle
+  `road_station_menu`). Das Symbol ist seit v3.5 von Hand gezeichnet
+  (`kStationButtonIcon`, 26×23 Pixel als Textraster, Farben über
+  `Colours::getShade`): ein gelbes Haltestellenschild mit grünem „H" an einem
+  Mast und ein grüner Bus, nach einem Referenzbild des Spielers. Die vorher
+  halb so groß gezeichnete Spiel-Haltestelle hat niemand als „Haltestelle
+  bauen" erkannt. Die Striche des H sind zwei Pixel breit, weil einzelne Pixel
+  bei nicht ganzzahliger Bildschirmskalierung verwischen (im Screenshot
+  geprüft). Er öffnet das Fenster **„Bahnhof oder Haltestelle
   bauen"** (`Ui/Windows/StationPicker.cpp`, `WindowType::stationPicker`) mit
   vier Bild-Knöpfen: Bahnhof, Tram-Haltestelle, Bushaltestelle,
   LKW-Ladestelle. Jeder zeigt das Bild der Haltestelle und ihren Namen. Die
@@ -706,7 +713,7 @@ src/OpenLoco/src/World/TownManager.cpp               Stadtnamen aus der Liste
 src/OpenLoco/src/Ui/Windows/LandscapeGeneration.cpp  Auswahl und Import der Städteliste
 src/OpenLoco/src/Ui/Windows/Options.cpp              „Songs importieren…" unter Audio
 src/OpenLoco/src/Game.cpp                            Speichern/Laden/Beenden im Mehrspieler lokal, Network::leave
-src/OpenLoco/src/Ui/Windows/ToolbarTop.cpp           Speichern im Mehrspieler lokal, Bahnhofs-/Haltestellen-Knopf
+src/OpenLoco/src/Ui/Windows/ToolbarTop.cpp           Speichern im Mehrspieler lokal, Bahnhofs-/Haltestellen-Knopf mit eigenem Symbol
 src/OpenLoco/src/Audio/MusicImport.cpp/.h            Songs importieren (Dialog + Umwandlung über Media Foundation, eigener Thread)
 src/OpenLoco/src/Ui/Windows/MusicJukebox.cpp         Knopf „Songs importieren…", pollImport, Knopf gesperrt während Import
 src/OpenLoco/src/Localisation/StringIds.h            2444 Haltestelle, 2445-2449 Musikimport, 2450-2454 Haltestellenarten, 2455-2461 Städtelisten, 2462-2463 Mitspieler weg

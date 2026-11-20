@@ -82,7 +82,8 @@ mpExpenseWarningMonthly, 0 = aus).
 Bauen: Im Gleis- und Strassenbau-Fenster entfernt Entf das Stueck an der
 aktuellen Position, Einfg baut es.
 
-Bahnhoefe und Haltestellen: eigener Knopf oben rechts in der Leiste. Er
+Bahnhoefe und Haltestellen: eigener Knopf oben rechts in der Leiste (gelbes
+Haltestellenschild mit "H" und Bus). Er
 oeffnet ein kleines Fenster mit vier Bildern - Bahnhof, Tram-Haltestelle,
 Bushaltestelle, LKW-Ladestelle. Ein Klick oeffnet das Bau-Fenster direkt mit
 dieser Haltestelle. Was es im aktuellen Spieljahr noch nicht gibt, ist
