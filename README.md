@@ -36,10 +36,13 @@ folgen. Ältere Versionen bleiben dort ebenfalls zum Download.
 | `release.ps1` | Veröffentlicht eine neue Version (siehe unten). |
 | `build-auffrischen.cmd` | Kopiert den aktuellen Build aus `..\build\windows\Release` hierher. |
 
-Die Symboldatei `OpenLoco.pdb` (für lesbare Absturzberichte) liegt nicht im
-Repository, sondern in der Spiel-Zip des jeweiligen Releases — dort passt sie
-garantiert zur Programmdatei dieser Version. Sie gehört neben die exe; dann
-stehen bei einem Absturz Funktion und Quellzeile im Log.
+Dies ist das **private Arbeits-Repository**; es wird nicht geteilt. Geteilt
+wird ein eigenes Verteilungs-Repository, das nur die Spiel-Zips und die
+Lizenztexte enthält (siehe `MULTIPLAYER-STAND.md`, Abschnitt 22).
+
+Die Symboldatei `OpenLoco.pdb` wird ab v3.9 nicht mehr weitergegeben. Die zu
+jedem Release passende liegt lokal unter `C:\OL\pdb-archiv\vX.Y`; mit ihr
+lassen sich die `[exe+0x…]`-Angaben in Absturzberichten auflösen.
 
 Der Quellcode liegt lokal unter `C:\OL\OpenLoco-master` und ist nicht Teil
 dieses Repositorys.
@@ -59,7 +62,9 @@ Das Skript
    laufen — schlägt der fehl, wird nichts veröffentlicht,
 4. frischt `build\` und `BUILD-INFO.txt` auf, committet, setzt den Tag und
    pusht,
-5. legt das GitHub-Release mit der Spiel-Zip (inklusive pdb) an.
+5. archiviert pdb und exe unter `C:\OL\pdb-archiv\vX.Y` und legt das
+   GitHub-Release mit der Spiel-Zip (ohne pdb, ohne `BUILD-INFO.txt`) im
+   Verteilungs-Repository aus `verteilung-repo.txt` an.
 
 Einmalig nötig auf dem Rechner, der veröffentlicht:
 

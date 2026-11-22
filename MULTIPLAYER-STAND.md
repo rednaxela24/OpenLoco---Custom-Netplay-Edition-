@@ -195,7 +195,7 @@ weitergereicht sogar auf zwei. Im Log unsichtbar, aber jeder Textvergleich
 schlug fehl (der Selbsttest-Host verstand das `READY` des Clients nicht).
 `Packet.h::chatText()` schneidet jetzt am ersten `'\0'` ab und liest nie über
 den Puffer hinaus, egal was `length` behauptet. Was über die Leitung geht,
-ist unverändert — Netzwerkversion bleibt 3.
+ist unverändert, die Netzwerkversion blieb damals bei 3 (heute 7).
 
 ### 9. Desync-Erkennung griff praktisch nie
 
@@ -275,7 +275,7 @@ Behoben:
   vom Host die Verbindung (verzögert in `Network::update`, nie im
   Paket-Handler) und zeigt „Der andere Spieler hat das Spiel verlassen". Die
   Welt bleibt beim Client als Einzelspielerstand offen. Kein Protokollwechsel —
-  ein Chattext, Netzwerkversion bleibt 3. Geht `SYS BYE` verloren, greift wie
+  ein Chattext, die Netzwerkversion blieb damals bei 3. Geht `SYS BYE` verloren, greift wie
   bisher der 15-s-Timeout.
 - Nebenbei (Fehler im Original): nach „Speichern" in der Rückfrage ging es
   immer mit „Laden" weiter statt mit dem, wofür die Rückfrage geöffnet war.
@@ -423,139 +423,6 @@ Noch nicht von einem Menschen im Vollbild angeklickt (Stand des Builds).
 
 ---
 
-### 21. Bauvorschauen veränderten den Firmenstatus (20.11.2026)
-
-Der Selbsttest nach den Änderungen dieses Abends meldete am Ende genau ein
-abweichendes Byte: `companies[0]` Offset 35780 = `0x8BC4`, das ist
-`observationTimeout` der Spielerfirma. Derselbe Block (`0x8BB3`–`0x8BC4`,
-`observation…`) wich auch im Desync-Schnappschuss des vierten Internet-Spiels
-ab. Ursache: `CreateTrack`, `CreateRoad`, `CreateAirport` und `CreatePort`
-setzen mit `companySetObservation` die Anzeige „Firma baut gerade bei …" samt
-5-Tage-Zähler, sobald sie mit `Flags::apply` laufen. Ausgenommen war nur
-`aiAllocated`, nicht `ghost`. Bauvorschauen laufen aber genau so, und sie gibt
-es nur auf dem Rechner, auf dem gerade jemand mit dem Bauwerkzeug zielt. Jetzt
-setzen Vorschauen den Status nicht mehr. Das Feld ist Anzeige (Firmenliste,
-Firmenfenster) und zieht keinen Zufall, hat also den Desync nicht ausgelöst,
-verfälschte aber jeden Weltvergleich.
-
-Selbsttest danach (Einsteigerkarte, 20.11.2026 23:13): bestanden, alle 22
-Fälle, Welten im Zwischen- und Endstand gleich, `RESYNC-EXPORT` und
-`RESYNC-IMPORTED` mit denselben Zahlen. Ein Lauf davor scheiterte an
-`signals-built-c1`: Im Client-Fenster kamen nach dem Bau vier echte
-`removeSignal` in unregelmäßigen Abständen an, ohne `SELFTEST: … issued`
-davor, also nicht aus dem Testplan, sondern von außen (vermutlich Klicks ins
-offene Testfenster). In der Wiederholung ohne Eingriff kamen sie nicht.
-
----
-
-### 20. Lange Ladezeiten beim Beitreten und beim Resync (20.11.2026, Netzwerkversion 6)
-
-Im vierten Internet-Spiel dauerte ein Beitritt mit Mods über zwei Minuten,
-ein Resync von 347 Paketen (1,4 MB) bei 25 ms Ping 17 Sekunden. Zwei
-Ursachen, beide behoben:
-
-- **Die Übertragung verlor die meisten Pakete.** `NetworkServer::sendStateToClient`
-  legt alle Teilstücke (je 4 KB) in einem Rutsch auf die Leitung. Windows gibt
-  einem UDP-Socket ab Werk etwa 64 KB Empfangspuffer, also Platz für rund 16
-  Stücke; der Rest fiel beim Empfänger weg und kam erst nach
-  `kRedeliverTimeout` (1 s) wieder, erneut alle auf einmal. Das ergibt
-  ziemlich genau die gemessenen rund 20 Stücke pro Sekunde. Jetzt:
-  `NetworkConnection` lässt höchstens `kMaxPacketsInFlight` = 32 unbestätigte
-  Pakete gleichzeitig unterwegs sein, der Rest wartet in `_pendingPackets`
-  und geht los, sobald eine Bestätigung einen Platz frei macht (direkt aus
-  `receiveAcknowledgePacket`, also im Takt der Rundreise). Zusätzlich setzt
-  `Socket.cpp` Sende- und Empfangspuffer auf 4 MB. Im Selbsttest (localhost)
-  kamen 747 KB in 69 ms an (`NET-XFER`). Die Reihenfolge bleibt erhalten:
-  Wartet ein Paket, wartet alles dahinter auch.
-- **Alle Mods gingen jedes Mal komplett mit**, obwohl der Mitspieler 66 der
-  71 schon hatte. Neuer Ablauf: Der Client fragt wie bisher mit
-  `RequestStatePacket` (Phase 0). Nutzt die Welt eigene Objekte, antwortet der
-  Host mit einem `ModListPacket` (neue Paketart `modList`, bis 240 Einträge).
-  Der Client prüft jedes mit `ObjectManager::isObjectInstalled` und schickt
-  `RequestStatePacket` Phase 1 mit einer Bitmaske der fehlenden zurück. Erst
-  dann exportiert der Host; `S5::setObjectsNotToPack` lässt die vorhandenen
-  aus dem Paket. Eine beim Client defekte Mod steht nicht im Objektindex,
-  zählt also als fehlend und wird durch die Kopie des Hosts ersetzt. Welten
-  ohne Mods oder mit mehr als 240 schicken wie bisher sofort alles. Auch ein
-  Resync wird dadurch klein, der Client hat die Mods ja schon.
-
-Weil v5 die neue Antwort nicht kennt, ist **`kNetworkVersion` jetzt 6**.
-Log: `NET-MODS`, `NET-XFER`, `NET-PACE`.
-
----
-
-### 19. Viertes Internet-Spiel: Auswertung der Desync-Schnappschüsse (20.11.2026)
-
-Beide Schnappschüsse von Tick 159434 liegen jetzt vor (Host
-`save\desync\desync_159434_host.SV5`, Client vom Mitspieler) und wurden mit
-`openloco compare -a` verglichen.
-
-- **Hauptbefund:** Auf dem Host stehen 40 Gleiselemente mehr. Alle tragen das
-  Flag `aiAllocated` (Flags-Byte `0xA1`) und gehören Firma 4, einer KI. Sie
-  bilden eine Trasse von Feld (68,312) bis (61,333). Die KI hat also auf beiden
-  Rechnern verschieden geplant.
-- **Zeitpunkt:** Die Elementzahl in den `CMD-EXEC`-Zeilen beider Logs ist bis
-  Befehl 1412 (Tick 158698) gleich und ab Befehl 1413 (Tick 158740) verschieden
-  (Host 176371, Client 176356), danach wächst die Differenz auf 40. Die
-  Abweichung begann also gut 400 Ticks, bevor der Zufallsvergleich sie bei
-  Tick 159132 meldete, und ohne Befehl dazwischen. Ursache noch offen.
-- Nebenbefunde: bei sechs Bäumen das „stirbt"-Bit (`0x80` in Byte 6, Folge
-  des auseinandergelaufenen Zufalls), bei neun Stadtstraßen Bit `0x80` in
-  Byte 7, und der Firmenstatus (Abschnitt 21).
-- **Der vermeintlich doppelte Befehl nach dem Resync war keiner.** Der Client
-  importierte die Welt von Tick 159441 (`scenarioTick` nach dem Import) mit
-  Befehlsindex 1430, Befehl 1431 kam bei Tick 159495 also zu Recht. Er
-  scheiterte beim Client ohne Fehlertext (`err=65535`, `createSignal` fand
-  sein Gleisstück nicht), beim Host ging er durch. Entweder fehlte dem
-  importierten Spielstand etwas, oder die Welten trennten sich in den 54 Ticks
-  bis zum Befehl erneut.
-
-Damit das nächste Mal Daten statt Vermutungen da sind:
-
-- `AI-ACTION`: Im Netzwerkspiel schreibt `CompanyAi.cpp::logAiAction` jede
-  KI-Entscheidung mit Tick und Firma ins Log (bisher nur mit
-  `DEBUG_AI_CODE`). Das sind wenige Zeilen pro Minute; „Advance to next
-  thought id" bleibt draußen, es kommt bei jedem Durchlauf. Der erste
-  Unterschied in diesen Zeilen beider Logs zeigt die erste abweichende
-  Entscheidung.
-- `RESYNC-EXPORT` (Host) und `RESYNC-IMPORTED` (Client) schreiben Tick,
-  Befehlsindex, Elementzahl ohne Vorschauen (`countRealElements`) und Geld der
-  Firma 0. Gleicher Tick mit verschiedenen Zahlen heißt: die Übertragung war
-  nicht treu. Im Selbsttest stimmen beide überein.
-
----
-
-### 18. „Nachricht senden" brachte den Host zum Absturz (20.11.2026)
-
-Im vierten Internet-Spiel (v3.7) klickte der Host im Zeitleisten-Menü auf
-„Nachricht senden", das Spiel stürzte sofort ab. Host-Log
-`openloco_2026-11-20_20_48_56.log`, 21:52:04 UTC:
-
-```
-CRASH: unhandled exception 0xc0000005
-CRASH-STACK [0] TimePanel::beginSendChatMessage (TimePanel.cpp:296)
-CRASH-STACK [1] Input::dropdownRegisterSelection
-```
-
-Zeile 296 las `CompanyManager::getOpponent()->name`. `getOpponent()` liefert
-die Firma im zweiten Spieler-Platz (`rawPlayerCompanies()[1]`), und die ist in
-unserem Netzwerkspiel oft leer: Der Host-Log meldet beim Gehen des Mitspielers
-selbst „no second player company". Im Original-Locomotion hatte jeder Spieler
-von Anfang an eine Firma, darum fehlt die Prüfung (wie bei den Null-Prüfungen
-in Abschnitt 4). Jetzt steht dort bei leerem Platz „der andere Spieler"
-(`StringIds::the_other_player`, wie im Titelmenü-Chat).
-
-Folgeschaden im selben Spiel: Der Client steckte gerade in einem Auto-Resync,
-der Host stürzte mitten in der Übertragung ab, darum beim Client
-`CLIENT-STATE: resync timed out, 305 of 347 chunks arrived` und
-„Connection with server timed out". Das war keine Paketverlust-Frage.
-
-**Noch offen:** Empfangene Chatnachrichten werden nur ins Log geschrieben
-(`Network::receiveChatMessage`), nicht angezeigt. Der Absturz ist weg, der
-Mitspieler sieht die Nachricht aber nicht. Siehe „Offen".
-
----
-
 ### 17. Schiffe drehten Kreise statt zum Hafen zu fahren (20.11.2026, Netzwerkversion 5)
 
 Im dritten Internet-Spiel „buggten die Schiffe rum". Mit dem Autosave
@@ -614,7 +481,236 @@ Version kamen die neuen Spielbefehle 85 und 86 (Fahrplan übernehmen,
 Fahrzeug ersetzen, siehe Funktionen), die eine v4-Instanz nicht kennt. v3.6 (Netz 4) und
 der nächste Build spielen nicht zusammen.
 
+---
+
+### 18. „Nachricht senden" brachte den Host zum Absturz (20.11.2026)
+
+Im vierten Internet-Spiel (v3.7) klickte der Host im Zeitleisten-Menü auf
+„Nachricht senden", das Spiel stürzte sofort ab. Host-Log
+`openloco_2026-11-20_20_48_56.log`, 21:52:04 UTC:
+
+```
+CRASH: unhandled exception 0xc0000005
+CRASH-STACK [0] TimePanel::beginSendChatMessage (TimePanel.cpp:296)
+CRASH-STACK [1] Input::dropdownRegisterSelection
+```
+
+Zeile 296 las `CompanyManager::getOpponent()->name`. `getOpponent()` liefert
+die Firma im zweiten Spieler-Platz (`rawPlayerCompanies()[1]`), und die ist in
+unserem Netzwerkspiel oft leer: Der Host-Log meldet beim Gehen des Mitspielers
+selbst „no second player company". Im Original-Locomotion hatte jeder Spieler
+von Anfang an eine Firma, darum fehlt die Prüfung (wie bei den Null-Prüfungen
+in Abschnitt 4). Jetzt steht dort bei leerem Platz „der andere Spieler"
+(`StringIds::the_other_player`, wie im Titelmenü-Chat).
+
+Folgeschaden im selben Spiel: Der Client steckte gerade in einem Auto-Resync,
+der Host stürzte mitten in der Übertragung ab, darum beim Client
+`CLIENT-STATE: resync timed out, 305 of 347 chunks arrived` und
+„Connection with server timed out". Das war keine Paketverlust-Frage.
+
+**Noch offen:** Empfangene Chatnachrichten werden nur ins Log geschrieben
+(`Network::receiveChatMessage`), nicht angezeigt. Der Absturz ist weg, der
+Mitspieler sieht die Nachricht aber nicht. Siehe „Offen".
+
+---
+
+### 19. Viertes Internet-Spiel: Auswertung der Desync-Schnappschüsse (20.11.2026)
+
+Beide Schnappschüsse von Tick 159434 liegen jetzt vor (Host
+`save\desync\desync_159434_host.SV5`, Client vom Mitspieler) und wurden mit
+`openloco compare -a` verglichen.
+
+- **Hauptbefund:** Auf dem Host stehen 40 Gleiselemente mehr. Alle tragen das
+  Flag `aiAllocated` (Flags-Byte `0xA1`) und gehören Firma 4, einer KI. Sie
+  bilden eine Trasse von Feld (68,312) bis (61,333). Die KI hat also auf beiden
+  Rechnern verschieden geplant.
+- **Zeitpunkt:** Die Elementzahl in den `CMD-EXEC`-Zeilen beider Logs ist bis
+  Befehl 1412 (Tick 158698) gleich und ab Befehl 1413 (Tick 158740) verschieden
+  (Host 176371, Client 176356), danach wächst die Differenz auf 40. Die
+  Abweichung begann also gut 400 Ticks, bevor der Zufallsvergleich sie bei
+  Tick 159132 meldete, und ohne Befehl dazwischen. Ursache noch offen.
+- Nebenbefunde: bei sechs Bäumen das „stirbt"-Bit (`0x80` in Byte 6, Folge
+  des auseinandergelaufenen Zufalls), bei neun Stadtstraßen Bit `0x80` in
+  Byte 7, und der Firmenstatus (Abschnitt 21).
+- **Der vermeintlich doppelte Befehl nach dem Resync war keiner.** Der Client
+  importierte die Welt von Tick 159441 (`scenarioTick` nach dem Import) mit
+  Befehlsindex 1430, Befehl 1431 kam bei Tick 159495 also zu Recht. Er
+  scheiterte beim Client ohne Fehlertext (`err=65535`, `createSignal` fand
+  sein Gleisstück nicht), beim Host ging er durch. Entweder fehlte dem
+  importierten Spielstand etwas, oder die Welten trennten sich in den 54 Ticks
+  bis zum Befehl erneut.
+
+Damit das nächste Mal Daten statt Vermutungen da sind:
+
+- `AI-ACTION`: Im Netzwerkspiel schreibt `CompanyAi.cpp::logAiAction` jede
+  KI-Entscheidung mit Tick und Firma ins Log (bisher nur mit
+  `DEBUG_AI_CODE`). Das sind wenige Zeilen pro Minute; „Advance to next
+  thought id" bleibt draußen, es kommt bei jedem Durchlauf. Der erste
+  Unterschied in diesen Zeilen beider Logs zeigt die erste abweichende
+  Entscheidung.
+- `RESYNC-EXPORT` (Host) und `RESYNC-IMPORTED` (Client) schreiben Tick,
+  Befehlsindex, Elementzahl ohne Vorschauen (`countRealElements`) und Geld der
+  Firma 0. Gleicher Tick mit verschiedenen Zahlen heißt: die Übertragung war
+  nicht treu. Im Selbsttest stimmen beide überein.
+
+---
+
+### 20. Lange Ladezeiten beim Beitreten und beim Resync (20.11.2026, Netzwerkversion 6)
+
+Im vierten Internet-Spiel dauerte ein Beitritt mit Mods über zwei Minuten,
+ein Resync von 347 Paketen (1,4 MB) bei 25 ms Ping 17 Sekunden. Zwei
+Ursachen, beide behoben:
+
+- **Die Übertragung verlor die meisten Pakete.** `NetworkServer::sendStateToClient`
+  legt alle Teilstücke (je 4 KB) in einem Rutsch auf die Leitung. Windows gibt
+  einem UDP-Socket ab Werk etwa 64 KB Empfangspuffer, also Platz für rund 16
+  Stücke; der Rest fiel beim Empfänger weg und kam erst nach
+  `kRedeliverTimeout` (1 s) wieder, erneut alle auf einmal. Das ergibt
+  ziemlich genau die gemessenen rund 20 Stücke pro Sekunde. Jetzt:
+  `NetworkConnection` lässt höchstens `kMaxPacketsInFlight` = 32 unbestätigte
+  Pakete gleichzeitig unterwegs sein, der Rest wartet in `_pendingPackets`
+  und geht los, sobald eine Bestätigung einen Platz frei macht (direkt aus
+  `receiveAcknowledgePacket`, also im Takt der Rundreise). Zusätzlich setzt
+  `Socket.cpp` Sende- und Empfangspuffer auf 4 MB. Im Selbsttest (localhost)
+  kamen 747 KB in 69 ms an (`NET-XFER`). Die Reihenfolge bleibt erhalten:
+  Wartet ein Paket, wartet alles dahinter auch.
+- **Alle Mods gingen jedes Mal komplett mit**, obwohl der Mitspieler 66 der
+  71 schon hatte. Neuer Ablauf: Der Client fragt wie bisher mit
+  `RequestStatePacket` (Phase 0). Nutzt die Welt eigene Objekte, antwortet der
+  Host mit einem `ModListPacket` (neue Paketart `modList`, bis 240 Einträge).
+  Der Client prüft jedes mit `ObjectManager::isObjectInstalled` und schickt
+  `RequestStatePacket` Phase 1 mit einer Bitmaske der fehlenden zurück. Erst
+  dann exportiert der Host; `S5::setObjectsNotToPack` lässt die vorhandenen
+  aus dem Paket. Eine beim Client defekte Mod steht nicht im Objektindex,
+  zählt also als fehlend und wird durch die Kopie des Hosts ersetzt. Welten
+  ohne Mods oder mit mehr als 240 schicken wie bisher sofort alles. Auch ein
+  Resync wird dadurch klein, der Client hat die Mods ja schon.
+
+Weil v5 die neue Antwort nicht kennt, ist **`kNetworkVersion` jetzt 6**.
+Log: `NET-MODS`, `NET-XFER`, `NET-PACE`.
+
+---
+
+### 21. Bauvorschauen veränderten den Firmenstatus (20.11.2026)
+
+Der Selbsttest nach den Änderungen dieses Abends meldete am Ende genau ein
+abweichendes Byte: `companies[0]` Offset 35780 = `0x8BC4`, das ist
+`observationTimeout` der Spielerfirma. Derselbe Block (`0x8BB3`–`0x8BC4`,
+`observation…`) wich auch im Desync-Schnappschuss des vierten Internet-Spiels
+ab. Ursache: `CreateTrack`, `CreateRoad`, `CreateAirport` und `CreatePort`
+setzen mit `companySetObservation` die Anzeige „Firma baut gerade bei …" samt
+5-Tage-Zähler, sobald sie mit `Flags::apply` laufen. Ausgenommen war nur
+`aiAllocated`, nicht `ghost`. Bauvorschauen laufen aber genau so, und sie gibt
+es nur auf dem Rechner, auf dem gerade jemand mit dem Bauwerkzeug zielt. Jetzt
+setzen Vorschauen den Status nicht mehr. Das Feld ist Anzeige (Firmenliste,
+Firmenfenster) und zieht keinen Zufall, hat also den Desync nicht ausgelöst,
+verfälschte aber jeden Weltvergleich.
+
+Selbsttest danach (Einsteigerkarte, 20.11.2026 23:13): bestanden, alle 22
+Fälle, Welten im Zwischen- und Endstand gleich, `RESYNC-EXPORT` und
+`RESYNC-IMPORTED` mit denselben Zahlen. Ein Lauf davor scheiterte an
+`signals-built-c1`: Im Client-Fenster kamen nach dem Bau vier echte
+`removeSignal` in unregelmäßigen Abständen an, ohne `SELFTEST: … issued`
+davor, also nicht aus dem Testplan, sondern von außen (vermutlich Klicks ins
+offene Testfenster). In der Wiederholung ohne Eingriff kamen sie nicht.
+
+---
+
+### 22. Weitergabe ohne Spuren zum Code (v3.9, 23.11.2026)
+
+Der Nutzer will das Spiel an jemanden weitergeben, der den Code und die
+Arbeitsunterlagen nicht kennen soll. Am echten Stand gemessen, was die
+Weitergabe bisher mitschickte:
+
+- **Die pdb** lag seit v3.3 in jeder Spiel-Zip, mit Funktionsnamen und
+  Quellzeilen der ganzen exe. Seit v3.9 nicht mehr: `release.ps1` archiviert
+  sie lokal unter `C:\OL\pdb-archiv\vX.Y` (mit der passenden exe) und lässt
+  sie aus der Zip, ebenso `BUILD-INFO.txt`. `CRASH-STACK`-Zeilen von
+  Mitspielern tragen weiter `[exe+0x…]` und lassen sich mit der archivierten
+  pdb nachträglich auflösen.
+- **Pfade in der exe:** 26 vollständige Quellpfade (`C:\OL\OpenLoco-master\src\…`,
+  aus Assert-Texten) und der pdb-Pfad. Jetzt `/d1trimfile:C:\OL\OpenLoco-master`
+  für alle Projekte (direkt in `build/windows/src/*/*.vcxproj`, für ein neues
+  CMake-Erzeugen in `cmake/OpenLocoCommon.cmake`) und `/PDBALTPATH:OpenLoco.pdb`
+  beim Linken (`OpenLoco.vcxproj`, `src/OpenLoco/CMakeLists.txt`). Übrig sind
+  relative Dateinamen des öffentlichen OpenLoco und 7 Pfade, die die fertig
+  gebaute SDL-Bibliothek aus vcpkg mitbringt (`…\_deps\vcpkg-src\buildtrees\sdl3\…`).
+  Die verraten nur den Ordnernamen, nicht den Code; ein eigener SDL-Bau wäre
+  unverhältnismäßig. Die Log-Texte bleiben drin, sie sind die Grundlage jeder
+  Fehlersuche.
+- **Lizenz:** Bisher MIT (rednaxela24) im Repository-Stamm. Jetzt „Alle Rechte
+  vorbehalten" für die eigenen Änderungen (`LICENSE`, in der Zip
+  `RECHTE.txt`). OpenLocos MIT-Lizenz (`build/LICENSE.txt`) und
+  `CONTRIBUTORS.md` bleiben unverändert dabei, wie die MIT-Lizenz es verlangt;
+  sie erlaubt die Weitergabe als exe ohne Quellcode.
+- **Repository:** Das bisherige Repository bleibt das private
+  Arbeits-Repository (Doku, Skripte, Historie, Releases v3.3–v3.8 mit pdb).
+  Geteilt wird ein **neues** Verteilungs-Repository ohne Historie, das nur
+  README, `LICENSE.txt`, `CONTRIBUTORS.md`, `RECHTE.txt` und die Releases
+  enthält (Vorlage unter `C:\OL\verteilung`). `release.ps1` legt das
+  GitHub-Release dort an; der Name steht in `gitlab\verteilung-repo.txt`.
+  Ohne diese Datei bricht das Skript vor dem Veröffentlichen ab. Die Historie
+  des alten Repositorys umzuschreiben war damit nicht nötig.
+
+---
+
+### 23. Zwei Härtungen ohne Protokollwechsel (v3.9, 23.11.2026)
+
+- **Zu kurze UDP-Pakete** (Offen 6, Fehler auch im Original):
+  `NetworkBase.cpp::receivePacketLoop` prüfte `dataSize <= packetSize -
+  sizeof(PacketHeader)` vorzeichenlos. Ein Datagramm kürzer als der Kopf ließ
+  die Subtraktion überlaufen, jedes `dataSize` bis 65535 ging durch und wurde
+  aus dem 4-KB-Puffer gelesen. Jetzt: Mindestlänge des Kopfes und `dataSize <=
+  kMaxPacketDataSize`.
+- **Selbsttest und `simulate` löschten echte Autosaves** (Offen 4b, zweimal
+  passiert): `OpenLoco.cpp::autosave` speichert nicht mehr, wenn
+  `--selftest` läuft oder `simulateGame` aktiv ist (`AUTOSAVE-SKIP: not
+  autosaving in …`).
+
+---
+
+### 24. Netzwerkversion 7: Weltprüfsumme, Kamera, Absender (v3.9, 23.11.2026)
+
+- **Weltprüfsumme** (`DesyncGuard`): Am Ende jedes 32. Ticks merken sich beide
+  Seiten Elementzahl ohne Vorschauen (`countRealElements`), Geld der Firma 0
+  und die Zahl der Fahrzeuge. Der Client schickt seine neueste im Pong mit,
+  der Host vergleicht mit seinem Verlauf und meldet eine Abweichung als
+  `NET-WORLDSUM` mit beiden Werten; danach wie beim Zufalls-Desync
+  Schnappschuss und Auto-Resync. Grund: im ersten und vierten Internet-Spiel
+  trennten sich die Elementzahlen hunderte bis tausende Ticks, bevor der
+  Zufall es zeigte.
+- **Kamera:** Ping (Host) und Pong (Client) tragen die Mitte der eigenen
+  Hauptansicht in Weltkoordinaten. Damit springt „Zum Mitspieler springen"
+  dorthin (`CAMERA-JUMP`).
+- **Absender je Befehl:** `GameCommandPacket::sender` (0 = Host). Der Client
+  schreibt ihn in `CMD-EXEC … by=`. Grundlage für einen späteren
+  Aktivitäts-Ticker.
+- **Karten-Ping** braucht kein eigenes Paket: Er geht als Steuerzeile
+  `SYS MAPPING x y` über den Chat wie die Desync-Meldungen (`MAP-PING`).
+
+---
+
 ## Funktionen, die dazugekommen sind
+
+- **Netzwerk-Menü erweitert** (`TimePanel.cpp`, Kartenknopf unten rechts im
+  Netzwerkspiel). Feste Reihenfolge, nicht passende Einträge sind
+  ausgegraut: Nachricht senden, Karte, **Chat-Verlauf**, **Zum Mitspieler
+  springen**, **Zum letzten Ping springen**, **Desync-Bericht erstellen**,
+  Neu synchronisieren (nur Client).
+- **Karten-Ping per Strg+Klick** (`MouseInput.cpp`, `Network.cpp`). Ohne
+  aktives Werkzeug markiert ein Strg+Klick auf die Karte die Stelle für den
+  Mitspieler; er bekommt eine Meldung und kann über das Menü hinspringen.
+  Strg statt Alt, wie zuerst geplant: Alt kennt das Spiel nicht als
+  Modifikator, und unter Windows öffnet es das Fenstermenü.
+- **Chat-Fenster mit Verlauf** (`Ui/Windows/ChatWindow.cpp`, `WindowType::chat`
+  = 64). Die letzten 100 Zeilen beider Spieler, rein lokal
+  (`Network::getChatHistory`), Knopf „Nachricht schreiben…", Enter sendet.
+- **Desync-Bericht** (`Network/DesyncReport.cpp`). Packt die drei neuesten
+  Logs, die zwei neuesten Desync-Schnappschüsse und eine `info.txt` (Version,
+  Rolle) in `%AppData%\OpenLoco\desync-reports\desync_report_<Zeit>_<host|client>.zip`
+  und zeigt sie im Explorer. Die Zip wird von Hand mit unkomprimierten
+  Einträgen und zlibs `crc32` geschrieben, eine Zip-Bibliothek gehört nicht
+  zum Build. Log `DESYNC-REPORT`.
 
 - **Chat kommt an** (`Network.cpp::receiveChatMessage`, `Error.cpp::openChatMessage`).
   Bisher landeten empfangene Chatzeilen nur im Log. Jetzt erscheint die Zeile
@@ -1019,6 +1115,10 @@ lässt sich nur im Vergleich finden.
 | `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund); beim Szenariostart `N scenario town(s) renamed with '…'` |
 | `MOD-LOAD` | Haken „Eigene Züge (Mods)" beim Szenariostart: wie viele Mod-Fahrzeuge hinzugefügt, schon enthalten oder übersprungen wurden (mit Namen) |
 | `MOD-IMPORT` | „Züge importieren…": jede kopierte Datei, am Ende Dateien, neue Objekte im Index, installierte Mod-Fahrzeuge |
+| `NET-WORLDSUM` | Host: die Weltprüfsumme des Clients (Elemente ohne Vorschauen, Geld Firma 0, Fahrzeuge) weicht bei diesem Tick ab, mit beiden Werten; löst Schnappschuss und Auto-Resync aus |
+| `MAP-PING` | Karten-Ping gesendet (`sent`) oder vom Mitspieler empfangen (`received`), mit Weltkoordinaten |
+| `CAMERA-JUMP` | „Zum Mitspieler springen": Ziel in Weltkoordinaten |
+| `DESYNC-REPORT` | Desync-Bericht geschrieben (Zahl der Dateien, Pfad) oder fehlgeschlagen |
 | `AI-ACTION` | nur im Netzwerkspiel: Entscheidung einer KI-Firma (`tick=`, `company=`, Text aus `logAiAction`). In beiden Logs vergleichen, der erste Unterschied ist die erste abweichende Entscheidung |
 | `RESYNC-EXPORT` | Host: Welt an einen Client übergeben, mit `tick=`, `idx=`, `els=` (ohne Vorschauen), `money=` (Firma 0), `bytes=` |
 | `RESYNC-IMPORTED` | Client: dieselben Zahlen direkt nach dem Import. Gleicher Tick, andere Zahlen = Übertragung nicht treu |
@@ -1112,7 +1212,11 @@ src/OpenLoco/src/S5/S5.cpp                           Speichern ohne Schreibrecht
 src/OpenLoco/src/Network/Packet.h                    PongPacket, result im GameCommandPacket, chatText (Nullterminator), ModListPacket, RequestStatePacket Phase 1
 src/OpenLoco/src/Network/MultiplayerVersion.h        Mehrspieler-Version, geschrieben von gitlab/release.ps1 (seit v3.5 unabhängig von der Netzwerkversion)
 src/OpenLoco/src/Ui/Windows/TitleVersion.cpp         Mehrspieler-Version und „(Netz N)" im Titelbildschirm
-src/OpenLoco/src/Network/NetworkBase.cpp             MEM-DEBUG-Zähler in der Empfangsschleife (1x/min)
+src/OpenLoco/src/Network/DesyncReport.cpp           Desync-Bericht als Zip (DESYNC-REPORT)
+src/OpenLoco/src/Ui/Windows/ChatWindow.cpp          Chat-Verlauf (WindowType::chat = 64)
+src/OpenLoco/src/Input/MouseInput.cpp                Strg+Klick = Karten-Ping
+src/OpenLoco/src/Network/NetworkBase.cpp             MEM-DEBUG-Zähler in der Empfangsschleife (1x/min); Längenprüfung der Pakete (Abschnitt 23)
+cmake/OpenLocoCommon.cmake, build/windows/src/*/*.vcxproj  /d1trimfile, /PDBALTPATH (Abschnitt 22)
 src/OpenLoco/src/Network/DesyncGuard.cpp/.h          Zufalls-Historie, Desync-Schnappschuss, Auto-Resync
 src/OpenLoco/src/Network/ExpenseGuard.cpp/.h         Ausgaben-Warnung
 src/OpenLoco/src/Ui/WindowManager.cpp/.h             Fenster-Absturzschutz (WINDOW-CRASH)
@@ -1163,7 +1267,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **6** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **7** — ältere Builds werden beim Verbinden abgelehnt.
 
 Das Auslieferungspaket liegt in `build\windows\Release` (LIESMICH.txt,
 LICENSE.txt, CONTRIBUTORS.md, SETUP\openloco.yml). Zweitkopien der
@@ -1180,11 +1284,11 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 6). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 7). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
-danach (Netz 5, Schiffs-Wegsuche; Netz 6, Mod-Abgleich) spielen jeweils
-**nicht** zusammen.
+danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; ab v3.9 Netz 7)
+spielen jeweils **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
 Titelbildschirm und als `MP-VERSION` im Log. Zwischen zwei Releases heißt der
@@ -1192,31 +1296,35 @@ lokale Stand `vX.Y-dev`.
 
 Veröffentlicht wird ausschließlich mit `gitlab\release.ps1` (siehe
 `README.md`): bauen, Selbsttest, Commit, Tag, Push nach
-`github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privat) und
-GitHub-Release mit Spiel-Zip, die ab v3.3 auch die passende pdb enthält. Release-Notizen sind der Abschnitt
+`github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privates
+Arbeits-Repository) und GitHub-Release mit Spiel-Zip im
+**Verteilungs-Repository** aus `gitlab\verteilung-repo.txt` (Abschnitt 22).
+v3.3–v3.8 hatten die pdb in der Zip, ab v3.9 nicht mehr; sie liegt lokal unter
+`C:\OL\pdb-archiv\vX.Y`. Release-Notizen sind der Abschnitt
 `## Unveröffentlicht` aus `CHANGELOG.md`.
 
 ---
 
-## Geplant für die nächste Protokolländerung (Netzwerkversion 7)
+## Geplant für die nächste Protokolländerung (Netzwerkversion 8)
 
 Alles, was neue Pakete oder Paketfelder braucht, wird hier gesammelt und
 zusammen in **einer** Protokolländerung umgesetzt — dann müssen alle Mitspieler
 nur einmal gleichzeitig aktualisieren. (Version 4 kam früher als geplant und
 ohne diese Punkte, weil der Befehlsstempel-Fehler aus Abschnitt 14 eine
 Änderung der Bedeutung erzwang. Version 5 ebenso, wegen der Schiffs-Wegsuche
-aus Abschnitt 17, und Version 6 wegen des Mod-Abgleichs aus Abschnitt 20.)
+aus Abschnitt 17, Version 6 wegen des Mod-Abgleichs aus Abschnitt 20.
+Version 7 brachte Karten-Ping, Kamerasprung und Weltprüfsumme, Abschnitt 24.)
 
-- **Karten-Ping:** Alt+Klick auf die Karte setzt eine kurz blinkende Markierung,
-  die der Mitspieler sieht (mit Name), plus Meldung „X hat hier gepingt" mit
-  Sprung dorthin. Neues Paket: Position + Absender.
-- **Aktivitäts-Ticker:** Meldung im Spiel, wer was gekauft oder verkauft hat
-  („Spieler 2 hat einen Wagen verkauft (+1 243 £)"). Braucht den Absender im
-  `GameCommandPacket`, den bisher nur das Host-Log kennt.
-- **„Wo ist mein Mitspieler?"**: Sprung zur Kameraposition des anderen.
-- **Weltprüfsumme im Ping** (Elementanzahl, Geld, Fahrzeuge) zusätzlich zum
-  Zufallszustand — erkennt Abweichungen, bevor sie den Zufall erreichen (im
-  ersten Internet-Spiel wich `els=` 3000 Ticks früher ab als der Zufall).
+- **Aktivitäts-Ticker:** Meldung im Spiel, wer was gekauft oder verkauft hat.
+  Der Absender je Befehl ist seit Netz 7 da (`GameCommandPacket::sender`), der
+  Ticker selbst wäre reine Oberfläche und bräuchte keine neue Version.
+- **Bilanz pro Spieler:** Nur als lokale Statistik aus `sender` und Kosten;
+  im Spielzustand nur, wenn beide Seiten identisch rechnen.
+- **UPnP-Portfreigabe** für UDP 11754, abschaltbar.
+- **Markierung des Karten-Pings** in der Welt (bisher nur Meldung und Sprung).
+- Nur bewertet, nicht geplant: Pause-Abstimmung und Host-Wechsel. Ein
+  Host-Wechsel müsste den ganzen Befehlsstrom und die Desync-Historie an den
+  neuen Host übergeben; das ist ein Umbau der Server-Rolle.
 
 ---
 
@@ -1302,14 +1410,16 @@ aus Abschnitt 17, und Version 6 wegen des Mod-Abgleichs aus Abschnitt 20.)
    (falscher Ordner, siehe Abschnitt 13). Mit beiden: `openloco compare -a`.
    Verdacht (ungeprüft): Fahrzeugsimulation nach Platzieren/Fahrplan — beide
    Desyncs folgten einige hundert bis tausend Ticks auf solche Befehle.
-1. **Dauerlauf mit KI** noch nicht gelaufen. Bisher nur der kurze Selbsttest
-   auf der Einsteigerkarte (ohne KI-Firmen). Nächster Schritt:
-   `selbsttest.ps1` mit einem Szenario mit KI und `-Dauerlauf 20000` oder
-   mehr. Dabei zeigt sich auch, ob die Geister-Runden im Extra-Vorspulen
-   bestehen — dort ist die gerade aktive Firma (`_updatingCompanyId`) am
-   wenigsten vorhersehbar, und `RemoveSignal` prüft den Gleisbesitzer gegen
-   sie (`sub_431E6A`). Schlägt eine Runde fehl, steht `GHOST-SWEEP: giving
-   up on` im Log.
+1. **Dauerlauf mit KI** gelaufen (23.11.2026, v3.9-Stand): 20 000 Ticks auf
+   der Welt des vierten Internet-Spiels (`selftest-input\ki_2026-11-20.SV5`,
+   Kopie des Desync-Schnappschusses mit den KI-Firmen) mit
+   `selbsttest.ps1 -Dauerlauf 20000`. Bestanden: 21 Befehle auf beiden Seiten
+   gleich, Zwischen- und Endstand gleich, keine `NET-WORLDSUM`-Meldung, kein
+   `GHOST-SWEEP: giving up`. Beide Seiten trafen dieselben 26
+   KI-Entscheidungen (`AI-ACTION`, Zeile für Zeile gleich). Die Ursache des
+   KI-Desyncs aus Abschnitt 19 ist damit nicht gefunden, denn ohne Spieler mit
+   Bauwerkzeug gibt es keine Bauvorschauen; sie bleibt Gegenstand des nächsten
+   Internet-Spiels.
 2. **Haltestellen-Geister** werden weiterhin nur gemeldet. Dafür muss der
    passende Entfernen-Befehl aus dem Element rekonstruiert werden —
    Bahnhof, Straßenhaltestelle, Flughafen und Hafen jeweils eigener Fall.
@@ -1323,24 +1433,18 @@ aus Abschnitt 17, und Version 6 wegen des Mod-Abgleichs aus Abschnitt 20.)
    loggt `CMD-EXEC` bei Fehlschlag die Fehlertext-Nummer (`FAILED(err=...)`)
    und `GHOST-VEHICLE` meldet hochgehobene Fahrzeugvorschauen. Noch nicht
    wieder aufgetreten.
-4b. **Selbsttest räumt fremde Autosaves weg.** Host und Client des
-   Selbsttests speichern im Mehrspieler alle `mpAutosaveMinutes` automatisch
-   nach `save\autosave` und löschen dabei die ältesten dort, also die
-   Autosaves des echten Spiels. Ebenso `openloco simulate`. Am 20.11.2026 so
-   passiert und aus einer Sicherung zurückgeholt, um 23:13 erneut (8 Dateien,
-   wieder aus der Sicherung). Bis das behoben ist: vor jedem Selbsttest
-   `save\autosave` sichern. Abhilfe: im Selbsttest
-   (`--selftest`) und bei `simulate` das Autosave abschalten oder in
-   `save\selftest` umleiten.
+4c. **Lizenzen der mitgelinkten Bibliotheken prüfen.** OpenAL Soft (Ton)
+   steht unter der LGPL und ist über vcpkg `x64-windows-static` **statisch**
+   in die exe gelinkt. Bei Weitergabe ohne Quellcode verlangt die LGPL, dass
+   der Empfänger die Bibliothek austauschen kann (dynamisch linken und
+   `OpenAL32.dll` mitliefern, oder Objektdateien zum Neu-Linken bereitstellen).
+   SDL3, zlib, libpng, yaml-cpp und fmt stehen unter freizügigen Lizenzen,
+   deren Hinweistexte ebenfalls beiliegen sollten. Vor einer Weitergabe über
+   den Freundeskreis hinaus klären.
 5. **Falscher Fehlertitel** „Can't rename this company" bei Baufehlern.
    Kosmetisch.
-6. **Internet-Spiel ungetestet.** Bisher ausschließlich localhost, also ohne
-   echte Latenz und ohne Paketverlust. Host braucht UDP 11754.
-   Vorher ansehen: `NetworkBase.cpp::receivePacketLoop` prüft
-   `dataSize <= packetSize - sizeof(PacketHeader)` vorzeichenlos — ein
-   UDP-Paket kürzer als der Header lässt die Subtraktion überlaufen und geht
-   als gültig durch. Steht so auch im Original-OpenLoco (gehört zu Punkt 8);
-   auf localhost folgenlos, offen im Internet nicht.
+6. **Paketlänge** (früher hier offen) ist behoben, Abschnitt 23. Gehört als
+   Fehler im Original zu Punkt 8.
 7. **Automatischer Resync** bei `CMD-MISMATCH` wäre möglich, wurde bewusst
    zurückgestellt, bis der Knopf von Hand länger stabil läuft.
 8. **Fehlerberichte an OpenLoco**: die drei fehlenden Null-Prüfungen, die

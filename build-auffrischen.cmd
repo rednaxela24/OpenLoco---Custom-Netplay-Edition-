@@ -16,6 +16,7 @@ copy /Y "%SRC%\OpenLoco.pdb"      "%DST%\" >nul
 copy /Y "%SRC%\LIESMICH.txt"      "%DST%\" >nul
 copy /Y "%SRC%\LICENSE.txt"       "%DST%\" >nul
 copy /Y "%SRC%\CONTRIBUTORS.md"   "%DST%\" >nul
+copy /Y "%SRC%\RECHTE.txt"        "%DST%\" >nul
 if not exist "%DST%\SETUP" mkdir "%DST%\SETUP"
 copy /Y "%SRC%\SETUP\openloco.yml" "%DST%\SETUP\" >nul
 robocopy "%SRC%\data" "%DST%\data" /MIR /NFL /NDL /NJH /NJS /NP >nul

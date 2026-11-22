@@ -27,10 +27,10 @@ WICHTIG - sonst gibt es sofort einen Desync
 -------------------------------------------
 Alle Mitspieler brauchen exakt dieselbe openloco.exe. Unterschiedliche
 Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
-Titelbildschirm unten links, z.B. "Multiplayer v3.8 (Netz 6)" - vor dem
+Titelbildschirm unten links, z.B. "Multiplayer v3.9 (Netz 7)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
 Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
-v3.6 Netz 4, v3.7 Netz 5, danach Netz 6). Neue Versionen gibt es auf der GitHub-Seite
+v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, ab v3.9 Netz 7). Neue Versionen gibt es auf der GitHub-Seite
 unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
@@ -167,9 +167,18 @@ derselben Welt. Bitte im vorgeschlagenen Ordner "save" speichern; direkt nach
 C:\ laesst Windows nicht schreiben (das Spiel meldet das dann).
 
 Chat: Unten rechts in der Zeitleiste auf den Karten-Knopf klicken, dort
-"Nachricht senden". Die
-Nachricht erscheint beim Mitspieler eine halbe Minute lang oben in der
-Bildschirmmitte.
+"Nachricht senden". Die Nachricht erscheint beim Mitspieler eine halbe Minute
+lang oben in der Bildschirmmitte. "Chat-Verlauf" im selben Menue zeigt die
+letzten 100 Nachrichten; "Nachricht schreiben..." und Enter schickt eine neue.
+
+Karten-Ping: Strg gedrueckt halten und auf die Karte klicken (ohne aktives
+Bauwerkzeug). Der Mitspieler bekommt eine Meldung und kann im Karten-Menue
+mit "Zum letzten Ping springen" hin. "Zum Mitspieler springen" zeigt die
+Stelle, die der andere gerade ansieht.
+
+Desync-Bericht: Laufen die Welten auseinander, im Karten-Menue "Desync-Bericht
+erstellen" waehlen. Das Spiel packt Logs und Desync-Spielstaende in eine Zip
+und zeigt sie im Explorer an - diese eine Datei verschicken.
 
 Naeher heranzoomen: Weiter als die naechste Zoomstufe geht es nicht, aber
 unter Optionen -> Anzeige laesst sich das ganze Bild vergroessern

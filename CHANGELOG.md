@@ -7,6 +7,28 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v3.9 - 2026-11-23
+
+- **Netzwerkversion 7:** Host und Mitspieler brauchen beide v3.9. Mit v3.8
+  kann man sich nicht mehr verbinden.
+- **Karten-Ping:** Strg+Klick auf die Karte markiert eine Stelle für den
+  Mitspieler. Er bekommt eine Meldung und kann über das Kartenmenü unten
+  rechts („Zum letzten Ping springen") direkt hinspringen.
+- **Zum Mitspieler springen:** Neuer Eintrag im Kartenmenü, die Ansicht springt
+  dorthin, wo der andere gerade hinschaut.
+- **Chat-Verlauf:** Ein Fenster mit den letzten 100 Nachrichten beider
+  Spieler, neue Nachricht über „Nachricht schreiben…" und Enter.
+- **Desync-Bericht per Knopf:** „Desync-Bericht erstellen" im Kartenmenü packt
+  die Logs und die letzten Desync-Spielstände in eine Zip und zeigt sie im
+  Explorer. Diese Datei einfach schicken.
+- **Abweichungen zwischen den Rechnern werden früher erkannt** und wie bisher
+  automatisch durch Neusynchronisieren behoben.
+- **Robuster im Internet:** fehlerhafte Netzwerkpakete werden sicher
+  verworfen.
+- Der Selbsttest räumt keine echten Autosaves mehr weg.
+- Rechte: Die Netplay Edition steht ab jetzt unter „Alle Rechte vorbehalten"
+  (`RECHTE.txt`). OpenLoco selbst bleibt MIT-lizenziert (`LICENSE.txt`).
+
 ## v3.8 - 2026-11-21
 
 - **Viel schnelleres Beitreten und Resynchronisieren.** Die Welt wurde bisher

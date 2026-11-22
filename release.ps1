@@ -18,7 +18,11 @@ Ablauf
  5. gitlab\build auffrischen, BUILD-INFO.txt schreiben, Changelog-Abschnitt in
     "## vX.Y - Datum" umbenennen und einen neuen leeren "Unveroeffentlicht" anlegen.
  6. Commit "Release vX.Y", annotierter Tag vX.Y, Push (Deploy Key, SSH-Alias github-openloco).
- 7. Wenn gh angemeldet ist: GitHub-Release mit Notizen und Spiel-Zip (inkl. pdb).
+ 7. Wenn gh angemeldet ist: GitHub-Release mit Notizen und Spiel-Zip im Verteilungs-
+    Repository (verteilung-repo.txt). Ohne pdb und ohne BUILD-INFO.txt: die Zip geht an
+    Mitspieler, die den Code nicht kennen sollen. Die pdb wird lokal unter
+    C:\OL\pdb-archiv\vX.Y archiviert (mit der passenden exe), damit CRASH-STACK-Zeilen
+    aus Mitspieler-Logs trotzdem aufgeloest werden koennen.
  8. MultiplayerVersion.h auf "vX.Y-dev", damit spaetere lokale Builds nicht wie das
     Release aussehen.
 #>
@@ -46,6 +50,10 @@ $solution = Join-Path $root 'build\windows\openloco.sln'
 $releaseDir = Join-Path $root 'build\windows\Release'
 $changelog = Join-Path $gitlab 'CHANGELOG.md'
 $buildInfo = Join-Path $gitlab 'build\BUILD-INFO.txt'
+# Wohin das GitHub-Release mit der Spiel-Zip geht. Eine Zeile "besitzer/repo". Fehlt die
+# Datei, bricht das Skript vor dem Veroeffentlichen ab, statt ins Arbeits-Repository zu laden.
+$verteilungDatei = Join-Path $gitlab 'verteilung-repo.txt'
+$pdbArchiv = Join-Path (Split-Path $root -Parent) 'pdb-archiv'
 
 function Stop-Release([string]$grund) {
     Write-Host "ABBRUCH: $grund" -ForegroundColor Red
@@ -66,6 +74,8 @@ try {
     $remote = git remote get-url origin 2>$null
     if (-not $remote) { Stop-Release "Kein Remote 'origin' eingerichtet." }
     $repoSlug = ([regex]::Match($remote, '[:/]([^/:]+/[^/]+?)(\.git)?$')).Groups[1].Value
+    $verteilungSlug = if (Test-Path $verteilungDatei) { ([IO.File]::ReadAllText($verteilungDatei)).Trim() } else { '' }
+    if (-not $Probelauf -and -not $verteilungSlug) { Stop-Release "verteilung-repo.txt fehlt (eine Zeile besitzer/repo des Verteilungs-Repositorys)." }
 
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\amd64\MSBuild.exe' | Select-Object -First 1
@@ -150,9 +160,10 @@ STAND: $(if ($passt) { 'AKTUELL - die Programmdatei ist neuer als jede Quelldate
 
 Selbsttest: $(if ($OhneSelbsttest) { 'AUSGELASSEN' } else { 'bestanden (' + (Get-Date).ToString('dd.MM.yyyy HH:mm') + ')' })
 
-OpenLoco.pdb liegt nicht im Repository, aber in der Spiel-Zip des GitHub-Releases
-$version, passend zu genau dieser exe. Mit ihr stehen in CRASH-STACK- und
-THROW-STACK-Zeilen Funktionsnamen und Quellzeilen.
+OpenLoco.pdb wird nicht weitergegeben (weder im Repository noch in der Spiel-Zip).
+Die zu dieser exe passende liegt lokal unter C:\OL\pdb-archiv\$version, zusammen
+mit einer Kopie der exe. Mit ihr lassen sich CRASH-STACK-Zeilen aus Mitspieler-Logs
+nachtraeglich aufloesen. Diese Datei (BUILD-INFO.txt) kommt ebenfalls nicht in die Zip.
 
 Inhalt
 ------
@@ -160,6 +171,8 @@ OpenLoco.exe       das Spiel
 data\              Sprachdateien und Objekte. Gehoeren neben die exe.
 SETUP\openloco.yml vollstaendige kommentierte Konfiguration
 LIESMICH.txt       Installations- und Spielanleitung fuer Mitspieler
+RECHTE.txt         Rechte an der Netplay Edition (alle Rechte vorbehalten)
+LICENSE.txt        MIT-Lizenz von OpenLoco, CONTRIBUTORS.md die Mitwirkenden
 
 Nicht enthalten: die Originaldaten von Chris Sawyer's Locomotion. Die braucht
 jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
@@ -169,6 +182,13 @@ jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
     $datum = (Get-Date).ToString('yyyy-MM-dd')
     $clNeu = $clText.Substring(0, $m.Index) + "## $unreleased`r`n`r`n## $version - $datum`r`n`r`n" + $notizen + "`r`n`r`n" + $clText.Substring($m.Index + $m.Length)
     [IO.File]::WriteAllText($changelog, $clNeu, $utf8)
+
+    # --- 5b. pdb lokal archivieren --------------------------------------------------
+    $archiv = Join-Path $pdbArchiv $version
+    New-Item -ItemType Directory -Force $archiv | Out-Null
+    Copy-Item (Join-Path $releaseDir 'OpenLoco.pdb') $archiv -Force -ErrorAction Stop
+    Copy-Item (Join-Path $releaseDir 'OpenLoco.exe') $archiv -Force -ErrorAction Stop
+    Write-Host "pdb archiviert: $archiv"
 
     # --- 6. Commit, Tag, Push ---------------------------------------------------------
     git add -A
@@ -198,17 +218,20 @@ jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
         $tmp = Join-Path $gitlab 'release-tmp'
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
         New-Item -ItemType Directory $tmp | Out-Null
-        # Die pdb kommt MIT in die Spiel-Zip: Stuerzt ein Mitspieler ab, stehen dann in
-        # seinem Log (CRASH-STACK / THROW-STACK) direkt Funktion und Quellzeile. Ohne sie
-        # waere der erste Internet-Absturz (v3.2) nicht zu verorten gewesen.
+        # Bis v3.8 kam die pdb mit in die Zip. Seit v3.9 geht die Zip an Mitspieler, die den
+        # Code nicht kennen sollen, und die pdb enthaelt Funktionsnamen und Quellzeilen der
+        # ganzen exe. Sie bleibt lokal (pdb-archiv); CRASH-STACK-Zeilen zeigen dann nur
+        # Adressen, die sich mit der archivierten pdb aufloesen lassen. BUILD-INFO.txt ist
+        # Arbeitsinformation und bleibt ebenfalls draussen.
         $spielZip = Join-Path $tmp "OpenLoco-Mehrspieler-$version.zip"
         $staging = Join-Path $tmp "OpenLoco-Mehrspieler-$version"
         Copy-Item (Join-Path $gitlab 'build') $staging -Recurse -ErrorAction Stop
-        Copy-Item (Join-Path $releaseDir 'OpenLoco.pdb') (Join-Path $staging 'OpenLoco.pdb') -Force -ErrorAction Stop
+        Remove-Item (Join-Path $staging 'BUILD-INFO.txt') -ErrorAction SilentlyContinue
+        Remove-Item (Join-Path $staging 'OpenLoco.pdb') -ErrorAction SilentlyContinue
         Compress-Archive -Path $staging -DestinationPath $spielZip -ErrorAction Stop
         $notizDatei = Join-Path $tmp 'notizen.md'
         [IO.File]::WriteAllText($notizDatei, $notizen, $utf8)
-        & $gh release create $version $spielZip --repo $repoSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
+        & $gh release create $version $spielZip --repo $verteilungSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
         if ($LASTEXITCODE -ne 0) { Write-Host "GitHub-Release konnte nicht angelegt werden - Tag und Push sind trotzdem erfolgt." -ForegroundColor Yellow }
         Remove-Item $tmp -Recurse -Force
     }
