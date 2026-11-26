@@ -834,6 +834,22 @@ nicht möglich…" (`StringIds::cannot_carry_out_action`).
 
 ## Funktionen, die dazugekommen sind
 
+- **Lichter bei Nacht, Teil 1** (v4.2, `Graphics/Lights.cpp/.h`). Während
+  das Hauptfenster die Welt zeichnet (`Lights::beginCapture/endCapture` in
+  `Main.cpp`), meldet der Zeichencode Lichtquellen: Straßenlaternen
+  (`PaintRoad.cpp`, am Kopf des Laternen-Sprites über `PaintStruct::vpPos`
+  und das G1-Element), Bahnsteige und Haltestellen, Flugfelder, Häfen
+  (`PaintStation.cpp`) und das Hauptquartier (`PaintBuilding.cpp`). Nach dem
+  Abdunkeln zeichnet das Hauptfenster um jede einen warmen Lichtschein:
+  drei Aufhell-Tabellen aus der Palette, nach innen stärker, Laternen mit
+  hellem Kern. Ab Dunkelstufe 3, mit der Nacht stärker. Lichter liegen über
+  allem (keine Verdeckung durch Häuser davor), bei dieser Größe unauffällig.
+  **Achtung:** `Viewport::paint` zeichnet in mehreren Threads gleichzeitig;
+  die erste Fassung stürzte in `vector::push_back` ab, die Liste hat jetzt
+  einen Mutex. Geprüft mit `OPENLOCO_FORCE_NIGHT=8` und `--showcase`
+  (Screenshot): Bahnsteige waren zuerst zu grell (weiße Scheiben), jetzt
+  gedämpft (`maxLevel` je Art).
+
 - **Tag und Nacht** (v4.1, `Graphics/DayNight.cpp/.h`, `Ui/Windows/Main.cpp`,
   Ansichts-Menü in `ToolbarTopCommon.cpp`). Erster Schritt des Lichtplans
   (4.2 Laternen/Bahnhöfe, 4.3 Fahrzeuge, 4.4 Signale/Übergänge, 4.5
@@ -1509,6 +1525,8 @@ diff s.txt c.txt
 ## Geänderte Dateien
 
 ```
+src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln und Lichtscheine zeichnen
+src/OpenLoco/src/Paint/PaintRoad.cpp, PaintStation.cpp, PaintBuilding.cpp  melden Laternen, Stationen, HQ als Lichtquelle
 src/OpenLoco/src/Graphics/DayNight.cpp/.h            Tag und Nacht (Nachttabellen, Tageszeit, OPENLOCO_FORCE_NIGHT)
 src/OpenLoco/src/Ui/Windows/ToolbarTopCommon.cpp     Schalter „Tag und Nacht" im Ansichts-Menü
 src/OpenLoco/src/Showcase.cpp/.h                     Gebäude-Schaukasten (--showcase), Aufruf in OpenLoco.cpp

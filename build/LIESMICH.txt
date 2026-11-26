@@ -202,7 +202,8 @@ Tag und Nacht: Im Ansichts-Menue (Auge oben links) "Tag und Nacht"
 einschalten. Die Landschaft wird ueber einen Spielmonat dunkel und wieder
 hell; wie lang ein Zyklus ist, steht in der openloco.yml
 (dayNightCycleDays). Jeder schaltet es fuer sich, im Netzwerkspiel ist bei
-beiden gleichzeitig Nacht.
+beiden gleichzeitig Nacht. Nachts leuchten Strassenlaternen, Bahnsteige,
+Haltestellen, Flughaefen, Haefen und das Hauptquartier.
 
 Lebensmittelfabriken gehoeren jetzt zu Ketten (Lidel, Kaufmann, Aldo, Rewo,
 Edeca, Netta, Pennie) mit eigenem Namen und eigener Farbe. Sie arbeiten

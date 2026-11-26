@@ -7,6 +7,11 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.2 - 2026-11-27
+
+- **Lichter bei Nacht:** Mit „Tag und Nacht" leuchten nachts Straßenlaternen,
+  Bahnsteige und Haltestellen, Flughäfen, Häfen und das Hauptquartier.
+
 ## v4.1 - 2026-11-27
 
 - **Tag und Nacht:** Im Ansichts-Menü (Auge oben links) „Tag und Nacht"
