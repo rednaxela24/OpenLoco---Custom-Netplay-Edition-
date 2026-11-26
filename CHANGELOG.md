@@ -7,6 +7,13 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.1 - 2026-11-27
+
+- **Tag und Nacht:** Im Ansichts-Menü (Auge oben links) „Tag und Nacht"
+  einschalten. Die Landschaft wird über einen Monat hinweg dunkel und wieder
+  hell, Menüs bleiben hell. Jeder schaltet es für sich; im Netzwerkspiel ist
+  bei beiden gleichzeitig Nacht. Lichter folgen in den nächsten Versionen.
+
 ## v4.0 - 2026-11-26
 
 - **Bilanz besser lesbar:** Beschriftungen hell, Zahlen schwarz statt blassem

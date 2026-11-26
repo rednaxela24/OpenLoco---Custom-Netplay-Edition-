@@ -2534,3 +2534,4 @@ strings:
   2542: "Router hat den Port nicht geöffnet (UPnP), siehe Log"
   2543: "{NEWLINE 31 8} {STRINGID}"
   2544: "{NEWLINE 31 8}✓ {STRINGID}"
+  2545: "Tag und Nacht"

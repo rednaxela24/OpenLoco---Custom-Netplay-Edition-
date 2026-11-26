@@ -210,5 +210,9 @@ mpAutoResync: true
 # Nur Host: den Router per UPnP bitten, UDP 11754 weiterzuleiten. Ueber ein VPN
 # (Radmin) unnoetig. Auch im Spiel: Kartenmenue -> "Router-Port oeffnen (UPnP)".
 mpUpnp: false
+# Tag und Nacht (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
+dayNight: false
+# Laenge eines Tag-Nacht-Zyklus in Spieltagen.
+dayNightCycleDays: 30
 # Automatisch speichern alle so viele Minuten Echtzeit (statt jeden Spielmonat).
 mpAutosaveMinutes: 5

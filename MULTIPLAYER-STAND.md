@@ -834,6 +834,23 @@ nicht möglich…" (`StringIds::cannot_carry_out_action`).
 
 ## Funktionen, die dazugekommen sind
 
+- **Tag und Nacht** (v4.1, `Graphics/DayNight.cpp/.h`, `Ui/Windows/Main.cpp`,
+  Ansichts-Menü in `ToolbarTopCommon.cpp`). Erster Schritt des Lichtplans
+  (4.2 Laternen/Bahnhöfe, 4.3 Fahrzeuge, 4.4 Signale/Übergänge, 4.5
+  Hausfenster). Die Welt wird über `dayNightCycleDays` (Standard 30)
+  Spieltage dunkel und bläulich: Tag, Dämmerung, Nacht, Morgengrauen, 8
+  Stufen. Rein Darstellung: Nach dem Zeichnen der Welt im Hauptfenster wird
+  jedes Pixel über eine Tabelle je Stufe auf die nächstliegende Palettenfarbe
+  seiner abgedunkelten, blaueren Fassung umgesetzt (Palettenindizes 10–245,
+  die Palette ändert sich im Spiel nicht). Fenster und Leisten bleiben hell,
+  weil sie danach gezeichnet werden. Kein Spielzustand, kein Desync; die
+  Tageszeit kommt aus `getCurrentDay`/`getDayProgression`, also im
+  Netzwerkspiel auf beiden Seiten gleich. Schalter „Tag und Nacht" im
+  Ansichts-Menü (Auge), Config `dayNight` (Standard aus). Zum Testen
+  erzwingt die Umgebungsvariable `OPENLOCO_FORCE_NIGHT=0..8` eine Stufe.
+  Bekannt: Bahnhofs- und Stadtnamen werden mit abgedunkelt (sie gehören zur
+  Weltzeichnung), kräftiges Rot bleibt nachts auffällig.
+
 - **Gebäude-Schaukasten für eigene Häuser** (24.11.2026, `Showcase.cpp/.h`,
   Option `--showcase` in `CommandLine.cpp`). Die Spieler bauen eigene
   Gebäudeobjekte (erstes: `HAUS1900`, „Wohnhaus um 1900", aus einer eigenen
@@ -1371,6 +1388,11 @@ Spieler die realistischste Karte. **Während des Tests nicht in die beiden
 Fenster klicken:** jede Eingabe dort ist ein echter Befehl und verfälscht den
 Vergleich (so geschehen am 23.11.2026, Abschnitt 26).
 
+**Seit 26.11.2026 Standard:** ein Lauf auf `oiloasis_2026-11-23.SV5`, auch in
+`release.ps1` (`-Spielstand`). Die Einsteigerkarte brachte nichts, was Oil
+Oasis nicht auch abdeckt, und jeder Lauf kostet Zeit. Dauerlauf nur, wenn sich
+KI oder Langzeit-Simulation geändert hat.
+
 Gespeichert wird am Ende eines Ticks, auf beiden Seiten am selben Tick, nach
 `%AppData%\OpenLoco\save\selftest\`. Ein Wächter beendet eine hängende Instanz
 nach 600 s plus Dauerlauf/50 s.
@@ -1487,6 +1509,8 @@ diff s.txt c.txt
 ## Geänderte Dateien
 
 ```
+src/OpenLoco/src/Graphics/DayNight.cpp/.h            Tag und Nacht (Nachttabellen, Tageszeit, OPENLOCO_FORCE_NIGHT)
+src/OpenLoco/src/Ui/Windows/ToolbarTopCommon.cpp     Schalter „Tag und Nacht" im Ansichts-Menü
 src/OpenLoco/src/Showcase.cpp/.h                     Gebäude-Schaukasten (--showcase), Aufruf in OpenLoco.cpp
 src/OpenLoco/src/Ui/Windows/ActivityWindow.cpp       Bilanz mit festen Textfarben
 src/OpenLoco/src/Ui/PixelIcons.cpp/.h                Pixel-Symbole (Palette, Zeichnen, Netzwerk-Menü), aus ToolbarTop.cpp herausgelöst
@@ -1516,7 +1540,7 @@ src/OpenLoco/src/Ui/Windows/TimePanel.cpp            Menüeinträge „Bilanz pr
 src/OpenLoco/src/Config.cpp/.h                       mpUpnp
 src/OpenLoco/src/Network/SelfTest.cpp                Fälle stationghost-clearz, stationghost-swept
 src/OpenLoco/src/Localisation/StringIds.h            2513-2534 Fehlertitel, Ticker, Bilanz; 2535-2539 HQ; 2540-2542 UPnP; 2543-2544 Menüeintrag mit Symbol
-data/language/en-GB.yml, de-DE.yml                   Texte 2513-2544
+data/language/en-GB.yml, de-DE.yml                   Texte 2513-2545
 cmake/vcpkg-triplets/x64-windows-openal.cmake        OpenAL als DLL mit statischer C-Laufzeit
 thirdparty/CMakeLists.txt                            OpenAL aus build/windows/vcpkg_openal, wenn vorhanden
 src/OpenLoco/CMakeLists.txt                          neue Quellen; OpenAL32.dll nach dem Bauen neben die exe

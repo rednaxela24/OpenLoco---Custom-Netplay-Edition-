@@ -198,6 +198,12 @@ bei Stufe 1 und steigt mit der Firmenleistung hoechstens eine Stufe pro
 Monat (ab 25, 45, 65 und 85 Prozent). Ein Umzug faengt wieder bei Stufe 1
 an. Stufe und Vorteile stehen im Firmenfenster unter "Details".
 
+Tag und Nacht: Im Ansichts-Menue (Auge oben links) "Tag und Nacht"
+einschalten. Die Landschaft wird ueber einen Spielmonat dunkel und wieder
+hell; wie lang ein Zyklus ist, steht in der openloco.yml
+(dayNightCycleDays). Jeder schaltet es fuer sich, im Netzwerkspiel ist bei
+beiden gleichzeitig Nacht.
+
 Lebensmittelfabriken gehoeren jetzt zu Ketten (Lidel, Kaufmann, Aldo, Rewo,
 Edeca, Netta, Pennie) mit eigenem Namen und eigener Farbe. Sie arbeiten
 alle wie bisher.
