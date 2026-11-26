@@ -1,31 +1,33 @@
 Build-Information
 =================
 
-Version        : v3.9
-Programmdatei  : OpenLoco.exe, gebaut am 23.11.2026 00:35 (Ortszeit)
+Version        : v4.0
+Programmdatei  : OpenLoco.exe, gebaut am 26.11.2026 23:42 (Ortszeit)
 Konfiguration  : Release / x64, Visual Studio 2022
-Netzwerkversion: 7 (Instanzen mit abweichender Netzwerkversion werden abgelehnt;
-                 im Titelbildschirm als "(Netz 7)" neben der Version)
+Netzwerkversion: 8 (Instanzen mit abweichender Netzwerkversion werden abgelehnt;
+                 im Titelbildschirm als "(Netz 8)" neben der Version)
 
-Neueste Quelldatei: OpenLoco\src\Network\MultiplayerVersion.h (23.11.2026 00:34 Ortszeit)
+Neueste Quelldatei: OpenLoco\src\Network\MultiplayerVersion.h (26.11.2026 23:41 Ortszeit)
 
 STAND: AKTUELL - die Programmdatei ist neuer als jede Quelldatei.
 
-Selbsttest: bestanden (23.11.2026 00:42)
+Selbsttest: bestanden (26.11.2026 23:50)
 
 OpenLoco.pdb wird nicht weitergegeben (weder im Repository noch in der Spiel-Zip).
-Die zu dieser exe passende liegt lokal unter C:\OL\pdb-archiv\v3.9, zusammen
+Die zu dieser exe passende liegt lokal unter C:\OL\pdb-archiv\v4.0, zusammen
 mit einer Kopie der exe. Mit ihr lassen sich CRASH-STACK-Zeilen aus Mitspieler-Logs
 nachtraeglich aufloesen. Diese Datei (BUILD-INFO.txt) kommt ebenfalls nicht in die Zip.
 
 Inhalt
 ------
 OpenLoco.exe       das Spiel
+OpenAL32.dll       Tonbibliothek OpenAL Soft (LGPL), gehoert neben die exe
 data\              Sprachdateien und Objekte. Gehoeren neben die exe.
 SETUP\openloco.yml vollstaendige kommentierte Konfiguration
 LIESMICH.txt       Installations- und Spielanleitung fuer Mitspieler
 RECHTE.txt         Rechte an der Netplay Edition (alle Rechte vorbehalten)
 LICENSE.txt        MIT-Lizenz von OpenLoco, CONTRIBUTORS.md die Mitwirkenden
+LIZENZEN\          Lizenztexte der mitgelieferten Bibliotheken
 
 Nicht enthalten: die Originaldaten von Chris Sawyer's Locomotion. Die braucht
 jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.

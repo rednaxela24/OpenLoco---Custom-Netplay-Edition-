@@ -651,6 +651,22 @@ Weitergabe bisher mitschickte:
   GitHub-Release dort an; der Name steht in `gitlab\verteilung-repo.txt`.
   Ohne diese Datei bricht das Skript vor dem Veröffentlichen ab. Die Historie
   des alten Repositorys umzuschreiben war damit nicht nötig.
+- **Alte Versionen im Verteilungs-Repository:** v3.1–v3.8 wurden am
+  23.11.2026 dort zusätzlich als Releases angelegt (Tag auf `main`, Notizen
+  = der jeweilige CHANGELOG-Abschnitt, v3.9 bleibt „Latest"). Die Zips sind
+  die getesteten Original-Zips aus dem Arbeits-Repository, nur ohne
+  `OpenLoco.pdb` und `BUILD-INFO.txt` und mit `RECHTE.txt`. Die exe-Dateien
+  sind unverändert und tragen darum noch die Quellpfade, die erst v3.9 kürzt.
+- **Nur-Lese-Zugriff für Mitspieler:** Ein Collaborator bei einem persönlichen
+  Repository hat immer Schreibrechte, und Rulesets wirken bei privaten
+  Repositories nur mit bezahltem Konto; Releases schützen sie gar nicht.
+  Darum liegt das Verteilungs-Repository seit 23.11.2026 in der kostenlosen
+  Organisation `Rednaxela2402` (`Rednaxela2402/OpenLoco-Netplay`, Base
+  permissions „No permission", Forken privater Repositories aus). Mitspieler
+  bekommen dort die Rolle **Read** als Outside collaborator. Der `gh`-Token ist
+  ein Fine-grained Token mit Resource owner `Rednaxela2402`, nur für dieses
+  Repository, *Contents: Read and write*. Das Arbeits-Repository pusht
+  weiterhin über den SSH-Deploy-Key und braucht den Token nicht.
 
 ---
 
@@ -690,14 +706,272 @@ Weitergabe bisher mitschickte:
 
 ---
 
+### 25. Fünftes Internet-Spiel: Bauvorschauen ließen die KI ausweichen (v4.0, 23.11.2026, Netzwerkversion 8)
+
+Gespielt mit v3.9 über Radmin VPN auf „Oil Oasis", Host-Log
+`openloco_2026-11-23_20_19_12.log`, Client-Log vom Mitspieler
+(`openloco_2026-11-23_20_19_01.log`). Die Spieler vermuteten die
+Internetverbindung hinter den Desyncs. Die Logs sagen etwas anderes: RTT
+unauffällig, keine verlorenen Befehle, alle Befehlsergebnisse gleich. Sieben
+Desyncs, alle vom Auto-Resync aufgefangen, und vor **jedem** steht auf genau
+einer Seite die KI-Zeile `AI-ACTION … Undo partial action: due to clearance`:
+
+| Desync (Tick, Art) | einseitiges „due to clearance" |
+|---|---|
+| 77644, Zufall | Client, Tick 77169, Firma 1 |
+| 91584, Weltprüfsumme | Host, Tick 91572, Firma 4 |
+| 127424, Weltprüfsumme | Client, Tick 127409, Firma 1 |
+| 224800, Weltprüfsumme | Client, Tick 224771, Firma 3 |
+| 231232, Weltprüfsumme | Host, Tick 231218, Firma 2 |
+| 234496, Weltprüfsumme | Client, Tick 234465, Firma 1 |
+| 236968, Zufall | Client, Tick 236499, Firma 3 |
+
+Bei den Weltprüfsummen liegen 12 bis 31 Ticks dazwischen, beim Zufall rund
+470 (er merkt es erst, wenn die Abweichung einen Würfelwurf erreicht). Zu
+diesen Zeiten hat der jeweilige Spieler gebaut: Gleise gezogen, das
+Hauptquartier gesetzt (die 32 `GHOST-STRAY`-Zeilen im Client-Log sind
+liegen gebliebene 2×2-Vorschauen des Hauptquartiers).
+
+**Ursache:** `TileClearance.cpp::aiCompanyAboutToBuildCheck`. Prüft ein
+Spieler beim Bauen eine Kachel, die eine KI-Firma für ihren Plan reserviert
+hat (`aiAllocated`), setzt OpenLoco bei dieser KI `CompanyFlags::unk1`
+(„Modification from vanilla"), und die KI bricht ihren Plan ab. Das passiert
+auch bei **Bauvorschauen**, und die gibt es nur auf dem Rechner, auf dem
+jemand mit dem Werkzeug über die geplante Strecke fährt. Also brach die KI
+nur dort ab, und ab da liefen die Welten auseinander.
+
+**Fix:** Während eines Vorschau-Befehls (`GameCommands::isGhostCommandRunning()`,
+liest `Flags::ghost` des gerade laufenden, auch verschachtelten Befehls) wird
+das Flag nicht gesetzt. Ein echter Bau setzt es weiter, auf beiden Seiten
+gleich. Neue Logzeile `AI-CLEARANCE: tick=… company=… plan crossed by company
+…`, nur im Netzwerkspiel und nur beim ersten Setzen.
+
+Das ist sehr wahrscheinlich auch die Ursache der KI-Divergenz aus
+Abschnitt 19 (viertes Spiel, Offen 0d: „ohne Befehl in der Nähe") und
+plausibel für die übrigen Desyncs ohne Befehl in der Nähe (Offen 0, 0b,
+0c). Der KI-Dauerlauf aus Offen 1 konnte es nicht zeigen: ohne Spieler gibt
+es keine Vorschauen. Da sich das Verhalten der KI ändert, ist das eine
+Simulationsänderung: **Netzwerkversion 8**.
+
+---
+
+### 26. Flugzeug- und Schiffsvorschauen hielten ihren Platz besetzt (v4.0, 24.11.2026)
+
+Gefunden im Selbsttest auf der Oil-Oasis-Welt, durch Zufall: Im
+Client-Testfenster wurde von Hand ein Flughafen gebaut, ein Flugzeug gekauft
+und platziert (`by=client#1` ohne `SELFTEST: … issued` davor). Ergebnis
+`CMD-MISMATCH idx=11 cmd=58` (`vehiclePlaceAir`): Host 0, Client
+`FAILED(err=1162)` = „Vehicle approaching, or in the way"; direkt davor beim
+Client `GHOST-VEHICLE: lifting preview vehicle 1995`.
+
+**Ursache:** Die Platzier-Vorschau eines Flugzeugs setzt in
+`VehiclePlaceAir` die Kante am Flughafen als belegt
+(`station->airportMovementOccupiedEdges`), die eines Schiffs in
+`VehiclePlaceWater` das Hafen-Element (`setFlag6(true)`). Das ist
+Stationszustand, gesetzt nur auf dem Rechner mit der Vorschau. Freigegeben
+wird er von `VehiclePickupAir`/`VehiclePickupWater`. Der Aufräumer vor jedem
+replizierten Befehl (`VehicleManager::removeGhostPlacements`, Abschnitt 6)
+hob die Vorschau aber mit `liftUpVehicle()` hoch, und das gibt nichts davon
+frei. Folge: die echte Platzierung scheiterte nur dort, und andere
+Flugzeuge/Schiffe an dieser Station fuhren dort anders als beim Mitspieler.
+
+**Fix:** `removeGhostPlacements` gibt vor dem Hochheben Kante bzw.
+Hafen-Element frei wie die Pickup-Befehle. `GHOST-VEHICLE` nennt jetzt, was
+freigegeben wurde (`airport edge E of station S released` / `dock of station
+S released`). Das erklärt auch **Offen 4** (zweimal „Schiff platzieren"
+nur beim Client gescheitert) und passt zum Verdacht aus Offen 0b
+(Desyncs einige hundert Ticks nach Platzieren). Ein Selbsttest-Fall dafür
+fehlt noch (Offen).
+
+---
+
+### 27. Liegen gebliebene Vorschauen: jetzt auch Haltestellen und Gebäude (v4.0, 24.11.2026)
+
+Bisher räumte `TileManager::removeAllGhostElements` nur Gleis, Straße und
+Signal weg; alles andere meldete es als `GHOST-STRAY` und ließ es liegen
+(Offen 2). Im fünften Spiel waren das 32 Teile von Hauptquartier-Vorschauen
+(Elementtyp 4).
+
+- **Gebäude, Bäume, Mauern** sind als Vorschau in sich geschlossen:
+  `CreateBuilding`, `CreateTree` und `CreateWall` überspringen im
+  Ghost-Modus jede Nebenwirkung, `RemoveBuilding` löscht bei einem Ghost nur
+  die Elemente. Sie werden jetzt direkt entfernt.
+- **Haltestellen:** Die Vorschau setzt `hasStationElement` am Gleisstück
+  bzw. an den Straßenelementen davor und erhöht deren `clearZ`. Neu
+  `releaseStationPreviewBase()`: nimmt genau das zurück wie
+  `RemoveTrainStation`/`RemoveRoadStation`, dann geht das Element.
+  Flughäfen und Häfen stehen auf blankem Boden und markieren nichts.
+- **Industrien** bleiben gemeldet: hinter ihrer Vorschau steht ein
+  `Industry`-Eintrag.
+
+Dabei aufgefallen: `CreateTrainStation`/`CreateRoadStation` erhöhen die
+`clearZ` des Gleises um `height / kSmallZStep`, `RemoveTrainStation`/
+`RemoveRoadStation` zogen die volle `height` ab. Jede Vorschau senkte so die
+`clearZ` auf dem Rechner mit der Vorschau, unsichtbar für die Weltprüfsumme.
+Jetzt wird derselbe Betrag abgezogen. **Latent:** alle Original-Stationen
+(`TRSTAT1–5`, `RDSTAT*`, `BUSSTOP`) haben Höhe 0, die Mods der Spieler sind
+nur Fahrzeuge; es trifft erst eine eigene Station mit Höhe ≥ 4. Der neue
+Selbsttest-Fall `stationghost-clearz` setzt und entfernt eine Vorschau für
+jeden passenden Bahnhofstyp und vergleicht die `clearZ`;
+`stationghost-swept` lässt eine Vorschau liegen und prüft, ob der Aufräumer
+das Gleisstück unverändert zurückgibt.
+
+---
+
+### 28. Falscher Fehlertitel und Fehlerfenster des Mitspielers (v4.0, 23.11.2026)
+
+Offen 5: Bei Baufehlern stand „Can't rename this company" über der Meldung.
+Der Fehlertitel ist eine globale Variable, die nur die Oberfläche vor ihrem
+Befehl setzt. Ein replizierter Befehl läuft aber erst Ticks später und
+erbte den Titel der letzten Oberflächenaktion. Außerdem öffnete ein
+scheiternder Befehl des **Mitspielers** das Fehlerfenster auch beim
+anderen, denn beide steuern Firma 0. Jetzt (`NetworkClient.cpp`,
+`NetworkServer.cpp`): Befehle des Mitspielers laufen mit
+`Flags::noErrorWindow`, eigene setzen vorher den allgemeinen Titel „Aktion
+nicht möglich…" (`StringIds::cannot_carry_out_action`).
+
+---
+
 ## Funktionen, die dazugekommen sind
+
+- **Gebäude-Schaukasten für eigene Häuser** (24.11.2026, `Showcase.cpp/.h`,
+  Option `--showcase` in `CommandLine.cpp`). Die Spieler bauen eigene
+  Gebäudeobjekte (erstes: `HAUS1900`, „Wohnhaus um 1900", aus einer eigenen
+  Python-Pipeline). Aufruf: `openloco.exe "<Spielstand.SV5>" --showcase
+  HAUS1900` — das Objekt muss im Objektordner
+  (`%AppData%\OpenLoco\objects`) liegen. Nach dem Laden nimmt das Spiel
+  das Objekt wie die Objektauswahl ins Szenario auf, baut auf freiem Land
+  nahe der Bildmitte ein Raster (eine Zeile je Variante, eine Spalte je
+  Drehung, Zeile n in der n-ten erlaubten Farbe der Farbmaske), zoomt heran
+  und macht einen Screenshot; das Spiel bleibt offen. Nur Einzelspieler,
+  gespeichert wird nichts. Log `SHOWCASE:`. Erster Lauf mit `HAUS1900`:
+  Prüfsumme stimmt, alle 32 Stücke (8 Varianten × 4 Drehungen) gebaut.
+  Aufgefallen: die Farbmaske `0x0E800003` erlaubt auch Schwarz und Grau, die
+  Städte würfeln also auch schwarze und graue Dächer.
+- **Lesbarkeit** (24.11.2026, nach Fotos der Spieler): Die Bilanz zeichnete
+  Beschriftungen und Zahlen als Text ohne Farbcode mit `Colour::black`, das
+  kam auf dem blauen Fenster als blasses, geprägtes Grau an. Jetzt
+  Beschriftungen über `wcolour2_stringid`, Zahlen mit `{COLOUR BLACK}`
+  (Texte 2532–2534). Ausgegraute Einträge in durchscheinenden Menüs (das
+  Netzwerk-Menü) waren als „eingelassener" Text kaum zu sehen; dort jetzt
+  einfaches Grau (`Dropdown.cpp`). Ausgegraute Pixel-Symbole behalten ihre
+  Helligkeit in Grau mit dunkler Kontur statt zwei flacher Grautöne.
+
+- **Symbole im Netzwerk-Menü** (24.11.2026, Wunsch der Spieler für 4.1,
+  `Ui/PixelIcons.cpp/.h`, `TimePanel.cpp`). Nur „Nachricht senden" und
+  „Karte" hatten Sprites aus den Spieldaten, der Rest war nackter Text. Jetzt
+  hat jeder Eintrag ein handgezeichnetes Symbol im Stil der
+  Haltestellen-Symbole (26×23, Palette über `Colours::getShade`, schwarze
+  Kontur): Chat-Verlauf (zwei Sprechblasen), Bilanz (Waage mit Münzen und
+  Scheinen), Zum Mitspieler springen (Sucher mit Figur), Zum letzten Ping
+  (die Stecknadel auf dem Grasfeld wie in der Welt), Desync-Bericht (Blatt mit
+  Warnzeichen), Neu synchronisieren (zwei Pfeile im Kreis), UPnP (Router mit
+  Antennen und Pfeil). Ausgegraute Einträge zeigen ihr Symbol in Grau
+  (`Dropdown::isItemDisabled`). Die Zeichenroutine und die Palette aus
+  `ToolbarTop.cpp` liegen jetzt gemeinsam in `PixelIcons`, um `H` (weiß),
+  `Z` (Haut) und `r` (rot) erweitert. Entworfen als Zeichenraster mit einer
+  vergrößerten Vorschau, im Spiel geprüft auf einem Foto der Spieler.
+  Dabei behoben: ein angehakter Eintrag nimmt die Text-ID + 1; der
+  UPnP-Eintrag nutzte seinen Text selbst als Format, angehakt stand dort
+  „Router-Port geöffnet (UPnP)" statt eines Hakens. Jetzt Textpaar
+  `menu_icon_stringid`/`…_selected` (2543/2544).
+
+- **Aktivitäts-Ticker und Bilanz pro Spieler** (v4.0, `Network/Activity.cpp/.h`,
+  `Ui/Windows/ActivityWindow.cpp`, `WindowType::activityTicker` = 65,
+  `playerBalance` = 66). Beide Spieler steuern Firma 0, Finanzfenster und
+  Nachrichten sagen also nie, wer was gekauft hat. Seit Netz 7 trägt jeder
+  replizierte Befehl seinen Absender; Client und Server rufen nach jedem
+  Befehl `Activity::onCommandExecuted` mit Kosten und Kredit davor/danach.
+  Gezählt wird auf jeder Maschine selbst, nichts davon ist Spielzustand,
+  nichts wird gesendet, nach einem Beitritt beginnt die Zählung neu.
+  Fahrzeugkäufe eines Zuges (ein Befehl je Wagen) werden 1,5 s lang
+  zusammengefasst. **Ticker:** unten links ein kleines Feld mit den letzten
+  Aktionen des **Mitspielers** (Fahrzeuge gekauft/verkauft/kopiert, Kredit,
+  Hauptquartier), 12 s sichtbar; Bauen und Abriss nur in der Bilanz, sonst
+  wird der Ticker zum Rauschen. **Bilanz:** neuer Eintrag „Bilanz pro
+  Spieler" im Netzwerk-Menü, Tabelle Ich/Mitspieler (Bauen, Zurück aus
+  Abriss, Fahrzeuge gekauft/verkauft mit Anzahl, Summe, Aktionen) und die
+  letzten 60 Zeilen beider Spieler.
+- **Ping-Markierung in der Welt und Ping per Mittelklick** (v4.0,
+  `Ui/Windows/Main.cpp::PingMarker`, `Network.cpp::getMapPingMarker`,
+  `Input.cpp`, `MouseInput.cpp::middleMouseClick`). Der zuletzt gesendete
+  oder empfangene Ping steht 15 s als Stecknadel mit Kachelrahmen in der
+  Hauptansicht, die ersten 6 s blinkend; gelb mit „Mitspieler" für den des
+  anderen, weiß mit „Ich" für den eigenen. Gezeichnet direkt über der
+  Ansicht, kein Entity (das wäre Spielzustand). Ping jetzt auch mit der
+  mittleren Maustaste (Wunsch der Spieler), Strg+Klick geht weiter. Im
+  Selbsttest per Screenshot angesehen (`SELFTEST-SHOT`, 24.11.2026): Nadel und
+  Kachelrahmen sitzen auf dem Gleisstück; dabei fiel auf, dass `drawRect`
+  füllt statt umrandet (der Kopf war zuerst schwarz).
+- **Hauptquartier mit Vorteilen** (v4.0, `World/Headquarters.cpp/.h`). Wunsch
+  der Spieler: Vorteile nur in der Stadt des Hauptquartiers, mit Stufen, aber
+  teuer und nicht leicht zu bekommen. Umsetzung, alles nur für
+  Spielerfirmen, die KI bleibt beim Original:
+  - **Stadt** = nächstgelegene Stadt zur Mitte des HQ (2×2).
+  - **Stufe 1–5** = Aussehen des Gebäudes + 1. Verdient wird sie mit der
+    Firmenleistung: ab 25 / 45 / 65 / 85 % (bisher 20/40/60/80), und sie
+    steigt oder fällt **höchstens eine Stufe pro Monat**. Ein neues (auch
+    umgezogenes) HQ beginnt bei Stufe 1.
+  - **Preis:** das Vierfache des Originals.
+  - **Bauen in der Stadt −3 % je Stufe** (bis −15 %): nur positive
+    Baukosten (`ExpenditureType::Construction`) eines Befehls der obersten
+    Ebene, dessen Position in der Stadt liegt (nächste Stadt und Dichte > 0,
+    wie das Spiel selbst „bebaut" misst). Eingehängt in `loc_4313C6` vor
+    Finanzierungsprüfung und Abbuchung. Position und Ausgabenart werden im
+    Spiel nie zurückgesetzt; darum zählt der Abzug nur, wenn der Befehl sie
+    in diesem Lauf selbst gesetzt hat (Schreibzähler in `setPosition`/
+    `setExpenditureType`) — sonst stammten sie von einer Vorschau, die nur
+    ein Rechner hatte.
+  - **Fracht an Stationen der Stadt +3 % je Stufe** (bis +15 %),
+    `VehicleHead::updateUnloadCargoComponent`.
+  - **Ansehen bei der Stadt +10 je Stufe und Monat**, ab Stufe 4 wächst die
+    Stadt eine Stufe schneller (`Town::updateMonthly`).
+  - Anzeige im Firmenfenster, Reiter Details (40 Pixel höher): Stufe und
+    Stadt, die Vorteile, die nächste Schwelle; ohne HQ ein Hinweis.
+  Alles wird aus geteiltem Zustand berechnet (HQ-Gebäude, Leistung,
+  Städte), beide Rechner kommen ohne Nachricht auf dieselben Zahlen.
+- **Lebensmittel-Marken** (v4.0, `World/FoodBrands.cpp/.h`). Wunsch: die
+  Lebensmittelfabrik als „Lidl, Kaufland und Co.", alle mit derselben
+  Funktion. Jede Fabrik des Objekts `FOODPROC` wird Filiale einer von sieben
+  Ketten mit angelehnten Namen und Hausfarbe: Lidel (blau), Kaufmann (rot),
+  Aldo (orange), Rewo (dunkelrot), Edeca (gelb), Netta (dunkelgelb), Pennie
+  (gedecktes Rot). Name „Kaufmann Bergstadt" (bei zweien derselben Kette in
+  einer Stadt „… 2"). Vergeben wird die Kette, die die wenigsten Fabriken
+  hat. Der Name ist ein User-String wie beim Original für die zweite Fabrik
+  einer Stadt: er trägt den fertigen Text, alle Fenster, die Karte und die
+  Nachrichten zeigen ihn ohne Änderung. Neue Fabriken bekommen Marke und
+  Farbe in `createIndustry` (die Zufallsfarbe wird trotzdem gezogen, damit
+  die Zufallsfolge der Industrie gleich bleibt; Vorschauen bekommen keinen
+  Namen), bestehende einmal beim Laden (`S5.cpp`, `FOOD-BRAND`). Eigene
+  Gebäudegrafiken je Kette wären neue Objektdateien mit gezeichneten Sprites;
+  das ist hier nicht gemacht.
+- **UPnP-Portfreigabe für den Host** (v4.0, `Network/Upnp.cpp/.h`). Eintrag
+  „Router-Port öffnen (UPnP)" im Netzwerk-Menü (nur Host, mit Haken), merkt
+  sich `mpUpnp` in `openloco.yml`, Standard aus. Über die in Windows
+  eingebaute UPnP-Schnittstelle (`IUPnPNAT`, keine neue Bibliothek) in
+  einem eigenen Thread, weil die Router-Suche Sekunden dauert; Ergebnis als
+  Meldung und `UPNP:`-Logzeile. Über Radmin VPN unnötig, für einen Host im
+  offenen Internet (z. B. dedizierter Rechner) gedacht. Beim Schließen wird
+  die Weiterleitung wieder entfernt.
+- **OpenAL als eigene DLL** (v4.0, Offen 4c). OpenAL Soft steht unter der
+  LGPL; statisch gelinkt hätte ein Empfänger die Bibliothek nicht tauschen
+  können. Jetzt `OpenAL32.dll` neben der exe, gebaut mit eigenem
+  vcpkg-Triplet `x64-windows-openal` (DLL, statische C-Laufzeit, also ohne
+  Visual-C++-Redistributable; `cmake/vcpkg-triplets/`), installiert nach
+  `build\windows\vcpkg_openal`. Alle anderen Bibliotheken bleiben statisch.
+  Die Lizenztexte aller mitgelieferten Bibliotheken liegen in `LIZENZEN\`
+  (Quelle `distribution\multiplayer\LIZENZEN`, Übersicht in deren
+  `LIESMICH.txt`). `build-auffrischen.cmd` kopiert beides und bricht ab,
+  wenn die DLL fehlt.
 
 - **Netzwerk-Menü erweitert** (`TimePanel.cpp`, Kartenknopf unten rechts im
   Netzwerkspiel). Feste Reihenfolge, nicht passende Einträge sind
-  ausgegraut: Nachricht senden, Karte, **Chat-Verlauf**, **Zum Mitspieler
-  springen**, **Zum letzten Ping springen**, **Desync-Bericht erstellen**,
-  Neu synchronisieren (nur Client).
-- **Karten-Ping per Strg+Klick** (`MouseInput.cpp`, `Network.cpp`). Ohne
+  ausgegraut: Nachricht senden, Karte, **Chat-Verlauf**, **Bilanz pro
+  Spieler** (v4.0), **Zum Mitspieler springen**, **Zum letzten Ping
+  springen**, **Desync-Bericht erstellen**, Neu synchronisieren (nur Client),
+  **Router-Port öffnen (UPnP)** (v4.0, nur Host, mit Haken).
+- **Karten-Ping per Strg+Klick** (seit v4.0 auch per Mittelklick, siehe oben;
+  `MouseInput.cpp`, `Network.cpp`). Ohne
   aktives Werkzeug markiert ein Strg+Klick auf die Karte die Stelle für den
   Mitspieler; er bekommt eine Meldung und kann über das Menü hinspringen.
   Strg statt Alt, wie zuerst geplant: Alt kennt das Spiel nicht als
@@ -1022,7 +1296,23 @@ Befehl ausgeführt hat, bevor das Ergebnis geprüft wird.
 
 1. Client meldet `READY`. Beide suchen bis zu drei gerade, signalfreie
    Gleisstücke der eigenen Firma („Kandidaten"). Ohne eigene Gleise, z.B. in
-   einem frischen Szenario, entfallen alle Signalschritte.
+   einem frischen Szenario, entfallen alle Signalschritte. Seit 24.11.2026
+   werden Kacheln mit einem zweiten Gleis (Weiche, Kreuzung) übersprungen
+   (`junction=` in der Suchzeile): auf der Schiffe-Karte lagen zwei von drei
+   Kandidaten auf solchen Kacheln, und alle Signalfälle dort scheiterten mit
+   „Signals cannot be built on a junction" (Fehler 625) — auf beiden Seiten
+   gleich, also ein Mangel des Tests, nicht des Spiels.
+1a. **Lebensmittel-Marken** (seit v4.0): beide zählen die
+   Lebensmittelfabriken und die mit Marke (`foodbrand-all-branded`) und
+   schreiben die Namen ins Log. Ohne Fabrik auf der Karte entfällt der Fall
+   (Oil Oasis hat keine).
+1b. **Bahnhofs-Vorschau** (seit v4.0, nur Host, am letzten Kandidaten):
+   `stationghost-clearz` setzt und entfernt für jeden passenden Bahnhofstyp
+   eine Vorschau wie das Werkzeug und vergleicht die `clearZ` des Gleises
+   vorher und nachher (Abschnitt 27). `stationghost-swept` lässt eine
+   Vorschau des höchsten Bahnhofstyps liegen, schickt einen replizierten
+   Befehl und prüft, dass der Aufräumer Station, Flag und `clearZ` des
+   Gleises zurückgegeben hat.
 2. **Vergessene Vorschau:** jede Seite setzt eine Signal-Vorschau mit genau den
    Flags des Signalwerkzeugs und merkt sich nichts davon. Dann schickt der Host
    einen harmlosen replizierten Befehl; vorher muss der Kehraus die Vorschau
@@ -1040,8 +1330,20 @@ Befehl ausgeführt hat, bevor das Ergebnis geprüft wird.
    letzten Wagen einzeln. Geprüft: der Zug ist auf beiden Seiten einen Wagen
    kürzer, und beim Host hat kein Fenster geworfen
    (`sellcar-host-windows-survived`). Nachgestellt aus dem Absturz im ersten
-   Internet-Spiel. Gewählt wird nur ein Zug, der gerade verändert werden darf
-   (`canBeModified`); gibt es keinen, entfällt der Fall.
+   Internet-Spiel. Seit 24.11.2026 hält der Host den Zug vorher an
+   (`sellcar-stop`, wie beim Ersetzen): die Auswahl nur stehender Züge
+   (`canBeModified`) reichte nicht, weil der Verkauf des Clients ein paar
+   Ticks später ankommt und der Zug dann schon wieder fuhr („Vehicle must
+   be stopped first!" auf beiden Seiten, Befehle und Welten trotzdem
+   gleich). Seit v4.0 prüfen
+   beide außerdem die Aktivitätsliste: beim Host steht der Verkauf als Zeile
+   des Mitspielers (`activity-partner-sale`), beim Client als eigene
+   (`activity-own-sale`). Danach pingt der Host
+   eine Gleisstelle, beide springen hin und machen einen Screenshot
+   (`SELFTEST-SHOT`, seit v4.0): Ping-Markierung und Ticker zum Ansehen.
+   Danach ein Bild der Bilanz (`balance-shot`). Ein Bild des Netzwerk-Menüs
+   geht so nicht: ein aus Code geöffnetes Dropdown schließt die
+   Eingabelogik sofort wieder, weil keine Maus über dem Knopf steht.
 8. **Fahrplan übernehmen und Ersetzen:** Der Host sucht zwei eigene Fahrzeuge
    derselben Art mit verschiedenen Fahrplänen, der Client kopiert den einen
    auf den anderen (`orderscopy-equal`). Dann sucht der Host ein platziertes
@@ -1059,6 +1361,15 @@ Befehl ausgeführt hat, bevor das Ergebnis geprüft wird.
    nicht mehr desynchron — und der Endstand muss trotzdem gleich sein.
    `NET-DESYNC`/`AUTO-RESYNC` sind ab dieser Stelle erwartet, davor ein Fehler.
 10. Endstand `final` wird gespeichert, beide beenden sich.
+
+**Testkarten** in `%AppData%\OpenLoco\save\selftest-input\`:
+`anfaenger_2026-11-18.SV5` (klein, schnell), `schiffe_2026-11-20.SV5`
+(viele Meldungen, Schiffe), `ki_2026-11-20.SV5` (KI-Firmen, für den
+Dauerlauf) und seit v4.0 `oiloasis_2026-11-23.SV5`: der letzte Autosave des
+fünften Internet-Spiels, viele Züge, Flugzeuge, KI — auf Vorschlag der
+Spieler die realistischste Karte. **Während des Tests nicht in die beiden
+Fenster klicken:** jede Eingabe dort ist ein echter Befehl und verfälscht den
+Vergleich (so geschehen am 23.11.2026, Abschnitt 26).
 
 Gespeichert wird am Ende eines Ticks, auf beiden Seiten am selben Tick, nach
 `%AppData%\OpenLoco\save\selftest\`. Ein Wächter beendet eine hängende Instanz
@@ -1107,9 +1418,9 @@ lässt sich nur im Vergleich finden.
 | `SAVE-FAILED` | Spielstand konnte nicht geschrieben werden (z.B. keine Schreibrechte im Ordner); das Spiel zeigt „Speichern fehlgeschlagen" statt abzustürzen |
 | `CMD-MISMATCH` | derselbe Befehl lieferte auf Host und Client verschiedene Ergebnisse — **die früheste und genaueste Desync-Meldung** |
 | `NET-DESYNC` | Zufallsgeneratoren weichen ab; fällt erst auf, wenn die Abweichung einen Würfelwurf erreicht. Seit v3.3 gegen eine Historie geprüft (siehe Abschnitt 9), dadurch innerhalb von etwa einer Sekunde |
-| `GHOST-SWEEP` | verwaiste Vorschau gefunden und entfernt (Gleis, Straße, Signal; bei Signalen mit `sides=` und ggf. `(beside a real signal)`) |
+| `GHOST-SWEEP` | verwaiste Vorschau gefunden und entfernt (Gleis, Straße, Signal, seit v4.0 auch Haltestelle, Gebäude, Baum, Mauer; bei Signalen mit `sides=` und ggf. `(beside a real signal)`) |
 | `MP-VERSION` | dritte Zeile jedes Logs: Mehrspieler-Version und Netzwerkversion dieses Builds |
-| `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (Haltestelle) — Verdachtsfall für den nächsten Mismatch |
+| `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (seit v4.0 nur noch Industrie, Typ 8) — Verdachtsfall für den nächsten Mismatch |
 | `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
 | `NET-DUP` | einmal pro Minute: so viele Pakete wurden als Duplikat verworfen. Einzelne sind normal (verlorene Bestätigung), Hunderte heißen, dass echte Pakete verloren gehen (Abschnitt 15). Zeigt auch den Teststart `OPENLOCO_NET_SEQ_START` |
 | `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund); beim Szenariostart `N scenario town(s) renamed with '…'` |
@@ -1135,7 +1446,11 @@ lässt sich nur im Vergleich finden.
 | `SHIP-PATH` | ein Schiff erreicht sein Ziel nicht, weil sein Gewässer nicht dorthin führt (`can't reach tile (x,y)`), einmal pro Schiff und Ziel; `has a route again`, sobald es wieder einen Weg gibt |
 | `MOD-PACK` | Mods im Spielstand bzw. in der Welt für den Beitritt eingepackt (Host) oder mit der Welt angekommen und installiert (Client) |
 | `NET-BYE` | jemand verlässt das Netzwerkspiel absichtlich: `leaving the network game (Grund)` auf der gehenden Seite, beim Host `client #N 'Name' left the game` und danach `news posted - 'Name' (company N) left/timed out`, beim Client `the host left the game, continuing offline` |
-| `GHOST-VEHICLE` | Fahrzeugvorschau vor einem replizierten Befehl hochgehoben |
+| `GHOST-VEHICLE` | Fahrzeugvorschau vor einem replizierten Befehl hochgehoben; seit v4.0 mit `airport edge … released` / `dock of station … released`, wenn die Vorschau einen Platz am Flughafen oder Hafen belegt hatte (Abschnitt 26) |
+| `AI-CLEARANCE` | nur im Netzwerkspiel: ein echter Bau eines Spielers kreuzt den Plan einer KI-Firma, die ihn darum aufgibt (`tick=`, `company=` KI, `plan crossed by company`). Muss in beiden Logs gleich stehen; Vorschauen lösen es seit v4.0 nicht mehr aus (Abschnitt 25) |
+| `FOOD-BRAND` | beim Laden einer älteren Welt bekamen N Lebensmittelfabriken eine Marke; oder kein freier Name (`keeping the plain name`) |
+| `SHOWCASE:` | `--showcase`: Objekt ins Szenario aufgenommen (Nummer), wie viele Stücke wo gebaut wurden, Farbmaske und Farben je Zeile; oder warum nicht (nicht im Objektindex, Objektgrenze, kein freies Land) |
+| `UPNP:` | Portfreigabe des Hosts: angefragt, `router forwards UDP … to …`, `failed - Grund`, entfernt, im Menü umgeschaltet |
 | `TICK-SLOW` | ein Teilschritt eines Ticks brauchte über 250 ms — zeigt Hänger mit Namen |
 | `CRASH` / `CRASH-STACK` | Stacktrace mit Funktion und Quellzeile, aufgelöst über die `OpenLoco.pdb` neben der exe; jede Zeile trägt zusätzlich `[exe+0x…]`, damit sich ein Stack ohne pdb nachträglich mit der pdb des Releases auflösen lässt |
 | `THROW-STACK` | Stacktrace **im Moment des Werfens** einer C++-Ausnahme (Vectored Exception Handler), höchstens 10 pro Lauf, `GameException` ausgenommen. Nötig, weil Ausnahmen, die erst oben in `main` gefangen werden, dort keinen Stack mehr haben. Auch abgefangene, harmlose Ausnahmen erscheinen hier — maßgeblich ist die letzte vor einem `CAUGHT AT TOP LEVEL` |
@@ -1144,6 +1459,7 @@ lässt sich nur im Vergleich finden.
 | `SELFTEST:` | Ablauf des Selbsttests: Kandidaten, Schritte, gesendete Absprachen, gesetzte Vorschauen mit Zustand der Kachel |
 | `SELFTEST-RESULT` | ein Prüfpunkt, `PASS` oder `FAIL`, mit dem gesehenen Signalzustand in Klammern. Host und Client prüfen jeweils ihre eigene Welt |
 | `SELFTEST-SAVE` | Spielstand für den Weltvergleich geschrieben, mit Tick |
+| `SELFTEST-SHOT` | Bild für Menschen: nach dem Wagenverkauf pingt der Host eine Gleisstelle an, beide machen einen Screenshot (Ping-Markierung, beim Host zusätzlich der Ticker). Liegen im Screenshot-Ordner, werden nicht automatisch geprüft |
 | `SELFTEST-SUMMARY` | letzte Zeile des Selbsttests: Anzahl PASS/FAIL und wie er endete (`done` oder `watchdog`) |
 | `CLIENT-STATE` | Client übernimmt den vollständigen Weltzustand (Beitritt oder Resync), mit Tick |
 | `Step 1` … `Step 5` | Ablauf eines Verbindungsaufbaus (Empfangsschleife, Connect-Paket, Status). Folgt nach 5 s „Failed to connect to server", war der Server noch nicht offen |
@@ -1171,6 +1487,41 @@ diff s.txt c.txt
 ## Geänderte Dateien
 
 ```
+src/OpenLoco/src/Showcase.cpp/.h                     Gebäude-Schaukasten (--showcase), Aufruf in OpenLoco.cpp
+src/OpenLoco/src/Ui/Windows/ActivityWindow.cpp       Bilanz mit festen Textfarben
+src/OpenLoco/src/Ui/PixelIcons.cpp/.h                Pixel-Symbole (Palette, Zeichnen, Netzwerk-Menü), aus ToolbarTop.cpp herausgelöst
+src/OpenLoco/src/Ui/Dropdown.cpp/.h                  isItemDisabled (graue Symbole); graue Schrift in durchscheinenden Menüs
+src/OpenLoco/src/Map/TileClearance.cpp               KI-Ausweichen nicht bei Vorschauen, AI-CLEARANCE (Abschnitt 25)
+src/OpenLoco/src/GameCommands/GameCommands.cpp/.h    isGhostCommandRunning; HQ-Rabatt in loc_4313C6 mit Schreibzählern für Position/Ausgabenart
+src/OpenLoco/src/Vehicles/VehicleManager.cpp         removeGhostPlacements gibt Flughafen-Kante/Hafen frei (Abschnitt 26)
+src/OpenLoco/src/Map/TileManager.cpp                 Aufräumer: Haltestellen (releaseStationPreviewBase), Gebäude, Bäume, Mauern (Abschnitt 27)
+src/OpenLoco/src/GameCommands/Track/RemoveTrainStation.cpp, Road/RemoveRoadStation.cpp  clearZ um height / kSmallZStep (Abschnitt 27)
+src/OpenLoco/src/Network/Activity.cpp/.h             Aktivität je Spieler (Ticker, Bilanz)
+src/OpenLoco/src/Ui/Windows/ActivityWindow.cpp       Ticker (WindowType 65) und Bilanz (66)
+src/OpenLoco/src/Network/NetworkClient.cpp, NetworkServer.cpp  Activity-Aufruf, noErrorWindow für Befehle des Mitspielers, allgemeiner Fehlertitel (Abschnitt 28)
+src/OpenLoco/src/Network/Network.cpp/.h              Netzwerkversion 8, Ping-Markierung (getMapPingMarker), UPnP-Schalter
+src/OpenLoco/src/Network/Upnp.cpp/.h                 UPnP-Portfreigabe (IUPnPNAT, eigener Thread)
+src/OpenLoco/src/Ui/Windows/Main.cpp                 Ping-Markierung in der Hauptansicht (PingMarker)
+src/OpenLoco/src/Input.cpp/.h, Input/MouseInput.cpp  Ping mit der mittleren Maustaste (middleMouseClick)
+src/OpenLoco/src/World/Headquarters.cpp/.h           HQ-Stufen und -Vorteile
+src/OpenLoco/src/World/Company.cpp                   HQ steigt höchstens eine Stufe pro Monat
+src/OpenLoco/src/GameCommands/Company/BuildCompanyHeadquarters.cpp  HQ beginnt bei Stufe 1, kostet ×4 (Spieler)
+src/OpenLoco/src/Vehicles/VehicleHead.cpp            Frachtbonus in der HQ-Stadt
+src/OpenLoco/src/World/Town.cpp                      Ansehen und Wachstum durch das HQ
+src/OpenLoco/src/Ui/Windows/CompanyWindow.cpp        HQ-Stufe und Vorteile im Reiter Details
+src/OpenLoco/src/World/FoodBrands.cpp/.h             Lebensmittel-Marken
+src/OpenLoco/src/GameCommands/Industries/CreateIndustry.cpp  Marke und Farbe für neue Lebensmittelfabriken
+src/OpenLoco/src/S5/S5.cpp                           Marken für ältere Welten beim Laden
+src/OpenLoco/src/Ui/Windows/TimePanel.cpp            Menüeinträge „Bilanz pro Spieler", „Router-Port öffnen (UPnP)"
+src/OpenLoco/src/Config.cpp/.h                       mpUpnp
+src/OpenLoco/src/Network/SelfTest.cpp                Fälle stationghost-clearz, stationghost-swept
+src/OpenLoco/src/Localisation/StringIds.h            2513-2534 Fehlertitel, Ticker, Bilanz; 2535-2539 HQ; 2540-2542 UPnP; 2543-2544 Menüeintrag mit Symbol
+data/language/en-GB.yml, de-DE.yml                   Texte 2513-2544
+cmake/vcpkg-triplets/x64-windows-openal.cmake        OpenAL als DLL mit statischer C-Laufzeit
+thirdparty/CMakeLists.txt                            OpenAL aus build/windows/vcpkg_openal, wenn vorhanden
+src/OpenLoco/CMakeLists.txt                          neue Quellen; OpenAL32.dll nach dem Bauen neben die exe
+distribution/multiplayer/LIZENZEN/                   Lizenztexte der Bibliotheken (Quelle für build\windows\Release\LIZENZEN)
+gitlab/build-auffrischen.cmd, gitlab/release.ps1     OpenAL32.dll und LIZENZEN mitnehmen
 src/OpenLoco/src/Ui/Windows/ModManager.cpp          Mod-Verwaltung (Liste, Zustand, Löschen; MOD-MANAGER, MOD-DELETE)
 src/OpenLoco/src/Ui/Windows/Error.cpp                Chat-Popup (openChatMessage)
 src/OpenLoco/src/Ui/Dropdown.cpp/.h                  setItemPainter (eigene Zeichnung je Eintrag)
@@ -1267,11 +1618,34 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **7** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **8** — ältere Builds werden beim Verbinden abgelehnt.
+
+**OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
+fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
+
+```
+cd C:\OL\OpenLoco-master\build\windows
+_deps\vcpkg-src\vcpkg.exe install openal-soft:x64-windows-openal --classic --overlay-triplets=C:\OL\OpenLoco-master\cmake\vcpkg-triplets --x-install-root=C:\OL\OpenLoco-master\build\windows\vcpkg_openal
+```
+
+Liegt dieser Ordner vor, nimmt `thirdparty/CMakeLists.txt` OpenAL von dort
+(`OpenAL_DIR` erzwungen, sonst gewänne der zwischengespeicherte Pfad zur
+statischen Fassung), und `src/OpenLoco/CMakeLists.txt` kopiert
+`OpenAL32.dll` nach dem Bauen neben die exe. Fehlt er, wird wie früher
+statisch gelinkt — dann fehlt aber die DLL, und `build-auffrischen.cmd`
+bricht ab.
+
+**Achtung, Projektdateien:** Ändert sich eine `CMakeLists.txt` (z. B. neue
+Quelldatei), lässt `ZERO_CHECK` beim nächsten Bauen CMake laufen, und die
+`.vcxproj`-Dateien unter `build\windows\src` werden **neu erzeugt**. Was nur
+dort von Hand eingetragen war, ist dann weg (am 24.11.2026 so mit der
+ersten OpenAL-Umstellung passiert). Einstellungen gehören in die
+CMake-Dateien.
 
 Das Auslieferungspaket liegt in `build\windows\Release` (LIESMICH.txt,
-LICENSE.txt, CONTRIBUTORS.md, SETUP\openloco.yml). Zweitkopien der
-Textdateien, die ein Clean überleben, in `distribution\multiplayer\`.
+LICENSE.txt, CONTRIBUTORS.md, RECHTE.txt, SETUP\openloco.yml, seit v4.0
+OpenAL32.dll und LIZENZEN\). Zweitkopien der Textdateien, die ein Clean
+überleben, in `distribution\multiplayer\`.
 
 ---
 
@@ -1284,11 +1658,12 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 7). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 8). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
-danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; ab v3.9 Netz 7)
-spielen jeweils **nicht** zusammen.
+danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
+ab v4.0 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken) spielen jeweils
+**nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
 Titelbildschirm und als `MP-VERSION` im Log. Zwischen zwei Releases heißt der
@@ -1305,7 +1680,7 @@ v3.3–v3.8 hatten die pdb in der Zip, ab v3.9 nicht mehr; sie liegt lokal unter
 
 ---
 
-## Geplant für die nächste Protokolländerung (Netzwerkversion 8)
+## Geplant für die nächste Protokolländerung (Netzwerkversion 9)
 
 Alles, was neue Pakete oder Paketfelder braucht, wird hier gesammelt und
 zusammen in **einer** Protokolländerung umgesetzt — dann müssen alle Mitspieler
@@ -1313,18 +1688,15 @@ nur einmal gleichzeitig aktualisieren. (Version 4 kam früher als geplant und
 ohne diese Punkte, weil der Befehlsstempel-Fehler aus Abschnitt 14 eine
 Änderung der Bedeutung erzwang. Version 5 ebenso, wegen der Schiffs-Wegsuche
 aus Abschnitt 17, Version 6 wegen des Mod-Abgleichs aus Abschnitt 20.
-Version 7 brachte Karten-Ping, Kamerasprung und Weltprüfsumme, Abschnitt 24.)
+Version 7 brachte Karten-Ping, Kamerasprung und Weltprüfsumme, Abschnitt 24.
+Version 8 (v4.0) kam wegen der Simulationsänderungen aus den Abschnitten
+25–27 und Hauptquartier/Marken; Ticker, Bilanz, UPnP und Ping-Markierung
+waren dafür geplant und brauchten am Ende kein neues Paket.)
 
-- **Aktivitäts-Ticker:** Meldung im Spiel, wer was gekauft oder verkauft hat.
-  Der Absender je Befehl ist seit Netz 7 da (`GameCommandPacket::sender`), der
-  Ticker selbst wäre reine Oberfläche und bräuchte keine neue Version.
-- **Bilanz pro Spieler:** Nur als lokale Statistik aus `sender` und Kosten;
-  im Spielzustand nur, wenn beide Seiten identisch rechnen.
-- **UPnP-Portfreigabe** für UDP 11754, abschaltbar.
-- **Markierung des Karten-Pings** in der Welt (bisher nur Meldung und Sprung).
-- Nur bewertet, nicht geplant: Pause-Abstimmung und Host-Wechsel. Ein
-  Host-Wechsel müsste den ganzen Befehlsstrom und die Desync-Historie an den
-  neuen Host übergeben; das ist ein Umbau der Server-Rolle.
+- Derzeit nichts. Bewertet und von den Spielern am 23.11.2026 abgelehnt:
+  Bauvorschauen als reines Overlay (gründlichste Lösung gegen
+  Vorschau-Desyncs, aber Umbau aller Bauwerkzeuge), Pause-Abstimmung und
+  Host-Wechsel (Umbau der Server-Rolle).
 
 ---
 
@@ -1354,18 +1726,21 @@ Version 7 brachte Karten-Ping, Kamerasprung und Weltprüfsumme, Abschnitt 24.)
      Client-Log steht dort nur ein Autosave. Ursache offen. Ansatz: mit
      `networkDesyncTrace` (Tick-Spur) nachstellen oder beim nächsten Mal
      sofort beide Spielstände sichern und mit `compare` vergleichen.
+0e. **Mit v4.0 beobachten:** Gehen die Desyncs „ohne Befehl in der Nähe"
+   (0, 0b, 0c) mit den Fixes aus Abschnitt 25 (KI-Ausweichen durch
+   Vorschauen) und 26 (Fahrzeugvorschauen am Flughafen/Hafen) weg? Im
+   nächsten Spiel vor jedem Desync nach einem einseitigen `AI-CLEARANCE`
+   oder `due to clearance` und nach `GHOST-VEHICLE` suchen.
 0d. **Viertes Internet-Spiel (v3.7, 20.11.2026, 21:45–22:52 Ortszeit).**
    Host-Logs `openloco_2026-11-20_20_43_30.log` und `…_20_48_56.log`,
    Client-Log vom Mitspieler (`openloco_2026-11-20_20_34_51.log`). Erledigt:
    Absturz „Nachricht senden" (18), Chat-Anzeige, Ladezeiten (20),
    Mod-Verwaltung und benannte Mod beim Beitritt, Autosave-Flut,
    Speicher-Meldung (Funktionen). Offen:
-   - **Warum die KI auseinanderlief** (Abschnitt 19): Firma 4 plante ab etwa
-     Tick 158700 auf beiden Rechnern verschieden, ohne Befehl in der Nähe.
-     Nächstes Mal die `AI-ACTION`-Zeilen beider Logs vergleichen. Verdacht
-     (ungeprüft): die KI liest irgendwo lokalen Zustand, z. B. Bauvorschauen
-     des Spielers in einer Kachel; `TileClearance` ignoriert Geister zwar, aber
-     sie verschieben die Elementreihenfolge.
+   - **Warum die KI auseinanderlief** (Abschnitt 19): sehr wahrscheinlich
+     gefunden, Abschnitt 25. Bauvorschauen eines Spielers über einer
+     KI-Planung ließen die KI nur auf dem Rechner mit der Vorschau ausweichen.
+     Im fünften Spiel ging jedem der sieben Desyncs genau das voraus.
    - **Befehl 1431 scheiterte nach dem Resync** beim Client (Abschnitt 19).
      `RESYNC-EXPORT`/`RESYNC-IMPORTED` beim nächsten Resync vergleichen.
    - **Mod `RPE426DB`:** warum sie beim Beitritt scheiterte, zeigt beim
@@ -1418,35 +1793,50 @@ Version 7 brachte Karten-Ping, Kamerasprung und Weltprüfsumme, Abschnitt 24.)
    `GHOST-SWEEP: giving up`. Beide Seiten trafen dieselben 26
    KI-Entscheidungen (`AI-ACTION`, Zeile für Zeile gleich). Die Ursache des
    KI-Desyncs aus Abschnitt 19 ist damit nicht gefunden, denn ohne Spieler mit
-   Bauwerkzeug gibt es keine Bauvorschauen; sie bleibt Gegenstand des nächsten
-   Internet-Spiels.
-2. **Haltestellen-Geister** werden weiterhin nur gemeldet. Dafür muss der
-   passende Entfernen-Befehl aus dem Element rekonstruiert werden —
-   Bahnhof, Straßenhaltestelle, Flughafen und Hafen jeweils eigener Fall.
-   Vorbild: `Ui/Windows/Construction/StationTab.cpp::removeStationGhost`.
-   Ein Selbsttest-Fall dafür fehlt ebenfalls noch.
+   Bauwerkzeug gibt es keine Bauvorschauen; gefunden wurde sie erst im
+   fünften Internet-Spiel (Abschnitt 25).
+   **v4.0-Stand (24.11.2026):** Dauerlauf 20 000 Ticks auf
+   `oiloasis_2026-11-23.SV5` (viele Züge, Flugzeuge, KI): 22 Befehle auf
+   beiden Seiten gleich, sechs Vorschau-Runden während des Dauerlaufs sauber
+   weggeräumt, Zwischen- und Endstand gleich (der Zwischenstand von Hand
+   verglichen, weil das Skript beide Vergleichs-Logs in dieselbe Datei
+   schrieb; seitdem wartet es vor jedem Vergleich eine Sekunde). Gescheitert
+   war in diesem Lauf nur der neue Prüfpunkt `activity-…`, und zwar beim
+   Loggen: der Text trägt das Währungszeichen in der Spielkodierung, der
+   Logger lehnt das als ungültiges UTF-8 ab. Jetzt wird nur der ASCII-Teil
+   geloggt; im Wiederholungslauf auf der Einsteigerkarte bestanden.
+2. **Selbsttest-Fall für Fahrzeugvorschauen** an Flughafen und Hafen
+   (Abschnitt 26) fehlt: Flugzeug kaufen, Vorschau am Flughafen setzen,
+   replizierten Befehl auslösen, dann muss die Kante frei sein. Braucht eine
+   Karte mit Flughafen der Spielerfirma.
 3. **Ursache des Geisterverlusts** im Bauwerkzeug selbst beheben, statt nur
    nachzuräumen.
-4. **Schiff platzieren** (`cmd=62`) ist zweimal auf dem Client fehlgeschlagen,
-   während der Host es annahm — jeweils nach sauberem Resync, also kein
-   Altlast-Desync. Meldung war „Vehicle approaching, or in the way". Seitdem
-   loggt `CMD-EXEC` bei Fehlschlag die Fehlertext-Nummer (`FAILED(err=...)`)
-   und `GHOST-VEHICLE` meldet hochgehobene Fahrzeugvorschauen. Noch nicht
-   wieder aufgetreten.
-4c. **Lizenzen der mitgelinkten Bibliotheken prüfen.** OpenAL Soft (Ton)
-   steht unter der LGPL und ist über vcpkg `x64-windows-static` **statisch**
-   in die exe gelinkt. Bei Weitergabe ohne Quellcode verlangt die LGPL, dass
-   der Empfänger die Bibliothek austauschen kann (dynamisch linken und
-   `OpenAL32.dll` mitliefern, oder Objektdateien zum Neu-Linken bereitstellen).
-   SDL3, zlib, libpng, yaml-cpp und fmt stehen unter freizügigen Lizenzen,
-   deren Hinweistexte ebenfalls beiliegen sollten. Vor einer Weitergabe über
-   den Freundeskreis hinaus klären.
-5. **Falscher Fehlertitel** „Can't rename this company" bei Baufehlern.
-   Kosmetisch.
+4. **OpenAL-DLL auf einem frischen Rechner:** `vcpkg_openal` entsteht nur
+   über den Befehl im Abschnitt „Bauen und testen", nicht automatisch beim
+   CMake-Erzeugen. Könnte man über `VCPKG_OVERLAY_TRIPLETS` und ein
+   Port-Override im Haupt-Triplet automatisieren; das würde aber alle
+   vcpkg-Pakete neu bauen.
+5. **Häuservielfalt:** Oil Oasis lädt 31 der 76 Gebäudeobjekte aus
+   `F:\Locomotion\ObjData` (gelesen mit einem Skript über die
+   Objektliste im Spielstand). Es fehlen u. a. 19 Wohnhäuser
+   (`BLDHOU10–20`, `BLDHOUS2–9`), 10 Stadtgebäude (`BLDCTY1`, `6–10`, `12`,
+   `25–27`), 11 Alpenhäuser (`BLDALP1–11`), zwei Kirchen, Läden, Hochhaus,
+   Leuchtturm, Burgruine. Grenze 128. Welche dazukommen, entscheiden die
+   Spieler; danach beim Szenariostart (und für laufende Welten beim Laden)
+   nachladen.
+5b. **Hauptquartier-Werte im Spiel prüfen:** Preis ×4, Schwellen 25/45/65/85 %,
+   je Stufe 3 % und +10 Ansehen sind gesetzt, nicht erprobt.
 6. **Paketlänge** (früher hier offen) ist behoben, Abschnitt 23. Gehört als
    Fehler im Original zu Punkt 8.
-7. **Automatischer Resync** bei `CMD-MISMATCH` wäre möglich, wurde bewusst
-   zurückgestellt, bis der Knopf von Hand länger stabil läuft.
+7. **Automatischer Resync bei `CMD-MISMATCH`** gibt es längst: der Client
+   meldet `SYS DESYNC`, der Host plant den Schnappschuss, danach holt sich
+   der Client die Welt (`DesyncGuard::onDesyncDetectedAsClient`). Im
+   Selbsttest vom 23.11.2026 auf Oil Oasis so gelaufen. Punkt erledigt.
 8. **Fehlerberichte an OpenLoco**: die drei fehlenden Null-Prüfungen, die
    Offset-Prüfung im Fahrplan und der Kommandozeilen-Start (Abschnitt 7)
    sind echte Fehler im Original und treffen auch den Einzelspieler.
+   Dazu seit v4.0: Bauvorschauen lassen die KI ihren Plan aufgeben
+   (Abschnitt 25, auch im Einzelspieler: wer mit dem Werkzeug über eine
+   KI-Planung fährt, vertreibt die KI), und `RemoveTrainStation`/
+   `RemoveRoadStation` ziehen die Stationshöhe in der falschen Einheit ab
+   (Abschnitt 27).

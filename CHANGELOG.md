@@ -7,6 +7,60 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.0 - 2026-11-26
+
+- **Bilanz besser lesbar:** Beschriftungen hell, Zahlen schwarz statt blassem
+  Grau. Ausgegraute Einträge im Kartenmenü sind jetzt zu erkennen.
+- **Eigene Häuser ansehen:** `openloco.exe "Spielstand.SV5" --showcase NAME`
+  baut ein Gebäudeobjekt aus dem Objektordner in allen Varianten, Drehungen
+  und Farben auf und macht einen Screenshot.
+- **Symbole im Kartenmenü:** Chat-Verlauf, Bilanz, Zum Mitspieler springen,
+  Zum letzten Ping, Desync-Bericht, Neu synchronisieren und Router-Port haben
+  jetzt eigene Symbole im Locomotion-Stil statt nur Text. Der Router-Eintrag
+  zeigt eingeschaltet einen Haken.
+- **Netzwerkversion 8:** Host und Mitspieler brauchen beide v4.0.
+- **Die Desyncs im letzten Spiel lagen nicht an der Internetverbindung.** Vor
+  allen sieben ist auf genau einem Rechner eine KI-Firma ausgewichen, weil
+  dort jemand mit einem Bauwerkzeug über ihre geplante Strecke gefahren ist.
+  Die Vorschau gibt es nur auf diesem Rechner, also wich die KI nur dort aus.
+  Vorschauen stören die KI jetzt nicht mehr; echtes Bauen weiterhin, auf
+  beiden Rechnern gleich.
+- **Flugzeug oder Schiff platzieren** scheiterte manchmal nur beim
+  Mitspieler mit „Fahrzeug im Weg", und Flughafen bzw. Hafen blieben dort
+  als belegt markiert. Behoben.
+- **Liegen gebliebene Bauvorschauen** von Hauptquartier, Haltestellen,
+  Bäumen und Mauern werden jetzt aufgeräumt statt nur gemeldet.
+- **Aktivitäts-Ticker:** Unten links erscheint kurz, was der Mitspieler
+  gekauft oder verkauft hat, am Kredit gedreht oder ob er das Hauptquartier
+  gebaut hat.
+- **Bilanz pro Spieler:** Neuer Eintrag im Kartenmenü unten rechts. Zeigt
+  für dich und den Mitspieler getrennt, was gebaut, abgerissen, gekauft und
+  verkauft wurde, und die letzten Aktionen beider.
+- **Karten-Ping mit der mittleren Maustaste** (Strg+Klick geht weiter), und
+  der Ping ist jetzt in der Welt zu sehen: eine blinkende Stecknadel mit
+  Rahmen um die Kachel, gelb für den Ping des Mitspielers.
+- **Hauptquartier mit Vorteilen in seiner Stadt:** bis zu −15 % Baukosten
+  in der Stadt, bis zu +15 % für Fracht, die an Stationen der Stadt
+  abgeliefert wird, besseres Ansehen jeden Monat und ab Stufe 4 schnelleres
+  Stadtwachstum. Dafür kostet das Hauptquartier das Vierfache, beginnt bei
+  Stufe 1 und steigt mit der Firmenleistung höchstens eine Stufe pro Monat
+  (ab 25/45/65/85 % Leistung). Stufe und Vorteile stehen im Firmenfenster
+  unter Details. Gilt für Spielerfirmen, die KI spielt wie bisher.
+- **Lebensmittel-Marken:** Jede Lebensmittelfabrik gehört jetzt zu einer
+  Kette — Lidel, Kaufmann, Aldo, Rewo, Edeca, Netta, Pennie — mit eigenem
+  Namen und eigener Farbe. Sie arbeiten alle wie bisher. Bestehende
+  Spielstände bekommen die Marken beim Laden.
+- **Router-Port öffnen (UPnP):** Neuer Eintrag im Kartenmenü für den Host.
+  Nur nötig, wenn ohne VPN direkt über das Internet gespielt wird;
+  standardmäßig aus.
+- **Fehlermeldungen:** Scheitert eine Aktion des Mitspielers, öffnet sich bei
+  dir kein Fehlerfenster mehr, und über eigenen Fehlern steht nicht mehr
+  „Dieses Unternehmen kann nicht umbenannt werden", sondern „Aktion nicht
+  möglich".
+- **Ton als eigene Datei:** `OpenAL32.dll` liegt jetzt neben der
+  `OpenLoco.exe` und muss mit kopiert werden. Die Lizenzen der
+  mitgelieferten Bibliotheken stehen im Ordner `LIZENZEN`.
+
 ## v3.9 - 2026-11-23
 
 - **Netzwerkversion 7:** Host und Mitspieler brauchen beide v3.9. Mit v3.8

@@ -89,6 +89,9 @@ foreach ($etikett in @('checkpoint', 'final')) {
     $h = Join-Path $testOrdner "selftest_${etikett}_host.SV5"
     $c = Join-Path $testOrdner "selftest_${etikett}_client.SV5"
     if ((Test-Path $h) -and (Test-Path $c)) {
+        # Das Log heisst nach der Startsekunde. Zwei Vergleiche in derselben Sekunde schrieben
+        # in dieselbe Datei, und der Zwischenstand galt dann als "nicht moeglich" (24.11.2026).
+        Start-Sleep -Milliseconds 1100
         $vorher = Get-Date
         $p = Start-Process -FilePath $Programm -ArgumentList @('compare', '-a', "`"$h`"", "`"$c`"") -WorkingDirectory $arbeitsordner -PassThru -Wait
         $cmpLog = Get-ChildItem $logOrdner -Filter '*.log' | Where-Object { $_.LastWriteTime -ge $vorher } |

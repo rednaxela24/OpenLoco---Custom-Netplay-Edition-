@@ -29,7 +29,7 @@ Ablauf
 param(
     [switch]$Probelauf,
     [switch]$OhneSelbsttest,
-    [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\anfaenger_2026-11-18.SV5'),
+    [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\oiloasis_2026-11-23.SV5'),
     [int]$Dauerlauf = 0,
     [int]$Hauptversion = 0
 )
@@ -168,11 +168,13 @@ nachtraeglich aufloesen. Diese Datei (BUILD-INFO.txt) kommt ebenfalls nicht in d
 Inhalt
 ------
 OpenLoco.exe       das Spiel
+OpenAL32.dll       Tonbibliothek OpenAL Soft (LGPL), gehoert neben die exe
 data\              Sprachdateien und Objekte. Gehoeren neben die exe.
 SETUP\openloco.yml vollstaendige kommentierte Konfiguration
 LIESMICH.txt       Installations- und Spielanleitung fuer Mitspieler
 RECHTE.txt         Rechte an der Netplay Edition (alle Rechte vorbehalten)
 LICENSE.txt        MIT-Lizenz von OpenLoco, CONTRIBUTORS.md die Mitwirkenden
+LIZENZEN\          Lizenztexte der mitgelieferten Bibliotheken
 
 Nicht enthalten: die Originaldaten von Chris Sawyer's Locomotion. Die braucht
 jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
