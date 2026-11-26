@@ -7,6 +7,11 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.3 - 2026-11-27
+
+- **Fahrzeuglichter:** Nachts haben Züge und Busse Scheinwerfer,
+  Personen- und Postwagen erleuchtete Fenster, Flugzeuge ein Positionslicht.
+
 ## v4.2 - 2026-11-27
 
 - **Lichter bei Nacht:** Mit „Tag und Nacht" leuchten nachts Straßenlaternen,
