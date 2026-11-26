@@ -204,7 +204,8 @@ hell; wie lang ein Zyklus ist, steht in der openloco.yml
 (dayNightCycleDays). Jeder schaltet es fuer sich, im Netzwerkspiel ist bei
 beiden gleichzeitig Nacht. Nachts leuchten Strassenlaternen, Bahnsteige,
 Haltestellen, Flughaefen, Haefen und das Hauptquartier, Zuege und Busse
-fahren mit Scheinwerfern, Personenwagen haben erleuchtete Fenster.
+fahren mit Scheinwerfern, Personenwagen haben erleuchtete Fenster, Signale
+leuchten rot oder gruen, Bahnuebergaenge blinken.
 
 Lebensmittelfabriken gehoeren jetzt zu Ketten (Lidel, Kaufmann, Aldo, Rewo,
 Edeca, Netta, Pennie) mit eigenem Namen und eigener Farbe. Sie arbeiten

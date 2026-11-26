@@ -834,6 +834,15 @@ nicht möglich…" (`StringIds::cannot_carry_out_action`).
 
 ## Funktionen, die dazugekommen sind
 
+- **Signale und Bahnübergänge leuchten** (v4.4, `Paint/PaintSignal.cpp`,
+  `Paint/PaintRoad.cpp::paintLevelCrossing`). Der Signalkopf (oberes Ende
+  des Signal-Sprites) bekommt nachts einen kleinen roten oder grünen
+  Lichtpunkt, nach demselben Zustand, nach dem das Spiel seine Licht-Sprites
+  setzt (`hasGreenLight`/`hasRedLight`). Ein schließender oder geschlossener
+  Bahnübergang (`unk6l() != 0`) blinkt rot an den vier Pfosten, je zwei im
+  Wechsel (alle 16 Ticks). Lichtarten `signalRed`, `signalGreen`,
+  `crossingRed` mit farbigem Kern (`Colour::red`/`green`, Stufe 9).
+
 - **Fahrzeuglichter** (v4.3, `Paint/PaintVehicle.cpp::paintBody`,
   Lichtarten `headlight`, `vehicleWindow` in `Lights.h`). Wagen mit
   Fahrgästen oder Post (`CargoCategory::passengers/mail` der Hauptfracht)
@@ -1536,6 +1545,7 @@ diff s.txt c.txt
 ```
 src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln und Lichtscheine zeichnen
 src/OpenLoco/src/Paint/PaintVehicle.cpp              Scheinwerfer, erleuchtete Personen-/Postwagen
+src/OpenLoco/src/Paint/PaintSignal.cpp               rote/grüne Signallichter; Bahnübergang blinkt (PaintRoad.cpp)
 src/OpenLoco/src/Paint/PaintRoad.cpp, PaintStation.cpp, PaintBuilding.cpp  melden Laternen, Stationen, HQ als Lichtquelle
 src/OpenLoco/src/Graphics/DayNight.cpp/.h            Tag und Nacht (Nachttabellen, Tageszeit, OPENLOCO_FORCE_NIGHT)
 src/OpenLoco/src/Ui/Windows/ToolbarTopCommon.cpp     Schalter „Tag und Nacht" im Ansichts-Menü

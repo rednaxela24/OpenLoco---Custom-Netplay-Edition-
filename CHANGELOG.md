@@ -7,6 +7,11 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.4 - 2026-11-27
+
+- **Signale und Bahnübergänge leuchten nachts:** Signale rot oder grün, Bahnübergänge
+  blinken rot, wenn ein Zug kommt.
+
 ## v4.3 - 2026-11-27
 
 - **Fahrzeuglichter:** Nachts haben Züge und Busse Scheinwerfer,
