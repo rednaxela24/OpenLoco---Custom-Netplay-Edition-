@@ -193,6 +193,8 @@ jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
     Write-Host "pdb archiviert: $archiv"
 
     # --- 6. Commit, Tag, Push ---------------------------------------------------------
+    # Das Arbeits-Repository bekommt den kompletten Quellcode (gitlab\quellcode\).
+    & (Join-Path $gitlab 'quellcode-spiegeln.ps1')
     git add -A
     # Ueber eine Datei: Windows PowerShell 5.1 reicht Argumente mit Anfuehrungszeichen
     # beschaedigt an externe Programme weiter, und die Notizen enthalten welche.
@@ -240,6 +242,12 @@ jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
         [IO.File]::WriteAllText($notizDatei, $notizen, $utf8)
         & $gh release create $version $spielZip --repo $verteilungSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
         if ($LASTEXITCODE -ne 0) { Write-Host "GitHub-Release konnte nicht angelegt werden - Tag und Push sind trotzdem erfolgt." -ForegroundColor Yellow }
+        # Das Arbeits-Repository bekommt dasselbe Release, dazu die passende pdb (es ist privat und
+        # enthaelt ohnehin den ganzen Quellcode). Braucht einen gh-Zugang, der auch dieses
+        # Repository sieht; ohne ihn nur eine Warnung.
+        $arbeitsSlug = 'rednaxela24/OpenLoco---Custom-Netplay-Edition-'
+        & $gh release create $version $spielZip (Join-Path $archiv 'OpenLoco.pdb') --repo $arbeitsSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
+        if ($LASTEXITCODE -ne 0) { Write-Host "Release im Arbeits-Repository nicht angelegt (gh-Zugang fuer $arbeitsSlug fehlt?)." -ForegroundColor Yellow }
         Remove-Item $tmp -Recurse -Force
     }
     else {

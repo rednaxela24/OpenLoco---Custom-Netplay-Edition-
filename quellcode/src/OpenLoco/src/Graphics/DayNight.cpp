@@ -1,0 +1,149 @@
+#include "DayNight.h"
+#include "Config.h"
+#include "Date.h"
+#include "Gfx.h"
+#include "RenderTarget.h"
+#include "SceneManager.h"
+#include "Ui/WindowManager.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
+#include <optional>
+
+namespace OpenLoco::DayNight
+{
+    // The game's own colours; 0-9 and 246-255 are reserved (transparency, text remaps).
+    static constexpr int kFirstColour = 10;
+    static constexpr int kLastColour = 245;
+
+    static std::array<std::array<uint8_t, 256>, kSteps + 1> _maps{};
+    static bool _mapsBuilt = false;
+    static uint8_t _lastStep = 0;
+
+    // The palette only changes for the intro, so the tables are built once, on first use in a
+    // scene (the default palette is loaded by then).
+    static void buildMaps()
+    {
+        const auto palette = Gfx::getRgbaPalette();
+        for (int step = 0; step <= kSteps; step++)
+        {
+            auto& map = _maps[step];
+            const float t = static_cast<float>(step) / kSteps;
+            // Night keeps a bit less than half of the light, shifted towards blue.
+            const float f = 1.0f - 0.55f * t;
+            for (int i = 0; i < 256; i++)
+            {
+                if (step == 0 || i < kFirstColour || i > kLastColour)
+                {
+                    map[i] = static_cast<uint8_t>(i);
+                    continue;
+                }
+                const auto& c = palette[i];
+                const float r = c.r * f * (1.0f - 0.30f * t);
+                const float g = c.g * f * (1.0f - 0.18f * t);
+                const float b = std::min(255.0f, c.b * f * (1.0f + 0.20f * t));
+                int best = i;
+                float bestDistance = std::numeric_limits<float>::max();
+                for (int j = kFirstColour; j <= kLastColour; j++)
+                {
+                    const auto& d = palette[j];
+                    const float dr = d.r - r;
+                    const float dg = d.g - g;
+                    const float db = d.b - b;
+                    const float distance = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        best = j;
+                    }
+                }
+                map[i] = static_cast<uint8_t>(best);
+            }
+        }
+        _mapsBuilt = true;
+    }
+
+    // Position in the cycle, 0..1: day, dusk, night, dawn.
+    static float darkness()
+    {
+        const auto& config = Config::get();
+        const uint32_t cycleDays = std::max<int32_t>(1, config.dayNightCycleDays);
+        const float phase = (static_cast<float>(getCurrentDay() % cycleDays) + getDayProgression() / 65536.0f) / cycleDays;
+        if (phase < 0.45f)
+        {
+            return 0.0f;
+        }
+        if (phase < 0.55f)
+        {
+            return (phase - 0.45f) / 0.10f;
+        }
+        if (phase < 0.90f)
+        {
+            return 1.0f;
+        }
+        return 1.0f - (phase - 0.90f) / 0.10f;
+    }
+
+    // For testing the look (and the lights of later versions): OPENLOCO_FORCE_NIGHT=<0..8>
+    // fixes the darkness step, whatever the date or the setting say.
+    static std::optional<uint8_t> forcedStep()
+    {
+        static const std::optional<uint8_t> forced = []() -> std::optional<uint8_t> {
+            const char* value = std::getenv("OPENLOCO_FORCE_NIGHT");
+            if (value == nullptr || value[0] == 0)
+            {
+                return std::nullopt;
+            }
+            return static_cast<uint8_t>(std::clamp(std::atoi(value), 0, static_cast<int>(kSteps)));
+        }();
+        return forced;
+    }
+
+    uint8_t currentStep()
+    {
+        if (const auto forced = forcedStep(); forced && !SceneManager::isTitleMode())
+        {
+            return *forced;
+        }
+        if (!Config::get().dayNight || SceneManager::isTitleMode() || SceneManager::isEditorMode())
+        {
+            return 0;
+        }
+        return static_cast<uint8_t>(std::lround(darkness() * kSteps));
+    }
+
+    void apply(const Gfx::RenderTarget& rt)
+    {
+        const auto step = currentStep();
+        if (step == 0 || rt.bits == nullptr || rt.zoomLevel != 0)
+        {
+            return;
+        }
+        if (!_mapsBuilt)
+        {
+            buildMaps();
+        }
+        const auto& map = _maps[step];
+        uint8_t* row = rt.bits;
+        for (int y = 0; y < rt.height; y++)
+        {
+            for (int x = 0; x < rt.width; x++)
+            {
+                row[x] = map[row[x]];
+            }
+            row += rt.width + rt.pitch;
+        }
+    }
+
+    void update()
+    {
+        const auto step = currentStep();
+        if (step != _lastStep)
+        {
+            _lastStep = step;
+            Gfx::invalidateScreen();
+        }
+    }
+}

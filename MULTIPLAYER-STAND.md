@@ -1740,6 +1740,18 @@ Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
 Titelbildschirm und als `MP-VERSION` im Log. Zwischen zwei Releases heißt der
 lokale Stand `vX.Y-dev`.
 
+**Zwei Repositories, klare Aufteilung (Wunsch des Nutzers, 27.11.2026):**
+`rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privat) enthält **alles**:
+seit v4.5 den kompletten Quellcode unter `quellcode\` (gespiegelt von
+`gitlab\quellcode-spiegeln.ps1`, das `release.ps1` vor jedem Commit aufruft:
+`src`, `data`, `cmake`, `thirdparty`, `distribution`, `scripts` und die
+Projektdateien, ohne `build\`), dazu Unterlagen, Skripte, Build und je
+Version ein GitHub-Release mit Zip und pdb. `Rednaxela2402/OpenLoco-Netplay`
+(für Mitspieler) enthält **nur das Spielbare**: Releases mit Spiel-Zip, ohne
+Code, pdb und Unterlagen. Für das Release im Arbeits-Repository braucht `gh`
+Zugriff auf dieses Repository; der bisherige Fine-grained Token gilt nur für
+die Organisation `Rednaxela2402` (Offen 5c).
+
 Veröffentlicht wird ausschließlich mit `gitlab\release.ps1` (siehe
 `README.md`): bauen, Selbsttest, Commit, Tag, Push nach
 `github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privates
@@ -1895,6 +1907,10 @@ waren dafür geplant und brauchten am Ende kein neues Paket.)
    Leuchtturm, Burgruine. Grenze 128. Welche dazukommen, entscheiden die
    Spieler; danach beim Szenariostart (und für laufende Welten beim Laden)
    nachladen.
+5c. **gh-Zugang für das Arbeits-Repository:** Die Releases v3.9–v4.5 fehlen
+   dort, weil der Token nur `Rednaxela2402` sieht (HTTP 404). Mit einem
+   Zugang, der beide Repositories umfasst, die Releases nachtragen (Zips aus
+   dem Verteilungs-Repository, pdb aus `C:\OL\pdb-archiv`).
 5b. **Hauptquartier-Werte im Spiel prüfen:** Preis ×100 (seit v4.5), Schwellen 25/45/65/85 %,
    je Stufe 3 % und +10 Ansehen sind gesetzt, nicht erprobt.
 6. **Paketlänge** (früher hier offen) ist behoben, Abschnitt 23. Gehört als
