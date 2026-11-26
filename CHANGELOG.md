@@ -7,27 +7,87 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.5 - 2026-11-27
+
+Hauptquartier und Hausfenster. **Netzwerkversion 9:** Host und Mitspieler
+brauchen beide v4.5, mit v4.0 bis v4.4 kann man sich nicht mehr verbinden.
+
+- **Hauptquartier deutlich teurer:** Es kostet jetzt das Hundertfache des
+  Originalpreises, Mitte der 1930er rund 25.000 € statt bisher rund 1.000 €.
+  Die Vorteile in seiner Stadt (bis −15 % Baukosten, bis +15 % für Fracht,
+  besseres Ansehen, ab Stufe 4 schnelleres Wachstum) bleiben gleich – jetzt
+  ist es eine echte Entscheidung, wo man es hinstellt.
+- **Erleuchtete Hausfenster:** Nachts leuchten etwa zwei von drei Häusern in
+  den Städten warm. Welche Häuser leuchten, bleibt fest, nichts flackert.
+  Wie alle Lichter nur mit „Tag und Nacht" (Ansichts-Menü, Auge).
+- **Änderungen zum Nachlesen:** In der Spiel-Zip liegt jetzt
+  `AENDERUNGEN.txt` mit den Neuerungen aller Versionen.
+
 ## v4.4 - 2026-11-27
 
-- **Signale und Bahnübergänge leuchten nachts:** Signale rot oder grün, Bahnübergänge
-  blinken rot, wenn ein Zug kommt.
+Signale und Bahnübergänge leuchten. Die Netzwerkversion bleibt 8: v4.4
+spielt mit v4.0 bis v4.3 zusammen.
+
+- **Signale** zeigen nachts einen kleinen roten oder grünen Lichtpunkt, je
+  nachdem, ob die Strecke frei ist – genau wie das Signal selbst steht. Gut
+  zu sehen, wo Züge warten müssen.
+- **Bahnübergänge** blinken rot, sobald sich ein Zug nähert und die
+  Schranken schließen, die Lichter an den Pfosten abwechselnd.
+- Wie alle Lichter nur mit „Tag und Nacht" (Ansichts-Menü, Auge) und nur bei
+  Dunkelheit.
 
 ## v4.3 - 2026-11-27
 
-- **Fahrzeuglichter:** Nachts haben Züge und Busse Scheinwerfer,
-  Personen- und Postwagen erleuchtete Fenster, Flugzeuge ein Positionslicht.
+Die Fahrzeuge bekommen Licht. Die Netzwerkversion bleibt 8: v4.3 spielt mit
+v4.0 bis v4.4 zusammen.
+
+- **Scheinwerfer:** Züge, Busse und Lkw fahren nachts mit einem hellen
+  Scheinwerfer an der Spitze.
+- **Erleuchtete Wagen:** Personen- und Postwagen haben beleuchtete Fenster –
+  Güterwagen bleiben dunkel. So erkennt man nachts auf einen Blick, wo die
+  Personenzüge unterwegs sind.
+- **Flugzeuge** haben ein weißes Positionslicht.
+- Wie alle Lichter nur mit „Tag und Nacht" (Ansichts-Menü, Auge) und nur bei
+  Dunkelheit.
 
 ## v4.2 - 2026-11-27
 
-- **Lichter bei Nacht:** Mit „Tag und Nacht" leuchten nachts Straßenlaternen,
-  Bahnsteige und Haltestellen, Flughäfen, Häfen und das Hauptquartier.
+Nachts gehen die ersten Lichter an. Die Netzwerkversion bleibt 8: v4.2
+spielt mit v4.0 bis v4.4 zusammen.
+
+- **Straßenlaternen** in den Städten leuchten warm, mit einem hellen Punkt
+  am Laternenkopf.
+- **Bahnhöfe und Haltestellen:** Bahnsteige und Haltestellen haben einen
+  weichen Lichtschein über die ganze Länge – man sieht nachts sofort, wo die
+  eigenen Stationen sind.
+- **Flughäfen** haben weiße Lichtpunkte auf dem Flugfeld, **Häfen** ein
+  warmes Licht am Wasser, das **Hauptquartier** erleuchtete Fenster.
+- Die Lichter gehen in der Dämmerung an und werden mit der Nacht kräftiger.
+  Sie funktionieren nur, wenn „Tag und Nacht" im Ansichts-Menü (Auge)
+  eingeschaltet ist.
+- Behoben vor dem Release: die erste Fassung stürzte ab, weil das Spiel die
+  Landschaft in mehreren Threads gleichzeitig zeichnet.
 
 ## v4.1 - 2026-11-27
 
-- **Tag und Nacht:** Im Ansichts-Menü (Auge oben links) „Tag und Nacht"
-  einschalten. Die Landschaft wird über einen Monat hinweg dunkel und wieder
-  hell, Menüs bleiben hell. Jeder schaltet es für sich; im Netzwerkspiel ist
-  bei beiden gleichzeitig Nacht. Lichter folgen in den nächsten Versionen.
+Das Spiel bekommt Tag und Nacht. Die Netzwerkversion bleibt 8: v4.1 spielt
+mit v4.0 bis v4.4 zusammen.
+
+- **Tag und Nacht einschalten:** Oben links auf das Auge (Ansichts-Menü)
+  klicken, ganz unten steht „Tag und Nacht". Ein Klick setzt den Haken, ein
+  zweiter nimmt ihn wieder weg. Die Einstellung wird gemerkt.
+- **So läuft ein Tag:** Ein Zyklus dauert 30 Spieltage. Erst ist es hell,
+  dann kommt die Dämmerung, dann eine längere Nacht und das Morgengrauen.
+  Die Landschaft wird dabei dunkler und bläulich, Menüs, Fenster und die
+  Leisten bleiben hell und lesbar.
+- **Im Netzwerkspiel:** Die Tageszeit kommt aus dem Spieldatum, deshalb ist
+  bei beiden gleichzeitig Nacht. Jeder schaltet die Anzeige aber für sich:
+  Wer sie aus hat, spielt einfach bei Tag weiter. Es ist reine Darstellung
+  und kann keine Desyncs verursachen.
+- **Länger oder kürzer:** In der `openloco.yml` steht `dayNightCycleDays`
+  (Standard 30). Mehr Tage = langsamerer Wechsel.
+- Noch ohne Lichter – die kommen in den nächsten Versionen. Bahnhofs- und
+  Stadtnamen werden nachts mit abgedunkelt.
 
 ## v4.0 - 2026-11-26
 

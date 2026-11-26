@@ -230,6 +230,11 @@ jeder Mitspieler selbst (GOG oder Steam), OpenLoco startet ohne sie nicht.
         Copy-Item (Join-Path $gitlab 'build') $staging -Recurse -ErrorAction Stop
         Remove-Item (Join-Path $staging 'BUILD-INFO.txt') -ErrorAction SilentlyContinue
         Remove-Item (Join-Path $staging 'OpenLoco.pdb') -ErrorAction SilentlyContinue
+        # Die Spieler lesen die Neuerungen, nicht den CHANGELOG im Arbeits-Repository: alle
+        # Versionsabschnitte (ohne die Kopfzeilen fuer Entwickler) als AENDERUNGEN.txt in die Zip.
+        $clAlle = [IO.File]::ReadAllText($changelog, $utf8)
+        $abErster = $clAlle.IndexOf('## v')
+        if ($abErster -ge 0) { [IO.File]::WriteAllText((Join-Path $staging 'AENDERUNGEN.txt'), "OpenLoco Mehrspieler - Aenderungen`r`n`r`n" + $clAlle.Substring($abErster), $utf8) }
         Compress-Archive -Path $staging -DestinationPath $spielZip -ErrorAction Stop
         $notizDatei = Join-Path $tmp 'notizen.md'
         [IO.File]::WriteAllText($notizDatei, $notizen, $utf8)

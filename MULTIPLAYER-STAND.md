@@ -834,6 +834,13 @@ nicht möglich…" (`StringIds::cannot_carry_out_action`).
 
 ## Funktionen, die dazugekommen sind
 
+- **Erleuchtete Hausfenster** (v4.5, `Paint/PaintBuilding.cpp`, Lichtart
+  `houseWindow`). Fertig gebaute Stadtgebäude (keine Sonderbauten) leuchten
+  nachts warm, etwa zwei von drei; welche, legt die Kachelposition fest,
+  damit nichts flackert. Das Spiel weiß nicht, wo ein Gebäude Fenster hat,
+  darum sitzt der Schein mittig auf halber Höhe. Licht-Masken für eigene
+  Häuser (genaue Fensterlage) wären der nächste Schritt.
+
 - **Signale und Bahnübergänge leuchten** (v4.4, `Paint/PaintSignal.cpp`,
   `Paint/PaintRoad.cpp::paintLevelCrossing`). Der Signalkopf (oberes Ende
   des Signal-Sprites) bekommt nachts einen kleinen roten oder grünen
@@ -963,7 +970,8 @@ nicht möglich…" (`StringIds::cannot_carry_out_action`).
     Firmenleistung: ab 25 / 45 / 65 / 85 % (bisher 20/40/60/80), und sie
     steigt oder fällt **höchstens eine Stufe pro Monat**. Ein neues (auch
     umgezogenes) HQ beginnt bei Stufe 1.
-  - **Preis:** das Vierfache des Originals.
+  - **Preis:** das Hundertfache des Originals (seit v4.5, Netz 9; in v4.0
+    das Vierfache, rund 1.000 € — die Spieler fanden das viel zu billig).
   - **Bauen in der Stadt −3 % je Stufe** (bis −15 %): nur positive
     Baukosten (`ExpenditureType::Construction`) eines Befehls der obersten
     Ebene, dessen Position in der Stadt liegt (nächste Stadt und Dichte > 0,
@@ -1567,7 +1575,7 @@ src/OpenLoco/src/Ui/Windows/Main.cpp                 Ping-Markierung in der Haup
 src/OpenLoco/src/Input.cpp/.h, Input/MouseInput.cpp  Ping mit der mittleren Maustaste (middleMouseClick)
 src/OpenLoco/src/World/Headquarters.cpp/.h           HQ-Stufen und -Vorteile
 src/OpenLoco/src/World/Company.cpp                   HQ steigt höchstens eine Stufe pro Monat
-src/OpenLoco/src/GameCommands/Company/BuildCompanyHeadquarters.cpp  HQ beginnt bei Stufe 1, kostet ×4 (Spieler)
+src/OpenLoco/src/GameCommands/Company/BuildCompanyHeadquarters.cpp  HQ beginnt bei Stufe 1, kostet ×100 (Spieler)
 src/OpenLoco/src/Vehicles/VehicleHead.cpp            Frachtbonus in der HQ-Stadt
 src/OpenLoco/src/World/Town.cpp                      Ansehen und Wachstum durch das HQ
 src/OpenLoco/src/Ui/Windows/CompanyWindow.cpp        HQ-Stufe und Vorteile im Reiter Details
@@ -1680,7 +1688,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **8** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **9** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -1720,11 +1728,12 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 8). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 9). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
-ab v4.0 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken) spielen jeweils
+v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; ab v4.5 Netz
+9, HQ-Preis) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
@@ -1886,7 +1895,7 @@ waren dafür geplant und brauchten am Ende kein neues Paket.)
    Leuchtturm, Burgruine. Grenze 128. Welche dazukommen, entscheiden die
    Spieler; danach beim Szenariostart (und für laufende Welten beim Laden)
    nachladen.
-5b. **Hauptquartier-Werte im Spiel prüfen:** Preis ×4, Schwellen 25/45/65/85 %,
+5b. **Hauptquartier-Werte im Spiel prüfen:** Preis ×100 (seit v4.5), Schwellen 25/45/65/85 %,
    je Stufe 3 % und +10 Ansehen sind gesetzt, nicht erprobt.
 6. **Paketlänge** (früher hier offen) ist behoben, Abschnitt 23. Gehört als
    Fehler im Original zu Punkt 8.
