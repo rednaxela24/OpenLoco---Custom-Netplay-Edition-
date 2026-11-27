@@ -8,7 +8,7 @@
 namespace OpenLoco::GameCommands
 {
     // 0x0046DE88
-    static uint32_t changeLoan(const currency32_t newLoan, const uint8_t flags)
+    static uint32_t changeLoan(const currency32_t newLoan, const uint8_t autopay, const uint8_t flags)
     {
         GameCommands::setExpenditureType(ExpenditureType::LoanInterest);
 
@@ -40,6 +40,14 @@ namespace OpenLoco::GameCommands
 
         if (flags & Flags::apply)
         {
+            if (autopay == 1)
+            {
+                company->challengeFlags &= ~CompanyFlags::autopayLoan;
+            }
+            else if (autopay == 2)
+            {
+                company->challengeFlags |= CompanyFlags::autopayLoan;
+            }
             company->currentLoan = newLoan;
             company->cash -= loanDifference;
             Ui::WindowManager::invalidate(Ui::WindowType::company, static_cast<uint16_t>(GameCommands::getUpdatingCompanyId()));
@@ -54,6 +62,6 @@ namespace OpenLoco::GameCommands
     void changeLoan(registers& regs)
     {
         ChangeLoanArgs args(regs);
-        regs.ebx = changeLoan(args.newLoan, regs.bl);
+        regs.ebx = changeLoan(args.newLoan, args.autopay, regs.bl);
     }
 }

@@ -2260,6 +2260,12 @@ namespace OpenLoco::StringIds
     constexpr StringId menu_icon_stringid_selected = 2544;
     constexpr StringId menu_day_night = 2545;
     constexpr StringId hq_upkeep = 2546;
+    constexpr StringId loan_enter = 2547;
+    constexpr StringId loan_enter_title = 2548;
+    constexpr StringId loan_enter_prompt = 2549;
+    constexpr StringId loan_max_value = 2550;
+    constexpr StringId loan_available_value = 2551;
+    constexpr StringId tooltip_loan_enter = 2552;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

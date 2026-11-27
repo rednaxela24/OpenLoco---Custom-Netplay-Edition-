@@ -31,7 +31,7 @@ Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
 Titelbildschirm unten links, z.B. "Multiplayer v4.0 (Netz 8)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
 Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
-v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, ab v4.7 Netz 11). Neue
+v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, ab v4.8 Netz 12). Neue
 Versionen gibt es auf der GitHub-Seite unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
@@ -199,6 +199,11 @@ Unterhalt (2/4/6 Prozent des Preises), beginnt
 bei Stufe 1 und steigt mit der Firmenleistung hoechstens eine Stufe pro
 Monat (ab 25, 45, 65 und 85 Prozent). Ein Umzug faengt wieder bei Stufe 1
 an. Stufe und Vorteile stehen im Firmenfenster unter "Details".
+
+Kredit: Im Firmenfenster unter "Finanzen" gibt es "Kredit eingeben...":
+Betrag eintippen (oder "max") statt immer wieder auf + zu klicken. Daneben
+steht, wie viel Kredit die Bank hoechstens gibt und wie viel davon noch
+moeglich ist.
 
 Tag und Nacht: Im Ansichts-Menue (Auge oben links) "Tag und Nacht"
 einschalten. Die Landschaft wird ueber einen Spielmonat dunkel und wieder

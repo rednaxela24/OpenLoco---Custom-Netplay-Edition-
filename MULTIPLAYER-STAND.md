@@ -871,6 +871,20 @@ letzten Zeile und vor Spalte 0 ändert sich nichts (die zählten leer), für
 Kacheln jenseits der letzten **Spalte** las das Original Speicher der
 nächsten Zeile – darum vorsichtshalber **Netzwerkversion 11**.
 
+### 30. „Kredit automatisch tilgen" galt nur auf einem Rechner (v4.8, 27.11.2026, Netzwerkversion 12)
+
+Gefunden beim Umbau des Finanzfensters, nicht im Spiel beobachtet: Der
+Haken „Kredit automatisch tilgen" schrieb `CompanyFlags::autopayLoan`
+direkt aus dem Fenster in die Firma (`CompanyWindow.cpp`, Finances
+`onMouseUp`) – nur auf dem Rechner, auf dem geklickt wurde. Die monatliche
+Tilgung liest das Flag in der Simulation, also hätte von da an nur dieser
+Rechner jeden Monat zurückgezahlt: Geld und Kredit laufen auseinander, ein
+Desync ohne Befehl in der Nähe. Jetzt reist das Flag mit `changeLoan`
+(`ChangeLoanArgs::autopay` in `ecx`: 0 unverändert, 1 aus, 2 an; jeder
+andere Wert, auch `kDefaultRegValue` älterer Aufrufer, heißt unverändert),
+der Kredit bleibt dabei gleich. Darum **Netzwerkversion 12**: ein v11-Build
+würde `ecx` ignorieren.
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -882,6 +896,19 @@ nächsten Zeile – darum vorsichtshalber **Netzwerkversion 11**.
   seit v4.7 sitzt der Schein unten an der Ecke zum Betrachter (Erdgeschoss),
   bei 2×2-Gebäuden nur an der vordersten Kachel. Licht-Masken für eigene
   Häuser (genaue Fensterlage) wären der nächste Schritt.
+
+- **Kredit eintippen, Höchstkredit sehen** (v4.8, `Ui/Windows/CompanyWindow.cpp`,
+  Strings 2547–2552). Im sechsten Internet-Spiel kostete ein einziger
+  Kredit rund 370 `changeLoan`-Befehle (einer je 1.000 beim Gedrückthalten
+  von „+"). Jetzt gibt es im Finanzfenster den Knopf „Kredit eingeben…": ein
+  Textfeld, vorbelegt mit dem aktuellen Kredit; eine Zahl (Punkte, Kommas,
+  Währungszeichen werden übergangen) oder „max" setzt den Kredit mit einem
+  einzigen Befehl. Die Zahl gilt in der angezeigten Währung (intern geteilt
+  durch 2^`factor` des Währungsobjekts, wie `formatCurrency` multipliziert),
+  über dem Höchstkredit wird gekappt. Daneben stehen „Höchstkredit" (dieselbe
+  Grenze wie `ChangeLoan.cpp`: `getInflationAdjustedCost(getMaxLoanSize(),
+  0, 8)`) und „Noch möglich". Rückzahlung über das vorhandene Geld hinaus
+  lehnt der Befehl ab wie bisher („nicht genug Geld").
 
 - **Licht wie Licht statt Scheiben** (v4.7, `Graphics/Lights.cpp`,
   `Graphics/DayNight.cpp`, `Paint/Paint.cpp`, `Viewport.cpp`). Rückmeldung
@@ -1651,6 +1678,8 @@ diff s.txt c.txt
 
 ```
 src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln, Lichtkarte mit Verdeckung (Markierungspuffer), Glühbirnen
+src/OpenLoco/src/GameCommands/Company/ChangeLoan.cpp/.h  Autotilgung mit dem Befehl (Abschnitt 30)
+src/OpenLoco/src/Ui/Windows/CompanyWindow.cpp        Kredit eingeben, Höchstkredit/noch möglich, Autotilgung per Befehl
 src/OpenLoco/src/HangWatchdog.h                      Hänger-Wächter (Umsetzung in OpenLoco.cpp), HANG-STACK
 src/OpenLoco/src/Paint/Paint.cpp/.h, Viewport.cpp    Silhouetten jedes Sprites in den Licht-Markierungspuffer
 src/OpenLoco/src/World/CompanyAi/CompanyAi.cpp       isSuitableForStation mit getClampedRange (Abschnitt 29)
@@ -1791,7 +1820,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **11** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **12** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -1831,13 +1860,13 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 11). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 12). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
 v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
-9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; ab v4.7 Netz 11,
-KI am Kartenrand) spielen jeweils
+9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; v4.7 Netz 11,
+KI am Kartenrand; ab v4.8 Netz 12, Autotilgung als Befehl) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im

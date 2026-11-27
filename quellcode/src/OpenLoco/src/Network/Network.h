@@ -37,7 +37,9 @@ namespace OpenLoco::Network
     // a monthly upkeep - a v9 build would charge differently for the same command and month.
     // Bumped to 11 (v4.7): the AI's look for a station site in a town at the map edge reads a
     // clamped square now - a v10 build could judge such a site differently.
-    constexpr uint16_t kNetworkVersion = 11;
+    // Bumped to 12 (v4.8): changeLoan carries the autopay box (ChangeLoan.h) - a v11 build
+    // would ignore it and only one machine would repay the loan.
+    constexpr uint16_t kNetworkVersion = 12;
 
     void openServer();
     bool joinServer(std::string_view host);

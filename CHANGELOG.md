@@ -7,6 +7,28 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.8 - 2026-11-27
+
+Kredit eintippen statt klicken – und ein versteckter Desync-Fehler beim
+Kredit. **Netzwerkversion 12:** Host und Mitspieler brauchen beide v4.8.
+
+- **Kredit eingeben:** Im Finanzfenster (Firmenfenster, Reiter „Finanzen")
+  gibt es neben dem Kredit den Knopf „Kredit eingeben…". Gewünschten Betrag
+  eintippen, Enter – fertig, statt hundertmal auf „+" zu klicken. Punkte,
+  Kommas und das Währungszeichen darf man mittippen. Mit „max" nimmt man den
+  Höchstkredit auf einmal. Zurückzahlen geht genauso: kleineren Betrag
+  eintippen (soweit das Geld reicht), 0 zahlt alles zurück.
+- **Wie viel Kredit geht noch:** Unter dem Knopf stehen jetzt „Höchstkredit"
+  (was die Bank insgesamt leiht; steigt mit den Jahren) und „Noch möglich"
+  (Höchstkredit minus aktueller Kredit).
+- **„Kredit automatisch tilgen" gilt jetzt für beide:** Der Haken wurde bisher
+  nur auf dem Rechner gesetzt, auf dem man ihn geklickt hat. Dann hätte nur
+  dieses Spiel jeden Monat zurückgezahlt und Geld und Kredit wären
+  auseinandergelaufen. Jetzt geht der Haken wie jede Spieleraktion an beide
+  Spiele.
+- Nebenbei spart das Netz: Ein großer Kredit war bisher einige hundert
+  einzelne Befehle, jetzt ist es einer.
+
 ## v4.7 - 2026-11-27
 
 Schönere Lichter bei Nacht, ein Wächter gegen Einfrieren und ein KI-Fehler
