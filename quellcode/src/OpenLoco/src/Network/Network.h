@@ -33,7 +33,9 @@ namespace OpenLoco::Network
     // track/road by the right amount, headquarters benefits, grocery brands for food plants.
     // Bumped to 9 (v4.5): the headquarters costs a hundred times the original price instead of
     // four times - a v8 build would compute a different cost for the same command.
-    constexpr uint16_t kNetworkVersion = 9;
+    // Bumped to 10 (v4.6): the headquarters has a fixed price plus site costs and from level 3
+    // a monthly upkeep - a v9 build would charge differently for the same command and month.
+    constexpr uint16_t kNetworkVersion = 10;
 
     void openServer();
     bool joinServer(std::string_view host);

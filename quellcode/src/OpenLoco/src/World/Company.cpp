@@ -530,6 +530,8 @@ namespace OpenLoco
         // and needs more performance for each (World/Headquarters.cpp), since the look is now
         // also the level its benefits are paid at.
         setHeadquartersVariation(Headquarters::nextVariation(*this));
+        // Upkeep for the levels that pay off most (from v4.6).
+        Headquarters::chargeMonthlyUpkeep(id());
     }
 
     // 0x00437C8C

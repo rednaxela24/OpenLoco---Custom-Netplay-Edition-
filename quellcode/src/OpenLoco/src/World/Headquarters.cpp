@@ -1,4 +1,6 @@
 #include "Headquarters.h"
+#include "Economy/Economy.h"
+#include "Economy/Expenditures.h"
 #include "Map/BuildingElement.h"
 #include "Map/TileManager.h"
 #include "World/Company.h"
@@ -19,6 +21,22 @@ namespace OpenLoco::Headquarters
     static constexpr uint8_t kRatingPerLevel = 10;
     static constexpr uint8_t kFasterGrowthFromLevel = 4;
     static constexpr uint8_t kMaxBuildSpeed = 4;
+
+    currency32_t basePrice()
+    {
+        // Cost index 1 starts at 1024 in 1900 and grows by 20/4096 a month (Economy.cpp), so
+        // 3 x factor is about 3 000 in 1900, 24 000 in 1936 and 55 000 in 1950.
+        return Economy::getInflationAdjustedCost(3, 1, 0);
+    }
+
+    currency32_t monthlyUpkeep(uint8_t level)
+    {
+        if (level < 3)
+        {
+            return 0;
+        }
+        return static_cast<currency32_t>(static_cast<int64_t>(basePrice()) * 2 * (level - 2) / 100);
+    }
 
     uint8_t earnedVariation(int16_t performanceIndex)
     {
@@ -103,6 +121,7 @@ namespace OpenLoco::Headquarters
         {
             benefits.nextLevelPerformance = kLevelThresholds[*variation];
         }
+        benefits.upkeepPerMonth = monthlyUpkeep(level);
         return benefits;
     }
 
@@ -139,6 +158,16 @@ namespace OpenLoco::Headquarters
             return payment;
         }
         return static_cast<currency32_t>(static_cast<int64_t>(payment) * (100 + benefits->cargoBonusPercent) / 100);
+    }
+
+    void chargeMonthlyUpkeep(CompanyId companyId)
+    {
+        const auto benefits = getBenefits(companyId);
+        if (!benefits || benefits->upkeepPerMonth <= 0)
+        {
+            return;
+        }
+        CompanyManager::applyPaymentToCompany(companyId, benefits->upkeepPerMonth, ExpenditureType::Miscellaneous);
     }
 
     void applyMonthlyTownBonus(Town& town)

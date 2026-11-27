@@ -970,8 +970,18 @@ nicht möglich…" (`StringIds::cannot_carry_out_action`).
     Firmenleistung: ab 25 / 45 / 65 / 85 % (bisher 20/40/60/80), und sie
     steigt oder fällt **höchstens eine Stufe pro Monat**. Ein neues (auch
     umgezogenes) HQ beginnt bei Stufe 1.
-  - **Preis:** das Hundertfache des Originals (seit v4.5, Netz 9; in v4.0
-    das Vierfache, rund 1.000 € — die Spieler fanden das viel zu billig).
+  - **Preis (seit v4.6, Netz 10):** fester Grundpreis
+    `getInflationAdjustedCost(3, 1, 0)` (Kostenindex 1, rund 3.000 im Jahr
+    1900, 24.000 1936, 55.000 1950) plus die normalen Platzkosten. Vorher
+    falsch gedacht: Im Original hat ein Gebäude **keinen** Kaufpreis, bezahlt
+    wird nur Bäume/Häuser räumen und Gelände einebnen. v4.0 nahm das ×4
+    (rund 1.000 €), v4.5 ×100 — damit war das HQ auf ebenem freiem Land
+    kostenlos und am bewaldeten Hang sehr teuer. Aufgefallen durch die Frage
+    des Nutzers, ob der Preis mit den Jahren steigt.
+  - **Unterhalt (seit v4.6):** Stufe 3/4/5 kosten jeden Monat 2/4/6 % des
+    aktuellen Grundpreises (`Headquarters::chargeMonthlyUpkeep` aus
+    `Company::updateMonthlyHeadquarters`, Ausgabenart „Sonstiges“), Stufe 1–2
+    nichts. Steht im Firmenfenster unter Details.
   - **Bauen in der Stadt −3 % je Stufe** (bis −15 %): nur positive
     Baukosten (`ExpenditureType::Construction`) eines Befehls der obersten
     Ebene, dessen Position in der Stadt liegt (nächste Stadt und Dichte > 0,
@@ -1575,7 +1585,7 @@ src/OpenLoco/src/Ui/Windows/Main.cpp                 Ping-Markierung in der Haup
 src/OpenLoco/src/Input.cpp/.h, Input/MouseInput.cpp  Ping mit der mittleren Maustaste (middleMouseClick)
 src/OpenLoco/src/World/Headquarters.cpp/.h           HQ-Stufen und -Vorteile
 src/OpenLoco/src/World/Company.cpp                   HQ steigt höchstens eine Stufe pro Monat
-src/OpenLoco/src/GameCommands/Company/BuildCompanyHeadquarters.cpp  HQ beginnt bei Stufe 1, kostet ×100 (Spieler)
+src/OpenLoco/src/GameCommands/Company/BuildCompanyHeadquarters.cpp  HQ beginnt bei Stufe 1, fester Grundpreis + Platzkosten (Spieler)
 src/OpenLoco/src/Vehicles/VehicleHead.cpp            Frachtbonus in der HQ-Stadt
 src/OpenLoco/src/World/Town.cpp                      Ansehen und Wachstum durch das HQ
 src/OpenLoco/src/Ui/Windows/CompanyWindow.cpp        HQ-Stufe und Vorteile im Reiter Details
@@ -1688,7 +1698,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **9** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **10** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -1728,12 +1738,12 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 9). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 10). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
-v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; ab v4.5 Netz
-9, HQ-Preis) spielen jeweils
+v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
+9, HQ-Preis; ab v4.6 Netz 10, HQ-Grundpreis und Unterhalt) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
@@ -1749,8 +1759,9 @@ Projektdateien, ohne `build\`), dazu Unterlagen, Skripte, Build und je
 Version ein GitHub-Release mit Zip und pdb. `Rednaxela2402/OpenLoco-Netplay`
 (für Mitspieler) enthält **nur das Spielbare**: Releases mit Spiel-Zip, ohne
 Code, pdb und Unterlagen. Für das Release im Arbeits-Repository braucht `gh`
-Zugriff auf dieses Repository; der bisherige Fine-grained Token gilt nur für
-die Organisation `Rednaxela2402` (Offen 5c).
+Zugriff auf dieses Repository; seit 27.11.2026 hat der Token ihn, und
+v3.9–v4.5 wurden dort nachgetragen (Zip aus der Verteilung, pdb aus
+`C:\OL\pdb-archiv`).
 
 Veröffentlicht wird ausschließlich mit `gitlab\release.ps1` (siehe
 `README.md`): bauen, Selbsttest, Commit, Tag, Push nach
@@ -1907,11 +1918,7 @@ waren dafür geplant und brauchten am Ende kein neues Paket.)
    Leuchtturm, Burgruine. Grenze 128. Welche dazukommen, entscheiden die
    Spieler; danach beim Szenariostart (und für laufende Welten beim Laden)
    nachladen.
-5c. **gh-Zugang für das Arbeits-Repository:** Die Releases v3.9–v4.5 fehlen
-   dort, weil der Token nur `Rednaxela2402` sieht (HTTP 404). Mit einem
-   Zugang, der beide Repositories umfasst, die Releases nachtragen (Zips aus
-   dem Verteilungs-Repository, pdb aus `C:\OL\pdb-archiv`).
-5b. **Hauptquartier-Werte im Spiel prüfen:** Preis ×100 (seit v4.5), Schwellen 25/45/65/85 %,
+5b. **Hauptquartier-Werte im Spiel prüfen:** Grundpreis und Unterhalt (seit v4.6), Schwellen 25/45/65/85 %,
    je Stufe 3 % und +10 Ansehen sind gesetzt, nicht erprobt.
 6. **Paketlänge** (früher hier offen) ist behoben, Abschnitt 23. Gehört als
    Fehler im Original zu Punkt 8.

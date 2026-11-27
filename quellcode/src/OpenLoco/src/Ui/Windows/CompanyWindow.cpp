@@ -895,6 +895,13 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
                         tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_benefits_growth);
                         y += 10;
                     }
+                    if (hq->upkeepPerMonth > 0)
+                    {
+                        FormatArguments args{};
+                        args.push(hq->upkeepPerMonth);
+                        tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_upkeep, args);
+                        y += 10;
+                    }
                     if (hq->nextLevelPerformance)
                     {
                         FormatArguments args{};

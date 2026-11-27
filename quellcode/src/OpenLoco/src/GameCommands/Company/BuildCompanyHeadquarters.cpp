@@ -49,11 +49,12 @@ namespace OpenLoco::GameCommands
         auto buildCost = doCommand(buildArgs, flags);
         if (buildCost != kFailure)
         {
-            // Multiplayer edition: the headquarters now pays off in its town, so it costs
-            // accordingly - for the players; the AI keeps the original price.
+            // Multiplayer edition: the headquarters pays off in its town, so it has a real price
+            // (World/Headquarters.cpp) on top of preparing the site - for the players; the AI
+            // keeps the original, where only the site costs anything.
             if (CompanyManager::isPlayerCompany(targetCompanyId))
             {
-                buildCost *= Headquarters::kBuildCostFactor;
+                buildCost += Headquarters::basePrice();
             }
             totalCost += buildCost;
         }

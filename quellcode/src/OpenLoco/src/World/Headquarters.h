@@ -18,9 +18,14 @@ namespace OpenLoco
 // it pays off in the one town it stands in, and the better the company does, the more: lower
 // construction costs there, more for cargo delivered to that town's stations, a town that
 // warms to the company, and from level 4 a town that grows faster. To keep it from being a
-// free lunch the building costs a hundred times the original price (about 25 000 in 1936 money;
-// four times, as in v4.0, came to about 1 000 and the players called it far too cheap) and climbs
-// at most one level a month.
+// free lunch it has a real price, climbs at most one level a month, and from level 3 on it costs
+// upkeep every month.
+//
+// The price (v4.6): in the original a building has no purchase price at all - placing one only
+// costs clearing trees and levelling the ground. v4.0 multiplied that by 4 and v4.5 by 100, which
+// made the headquarters free on flat open land and very dear on a wooded hillside. Now it has a
+// fixed base price that rises with inflation like every other cost (about 24 000 in 1936), plus
+// the normal cost of preparing the site.
 //
 // Everything here is computed from shared game state only (the headquarters building element,
 // the company's performance, the town list), so both machines arrive at the same numbers
@@ -28,7 +33,10 @@ namespace OpenLoco
 namespace OpenLoco::Headquarters
 {
     constexpr uint8_t kMaxLevel = 5;
-    constexpr int32_t kBuildCostFactor = 100;
+    // Price and upkeep follow inflation index 1 (about 6 % a year), see basePrice().
+    currency32_t basePrice();
+    // Per month at this level: 0 for levels 1 and 2, then 2 / 4 / 6 % of the base price.
+    currency32_t monthlyUpkeep(uint8_t level);
 
     struct Benefits
     {
@@ -39,6 +47,7 @@ namespace OpenLoco::Headquarters
         uint8_t ratingPerMonth;              // added to the company's rating with that town
         bool fasterGrowth;                   // town build speed one step higher
         std::optional<int16_t> nextLevelPerformance; // performance index needed for the next level
+        currency32_t upkeepPerMonth;         // charged on the first of every month
     };
 
     // The look (building variation 0..4) a company's performance earns.
@@ -60,4 +69,7 @@ namespace OpenLoco::Headquarters
 
     // From Town::updateMonthly.
     void applyMonthlyTownBonus(Town& town);
+
+    // From Company::updateMonthlyHeadquarters, after the level was updated.
+    void chargeMonthlyUpkeep(CompanyId companyId);
 }

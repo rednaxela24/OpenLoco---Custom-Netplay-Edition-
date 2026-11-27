@@ -2259,6 +2259,7 @@ namespace OpenLoco::StringIds
     constexpr StringId menu_icon_stringid = 2543;
     constexpr StringId menu_icon_stringid_selected = 2544;
     constexpr StringId menu_day_night = 2545;
+    constexpr StringId hq_upkeep = 2546;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

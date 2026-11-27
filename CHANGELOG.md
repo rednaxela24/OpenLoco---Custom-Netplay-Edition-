@@ -7,6 +7,28 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.6 - 2026-11-27
+
+Das Hauptquartier bekommt einen echten Preis und Unterhalt.
+**Netzwerkversion 10:** Host und Mitspieler brauchen beide v4.6, mit v4.5 kann
+man sich nicht mehr verbinden.
+
+- **Fester Preis statt Platzkosten-Glücksspiel:** In v4.5 hing der Preis nur
+  daran, wie viel Wald und Hang am Bauplatz war – auf ebenem, freiem Land war
+  das Hauptquartier praktisch umsonst. Jetzt hat es einen festen Grundpreis,
+  der wie alle Kosten mit den Jahren steigt: um 1900 rund 3.000, Mitte der
+  1930er rund 24.000, 1950 rund 55.000. Bäume räumen und Gelände einebnen
+  kommen wie bei jedem Bau dazu. Region und Klima spielen keine Rolle.
+- **Unterhalt für die hohen Stufen:** Ab Stufe 3 kostet das Hauptquartier
+  jeden Monat etwas – Stufe 3 zwei Prozent, Stufe 4 vier Prozent, Stufe 5
+  sechs Prozent des aktuellen Grundpreises (Mitte der 1930er also bis rund
+  1.450 im Monat). Stufe 1 und 2 sind frei. Der Betrag steht im Firmenfenster
+  unter „Details“ und taucht in den Finanzen unter „Sonstiges“ auf.
+- **Zur Erinnerung, wie das Aufleveln geht:** automatisch, einmal im Monat,
+  nach der Firmenleistung (ab 25/45/65/85 % die nächste Stufe), höchstens eine
+  Stufe pro Monat rauf oder runter. Ein neues oder umgezogenes Hauptquartier
+  beginnt bei Stufe 1.
+
 ## v4.5 - 2026-11-27
 
 Hauptquartier und Hausfenster. **Netzwerkversion 9:** Host und Mitspieler
