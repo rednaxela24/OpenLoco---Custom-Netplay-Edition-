@@ -39,7 +39,9 @@ namespace OpenLoco::Network
     // clamped square now - a v10 build could judge such a site differently.
     // Bumped to 12 (v4.8): changeLoan carries the autopay box (ChangeLoan.h) - a v11 build
     // would ignore it and only one machine would repay the loan.
-    constexpr uint16_t kNetworkVersion = 12;
+    // Bumped to 13 (v4.9): vehicleOrdersCopy without a source clears the route (route
+    // manager) - a v12 build would refuse it and keep the orders.
+    constexpr uint16_t kNetworkVersion = 13;
 
     void openServer();
     bool joinServer(std::string_view host);

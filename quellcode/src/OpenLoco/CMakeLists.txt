@@ -320,6 +320,7 @@ set(OLOCO_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Ui/Windows/News/Ticker.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Ui/Windows/ChatWindow.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Network/DesyncReport.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Ui/Windows/RouteManager.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/Lights.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/DayNight.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Showcase.cpp"

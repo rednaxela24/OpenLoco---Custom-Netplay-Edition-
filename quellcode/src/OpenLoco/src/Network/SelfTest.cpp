@@ -758,6 +758,13 @@ namespace OpenLoco::Network::SelfTest
             enumValue(_copySource), source ? rawOrders(*source).size() : 0, enumValue(_copyTarget), target ? rawOrders(*target).size() : 0));
     }
 
+    static void checkOrdersCleared()
+    {
+        auto* target = EntityManager::get<Vehicles::VehicleHead>(_copyTarget);
+        const bool pass = target != nullptr && rawOrders(*target).empty();
+        result("ordersclear-empty", pass, fmt::format("target {} has {} orders", enumValue(_copyTarget), target ? rawOrders(*target).size() : 0));
+    }
+
     // A placed road vehicle of the player with orders; replaced by its own model, so the case
     // works in any year.
     static void findReplaceCandidate()
@@ -1011,6 +1018,26 @@ namespace OpenLoco::Network::SelfTest
             checkOrdersCopied();
             send("CHECK-COPYORDERS");
         });
+        // v4.9 route manager: the client clears the route the copy just gave the target (one
+        // vehicleOrdersCopy without a source); both must see it empty. The host has the route
+        // manager open meanwhile, so its list is drawn while the orders change.
+        addStep("ordersclear-start", kGap, []() {
+            if (_copySource == EntityId::null)
+            {
+                return;
+            }
+            Ui::Windows::RouteManager::open();
+            send(fmt::format("CLEARORDERS {}", enumValue(_copyTarget)));
+        });
+        addStep("ordersclear-check", kGap, []() {
+            Ui::WindowManager::close(Ui::WindowType::routeManager);
+            if (_copySource == EntityId::null)
+            {
+                return;
+            }
+            checkOrdersCleared();
+            send("CHECK-CLEARORDERS");
+        });
         // Selling - and so replacing - needs a vehicle that stands still, as in the game: the
         // player stops it first (or catches it at a stop). The host stops it, the client
         // replaces it once it has come to a halt.
@@ -1140,6 +1167,20 @@ namespace OpenLoco::Network::SelfTest
         if (verb == "CHECK-COPYORDERS")
         {
             checkOrdersCopied();
+            return;
+        }
+        if (verb == "CLEARORDERS" && !args.empty())
+        {
+            _copyTarget = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
+            GameCommands::VehicleOrdersCopyArgs clearArgs{};
+            clearArgs.head = _copyTarget;
+            clearArgs.source = EntityId::null;
+            issue(fmt::format("vehicleOrdersCopy {} <- none (clear)", args[0]), clearArgs);
+            return;
+        }
+        if (verb == "CHECK-CLEARORDERS")
+        {
+            checkOrdersCleared();
             return;
         }
         if (verb == "REPLACE" && args.size() >= 2)

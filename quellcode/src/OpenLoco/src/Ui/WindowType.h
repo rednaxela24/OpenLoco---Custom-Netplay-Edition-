@@ -79,6 +79,8 @@ namespace OpenLoco::Ui
         // (ActivityWindow.cpp).
         activityTicker = 65,
         playerBalance = 66,
+        // Multiplayer edition (v4.9): routes of all own vehicles (RouteManager.cpp).
+        routeManager = 67,
 
         undefined = 255
     };

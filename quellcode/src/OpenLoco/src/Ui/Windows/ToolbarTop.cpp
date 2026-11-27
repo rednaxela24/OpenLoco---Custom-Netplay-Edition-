@@ -59,6 +59,8 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
             // Own button for stations, bus and tram stops: they used to be reachable only
             // through the track/road menu and then the second tab of the construction window.
             road_station_menu = Common::Widx::towns_menu + 1,
+            // v4.9: opens the route manager (RouteManager.cpp), left of the vehicles menu.
+            route_manager_button,
         };
     }
 
@@ -82,7 +84,10 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         Widgets::ToolbarButton({ 460, 0 }, { 30, 28 }, WindowColour::quaternary),
 
         // road_station_menu (all stations) - positioned in prepareDraw, left of build vehicles
-        Widgets::ToolbarButton({ 0, 0 }, { 30, 28 }, WindowColour::tertiary, Widget::kContentNull, StringIds::multiplayer_build_road_station)
+        Widgets::ToolbarButton({ 0, 0 }, { 30, 28 }, WindowColour::tertiary, Widget::kContentNull, StringIds::multiplayer_build_road_station),
+
+        // route_manager_button - positioned in prepareDraw
+        Widgets::ToolbarButton({ 0, 0 }, { 30, 28 }, WindowColour::quaternary, Widget::kContentNull, StringIds::tooltip_route_manager)
 
     );
 
@@ -869,6 +874,10 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
                 stationMenuMouseDown(&window, widgetIndex);
                 break;
 
+            case Widx::route_manager_button:
+                RouteManager::open();
+                break;
+
             default:
                 Common::onMouseDown(&window, widgetIndex);
                 break;
@@ -925,6 +934,34 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
 
     // Pixel art for the station button, 26x23. Modelled on a German bus stop: yellow disc with
     // a green "H" on a pole, a green bus next to it, pavement below.
+    // Multiplayer edition (v4.9): route manager button - a timetable on a clipboard and a
+    // route with two stops. Same size and palette as the station button icon.
+    static constexpr const char* kRouteManagerIcon[] = {
+        "......KKKKKK..............",
+        ".....KMMMMMMK.............",
+        "..KKKKCCCCCCKKKK..........",
+        "..KCCCCCCCCCCCCK..........",
+        "..KCHHHHHHHHHHCK..........",
+        "..KCHrrHKKKKKHCK..........",
+        "..KCHrrHHHHHHHCK..........",
+        "..KCHHHHHHHHHHCK..........",
+        "..KCHrrHKKKKKHCK..........",
+        "..KCHrrHHHHHHHCK..........",
+        "..KCHHHHHHHHHHCK...KKKK...",
+        "..KCHrrHKKKKHHCK..KrrrrK..",
+        "..KCHrrHHHHHHHCK..KrHHrK..",
+        "..KCHHHHHHHHHHCK..KrHHrK..",
+        "..KCCCCCCCCCCCCK..KrrrrK..",
+        "..KKKKKKKKKKKKKK...KYYK...",
+        "...................KYYK...",
+        "...KKKK..........KYYYK....",
+        "..KrrrrK......KYYYYK......",
+        "..KrHHrKYYYYYYYYYK........",
+        "..KrHHrKYYYYYYK...........",
+        "..KrrrrK..................",
+        "...KKKK...................",
+    };
+
     static constexpr const char* kStationButtonIcon[] = {
         "....KKKKK.................",
         "..KKgggggKK...............",
@@ -1056,6 +1093,12 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         Common::draw(window, drawingCtx);
 
         const auto companyColour = CompanyManager::getPlayerCompanyColour();
+
+        if (!window.widgets[Widx::route_manager_button].hidden)
+        {
+            const auto& widget = window.widgets[Widx::route_manager_button];
+            PixelIcons::draw(drawingCtx, kRouteManagerIcon, window.x + widget.left + 1, window.y + widget.top + 2);
+        }
 
         if (!window.widgets[Widx::road_station_menu].hidden)
         {
@@ -1225,7 +1268,8 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         window.widgets[Common::Widx::port_menu].hidden = !(getGameState().lastAirport != 0xFF || getGameState().lastShipPort != 0xFF);
 
         uint32_t x = std::max(640, Ui::width()) - 1;
-        Common::rightAlignTabs(&window, x, { Common::Widx::towns_menu, Common::Widx::stations_menu, Common::Widx::vehicles_menu });
+        window.widgets[Widx::route_manager_button].image = Gfx::recolour(interface->img + InterfaceSkin::ImageIds::toolbar_empty_opaque);
+        Common::rightAlignTabs(&window, x, { Common::Widx::towns_menu, Common::Widx::stations_menu, Common::Widx::vehicles_menu, Widx::route_manager_button });
         x -= 11;
         Common::rightAlignTabs(&window, x, { Common::Widx::build_vehicles_menu });
 
@@ -1278,6 +1322,11 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
     // station menu, which is a normal dropdown since v3.7.
     static void onMouseHover(Window& window, WidgetIndex_t widgetIndex, const WidgetId id)
     {
+        // The route manager is a window, not a menu: sliding over it must not open it.
+        if (widgetIndex == Widx::route_manager_button)
+        {
+            return;
+        }
         onMouseDown(window, widgetIndex, id);
     }
 

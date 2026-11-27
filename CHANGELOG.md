@@ -7,6 +7,29 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.9 - 2026-11-27
+
+Ein eigenes Fenster für die Routen aller Fahrzeuge.
+**Netzwerkversion 13:** Host und Mitspieler brauchen beide v4.9.
+
+- **Neuer Knopf „Routen verwalten"** oben rechts in der Leiste, links neben
+  den Fahrzeugen (Symbol: Fahrplan auf einem Klemmbrett mit zwei Haltestellen).
+  Er öffnet eine Liste aller eigenen Fahrzeuge mit der Zahl ihrer Aufträge
+  und den Haltestellen der Route.
+- **Filter:** Der Knopf oben links im Fenster schaltet weiter zwischen allen
+  Fahrzeugen, Zügen, Bussen, LKW, Straßenbahnen, Flugzeugen und Schiffen.
+- **Mehrere auf einmal:** Klick auf eine Zeile wählt das Fahrzeug aus (noch
+  ein Klick wählt es wieder ab), „Alle wählen" und „Keine wählen" helfen bei
+  vielen Fahrzeugen.
+- **Routen löschen:** „Routen der Auswahl löschen" oder „Alle Routen löschen"
+  (alle in der gerade gefilterten Liste) – nach einer Rückfrage. Die
+  Fahrzeuge fahren dann ohne Fahrplan weiter. Vorher musste man jeden Auftrag
+  einzeln löschen.
+- **Route an viele übertragen:** Mit Strg+Klick auf ein Fahrzeug wird es zur
+  Vorlage (Sternchen vor dem Namen). „Vorlage auf Auswahl übertragen" gibt
+  allen gewählten Fahrzeugen gleicher Art dieselbe Route.
+- Alles geht wie jede Spieleraktion an beide Spiele, ein Befehl pro Fahrzeug.
+
 ## v4.8 - 2026-11-27
 
 Kredit eintippen statt klicken – und ein versteckter Desync-Fehler beim

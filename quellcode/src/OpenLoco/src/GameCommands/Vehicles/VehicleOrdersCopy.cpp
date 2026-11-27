@@ -16,8 +16,33 @@ using namespace OpenLoco::Vehicles;
 
 namespace OpenLoco::GameCommands
 {
+    static uint32_t clearVehicleOrders(EntityId headId, uint8_t flags)
+    {
+        auto* head = EntityManager::get<VehicleHead>(headId);
+        if (head == nullptr)
+        {
+            return kFailure;
+        }
+        setPosition(head->position);
+        if (!(flags & Flags::apply))
+        {
+            return 0;
+        }
+        Ui::WindowManager::invalidateOrderPageByVehicleNumber(enumValue(head->id));
+        while (head->sizeOfOrderTable > 1)
+        {
+            OrderManager::deleteOrder(head, 0);
+        }
+        head->currentOrder = 0;
+        return 0;
+    }
+
     uint32_t copyVehicleOrders(EntityId headId, EntityId sourceId, uint8_t flags)
     {
+        if (sourceId == EntityId::null)
+        {
+            return clearVehicleOrders(headId, flags);
+        }
         auto* head = EntityManager::get<VehicleHead>(headId);
         auto* source = EntityManager::get<VehicleHead>(sourceId);
         if (head == nullptr || source == nullptr || head == source)

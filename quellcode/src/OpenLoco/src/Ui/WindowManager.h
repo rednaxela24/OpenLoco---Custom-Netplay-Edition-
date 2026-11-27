@@ -217,6 +217,11 @@ namespace OpenLoco::Ui::Windows
         Window* open();
     }
 
+    namespace RouteManager
+    {
+        Window* open();
+    }
+
     namespace Error
     {
         void open(StringId title, StringId message = StringIds::null);

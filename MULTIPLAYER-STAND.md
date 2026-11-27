@@ -897,6 +897,25 @@ würde `ecx` ignorieren.
   bei 2×2-Gebäuden nur an der vordersten Kachel. Licht-Masken für eigene
   Häuser (genaue Fensterlage) wären der nächste Schritt.
 
+- **Routen verwalten** (v4.9, `Ui/Windows/RouteManager.cpp`, Knopf in der
+  oberen Leiste links neben „Fahrzeuge" mit Pixel-Symbol `kRouteManagerIcon`
+  in `ToolbarTop.cpp`, Strings 2553–2576, `WindowType::routeManager` = 67).
+  Wunsch nach dem sechsten Internet-Spiel: Routen wurden Auftrag für Auftrag
+  gelöscht (im Client-Log 40 `vehicleOrderDelete` am Stück) und Fahrzeug für
+  Fahrzeug kopiert. Das Fenster listet alle eigenen Fahrzeuge (Filter per
+  Klick: alle, Züge, Busse, LKW, Straßenbahnen, Flugzeuge, Schiffe) mit Zahl
+  der Aufträge und den Haltestellen. Klick wählt eine Zeile, Strg+Klick macht
+  sie zur Vorlage (Sternchen). Knöpfe: alle/keine wählen, „Routen der Auswahl
+  löschen", „Alle Routen löschen" (beide mit Rückfrage, Fahrzeuge fahren ohne
+  Fahrplan weiter), „Vorlage auf Auswahl übertragen" (nur an Fahrzeuge
+  gleicher Art und gleichen Modus, sonst käme je ein Fehlerfenster).
+  Alles läuft über den replizierten `vehicleOrdersCopy`, ein Befehl pro
+  Fahrzeug; **ohne Quelle (`EntityId::null`) löscht er die Route** – darum
+  **Netzwerkversion 13** (ein v12-Build lehnte das ab). Auswahl und Vorlage
+  sind reine Fensterzustände, verkaufte Fahrzeuge fallen von selbst heraus.
+  Selbsttest: Fall `ordersclear` (der Client löscht die Route, die der
+  Kopier-Fall gerade übertragen hat; der Host hat dabei das Fenster offen).
+
 - **Kredit eintippen, Höchstkredit sehen** (v4.8, `Ui/Windows/CompanyWindow.cpp`,
   Strings 2547–2552). Im sechsten Internet-Spiel kostete ein einziger
   Kredit rund 370 `changeLoan`-Befehle (einer je 1.000 beim Gedrückthalten
@@ -1678,6 +1697,8 @@ diff s.txt c.txt
 
 ```
 src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln, Lichtkarte mit Verdeckung (Markierungspuffer), Glühbirnen
+src/OpenLoco/src/Ui/Windows/RouteManager.cpp         Routen verwalten (v4.9); Knopf in ToolbarTop.cpp
+src/OpenLoco/src/GameCommands/Vehicles/VehicleOrdersCopy.cpp/.h  ohne Quelle: Route löschen
 src/OpenLoco/src/GameCommands/Company/ChangeLoan.cpp/.h  Autotilgung mit dem Befehl (Abschnitt 30)
 src/OpenLoco/src/Ui/Windows/CompanyWindow.cpp        Kredit eingeben, Höchstkredit/noch möglich, Autotilgung per Befehl
 src/OpenLoco/src/HangWatchdog.h                      Hänger-Wächter (Umsetzung in OpenLoco.cpp), HANG-STACK
@@ -1820,7 +1841,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **12** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **13** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -1860,13 +1881,14 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 12). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 13). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
 v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
 9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; v4.7 Netz 11,
-KI am Kartenrand; ab v4.8 Netz 12, Autotilgung als Befehl) spielen jeweils
+KI am Kartenrand; v4.8 Netz 12, Autotilgung als Befehl; ab v4.9 Netz 13, Route
+löschen per vehicleOrdersCopy) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
