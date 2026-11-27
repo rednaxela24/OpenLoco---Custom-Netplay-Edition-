@@ -16,16 +16,19 @@ namespace OpenLoco::Gfx
 //
 // It works on the 8 bit picture: right after the main window has drawn the world, every pixel
 // of it is replaced by the palette colour closest to its darkened, blue tinted self (one table
-// per darkness step). Lights in later versions are simply pixels drawn after that.
+// per darkness step). Where a light falls the darkening is partly lifted (v4.7, Lights.h).
 namespace OpenLoco::DayNight
 {
     constexpr uint8_t kSteps = 8;
+    // How strongly a pixel can be lit: 0 = plain night, kLightLevels = day colours, warm tinted.
+    constexpr uint8_t kLightLevels = 8;
 
     // 0 = full daylight, kSteps = deepest night. 0 when switched off.
     uint8_t currentStep();
 
     // Darkens the world pixels of this render target (the main window's part of the frame).
-    void apply(const Gfx::RenderTarget& rt);
+    // lightMap: one value per pixel (rt.width x rt.height, 0..kLightLevels) or nullptr.
+    void apply(const Gfx::RenderTarget& rt, const uint8_t* lightMap = nullptr);
 
     // Once per frame from the main window: repaints the world when the darkness step changes.
     void update();

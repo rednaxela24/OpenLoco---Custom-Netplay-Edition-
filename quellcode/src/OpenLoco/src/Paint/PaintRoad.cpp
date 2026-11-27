@@ -124,7 +124,7 @@ namespace OpenLoco::Paint
         // pairs taking turns (Graphics/Lights.h). The four posts stand in the tile corners.
         if (elRoad.unk6l() != 0 && Lights::isCapturing() && !elRoad.isGhost())
         {
-            const auto tile = session.getSpritePosition();
+            const auto tile = session.getUnkPosition(); // the tile being painted (getSpritePosition is only set for entities)
             const bool firstPair = ((ScenarioManager::getScenarioTicks() >> 4) & 1) == 0;
             const coord_t z = elRoad.baseHeight() + 9;
             if (firstPair)

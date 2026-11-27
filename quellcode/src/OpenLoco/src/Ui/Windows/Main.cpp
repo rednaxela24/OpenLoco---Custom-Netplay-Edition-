@@ -185,11 +185,14 @@ namespace OpenLoco::Ui::Windows::Main
         Lights::beginCapture();
         window.draw(drawingCtx);
         Lights::endCapture();
-        // Night first, then what shines in the dark: lights, the ping marker.
-        DayNight::apply(drawingCtx.currentRenderTarget());
+        // Night, lifted where lights fall; then what shines in the dark: lamps, the ping marker.
+        const auto step = DayNight::currentStep();
+        const auto& rt = drawingCtx.currentRenderTarget();
+        const uint8_t* lightMap = window.viewports[0] != nullptr ? Lights::buildLightMap(rt, *window.viewports[0], step) : nullptr;
+        DayNight::apply(rt, lightMap);
         if (window.viewports[0] != nullptr)
         {
-            Lights::draw(drawingCtx, *window.viewports[0], DayNight::currentStep());
+            Lights::drawSources(drawingCtx, *window.viewports[0], step);
         }
         PingMarker::draw(window, drawingCtx);
     }

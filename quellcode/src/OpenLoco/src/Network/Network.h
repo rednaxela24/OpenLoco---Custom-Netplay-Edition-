@@ -35,7 +35,9 @@ namespace OpenLoco::Network
     // four times - a v8 build would compute a different cost for the same command.
     // Bumped to 10 (v4.6): the headquarters has a fixed price plus site costs and from level 3
     // a monthly upkeep - a v9 build would charge differently for the same command and month.
-    constexpr uint16_t kNetworkVersion = 10;
+    // Bumped to 11 (v4.7): the AI's look for a station site in a town at the map edge reads a
+    // clamped square now - a v10 build could judge such a site differently.
+    constexpr uint16_t kNetworkVersion = 11;
 
     void openServer();
     bool joinServer(std::string_view host);

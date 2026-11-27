@@ -304,8 +304,8 @@ namespace OpenLoco::Paint
         session.addToPlotList4FD200(imageId, offsets, boundBoxOffsets, boundBoxSize);
 
         // Multiplayer edition: vehicle lights at night (Graphics/Lights.h): lit windows on
-        // passenger and mail cars, a headlight at the front of the train (the head entity
-        // marks the front), a white light on aircraft.
+        // passenger and mail cars, a headlight at the front of the train (front bogie of the
+        // leading car), a white light on aircraft.
         if (Lights::isCapturing() && !body->has38Flags(Flags38::isGhost))
         {
             const auto rotation = session.getRotation();
@@ -315,7 +315,7 @@ namespace OpenLoco::Paint
                 if (cargoObj != nullptr
                     && (cargoObj->cargoCategory == CargoCategory::passengers || cargoObj->cargoCategory == CargoCategory::mail))
                 {
-                    Lights::addAtWorld(body->position + World::Pos3(0, 0, 10), rotation, Lights::Kind::vehicleWindow);
+                    Lights::addAtWorld(body->position + World::Pos3(0, 0, 10), rotation, Lights::Kind::vehicleWindow, Lights::ownerOfEntity(enumValue(body->id)));
                 }
             }
             try
@@ -324,7 +324,12 @@ namespace OpenLoco::Paint
                 if (train.cars.firstCar.body == body)
                 {
                     const bool air = body->getTransportMode() == TransportMode::air;
-                    Lights::addAtWorld(train.head->position + World::Pos3(0, 0, air ? 4 : 8), rotation, air ? Lights::Kind::airfield : Lights::Kind::headlight);
+                    // v4.7: at the front bogie of the leading car. v4.3-v4.6 used the head
+                    // entity's position, which is not where the locomotive is drawn - on the
+                    // players' night screenshot the cars were lit and the locomotive was not.
+                    const auto* front = train.cars.firstCar.front;
+                    const auto lightPos = front != nullptr ? front->position : body->position;
+                    Lights::addAtWorld(lightPos + World::Pos3(0, 0, air ? 4 : 6), rotation, air ? Lights::Kind::airfield : Lights::Kind::headlight);
                 }
             }
             catch (const std::exception&)

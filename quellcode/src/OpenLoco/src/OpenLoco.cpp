@@ -44,6 +44,7 @@
 #include "GameException.hpp"
 #include "GameState.h"
 #include "GameStateFlags.h"
+#include "HangWatchdog.h"
 #include "Graphics/Colour.h"
 #include "Graphics/Gfx.h"
 #include "Gui.h"
@@ -116,7 +117,9 @@ namespace OpenLoco
     // Every frame also carries its offset into OpenLoco.exe ("exe+0x..."). A player's machine
     // usually has no pdb, so names come out as <unknown> there - but with the offset, the
     // frame can be resolved afterwards against the pdb of exactly that release.
-    static void logStackTrace(CONTEXT* context, const char* prefix = "CRASH-STACK")
+    // walkThread/readMemory: the hang watchdog walks the main thread from another thread, over
+    // a copy of its stack taken while it was suspended (see HangWatchdog.h).
+    static void logStackTrace(CONTEXT* context, const char* prefix = "CRASH-STACK", HANDLE walkThread = nullptr, PREAD_PROCESS_MEMORY_ROUTINE64 readMemory = nullptr)
     {
         // DbgHelp is single threaded, and every call here pairs SymInitialize with SymCleanup.
         // The viewport is painted on several threads at once; when a label threw on all of
@@ -127,7 +130,7 @@ namespace OpenLoco
         std::lock_guard<std::mutex> guard(dbgHelpLock);
 
         const auto process = GetCurrentProcess();
-        const auto thread = GetCurrentThread();
+        const auto thread = walkThread != nullptr ? walkThread : GetCurrentThread();
         const auto exeBase = reinterpret_cast<DWORD64>(GetModuleHandleW(nullptr));
 
         SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
@@ -147,7 +150,7 @@ namespace OpenLoco
 
         for (int depth = 0; depth < 48; ++depth)
         {
-            if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, thread, &frame, context, nullptr,
+            if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, thread, &frame, context, readMemory,
                     SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
             {
                 break;
@@ -305,10 +308,159 @@ namespace OpenLoco
         AddVectoredExceptionHandler(1, onFirstChanceException);
         std::set_terminate(onTerminate);
     }
+
+    namespace HangWatchdogState
+    {
+        static constexpr uint64_t kReportAfterMs[] = { 10'000, 30'000, 120'000 };
+
+        static std::atomic<uint64_t> heartbeatMs{ 0 };
+        static std::atomic<const char*> phase{ "startup" };
+        static HANDLE mainThread = nullptr;
+        static ULONG_PTR mainStackLow = 0;
+        static ULONG_PTR mainStackHigh = 0;
+        // Allocated up front: while the main thread is suspended nothing may allocate - it
+        // could be holding the heap lock.
+        static std::vector<uint8_t> stackCopy;
+        static DWORD64 stackCopyBase = 0;
+        static size_t stackCopySize = 0;
+    }
+
+    static BOOL CALLBACK readFromStackCopy(HANDLE process, DWORD64 base, PVOID buffer, DWORD size, LPDWORD bytesRead)
+    {
+        using namespace HangWatchdogState;
+        if (base >= stackCopyBase && base + size <= stackCopyBase + stackCopySize)
+        {
+            std::memcpy(buffer, stackCopy.data() + (base - stackCopyBase), size);
+            if (bytesRead != nullptr)
+            {
+                *bytesRead = size;
+            }
+            return TRUE;
+        }
+        // Code and unwind data do not change; read them live.
+        SIZE_T got = 0;
+        const auto ok = ReadProcessMemory(process, reinterpret_cast<LPCVOID>(base), buffer, size, &got);
+        if (bytesRead != nullptr)
+        {
+            *bytesRead = static_cast<DWORD>(got);
+        }
+        return ok;
+    }
+
+    // Registers and stack of the main thread, taken in the few microseconds it is suspended.
+    // Only GetThreadContext and memcpy in between, nothing that could need a lock the main
+    // thread might hold.
+    static bool captureMainThread(CONTEXT& context)
+    {
+        using namespace HangWatchdogState;
+        if (SuspendThread(mainThread) == static_cast<DWORD>(-1))
+        {
+            return false;
+        }
+        context = {};
+        context.ContextFlags = CONTEXT_FULL;
+        const bool ok = GetThreadContext(mainThread, &context) != FALSE;
+        stackCopySize = 0;
+        if (ok && context.Rsp >= mainStackLow && context.Rsp < mainStackHigh)
+        {
+            stackCopyBase = context.Rsp;
+            stackCopySize = std::min<size_t>(mainStackHigh - context.Rsp, stackCopy.size());
+            std::memcpy(stackCopy.data(), reinterpret_cast<const void*>(context.Rsp), stackCopySize);
+        }
+        ResumeThread(mainThread);
+        return ok;
+    }
+
+    static void hangWatchdogLoop()
+    {
+        using namespace HangWatchdogState;
+        size_t reports = 0;
+        uint64_t stallStart = 0;
+        while (true)
+        {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            const auto last = heartbeatMs.load();
+            if (last == 0)
+            {
+                continue;
+            }
+            const auto now = GetTickCount64();
+            const auto stalled = now > last ? now - last : 0;
+            if (stalled < kReportAfterMs[0])
+            {
+                if (reports > 0)
+                {
+                    Logging::info("HANG-END: the main thread runs again, it stood for about {} s", (last - stallStart) / 1000);
+                    reports = 0;
+                }
+                continue;
+            }
+            if (reports >= std::size(kReportAfterMs) || stalled < kReportAfterMs[reports])
+            {
+                continue;
+            }
+            if (reports == 0)
+            {
+                stallStart = last;
+            }
+            ++reports;
+            CONTEXT context{};
+            if (!captureMainThread(context))
+            {
+                Logging::error("HANG: the main thread has stood for {} s (phase {}), its stack could not be read", stalled / 1000, phase.load());
+                continue;
+            }
+            Logging::error("HANG: the main thread has stood for {} s (phase {}, tick {}), its stack follows",
+                stalled / 1000, phase.load(), ScenarioManager::getScenarioTicks());
+            logStackTrace(&context, "HANG-STACK", mainThread, readFromStackCopy);
+        }
+    }
+
+    void HangWatchdog::start()
+    {
+        using namespace HangWatchdogState;
+        if (mainThread != nullptr)
+        {
+            return;
+        }
+        if (!DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &mainThread,
+                THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, 0))
+        {
+            mainThread = nullptr;
+            Logging::warn("HANG: watchdog not started (DuplicateHandle failed)");
+            return;
+        }
+        GetCurrentThreadStackLimits(&mainStackLow, &mainStackHigh);
+        stackCopy.resize(std::min<size_t>(mainStackHigh - mainStackLow, 4 * 1024 * 1024));
+        heartbeat();
+        std::thread(hangWatchdogLoop).detach();
+    }
+
+    void HangWatchdog::heartbeat()
+    {
+        HangWatchdogState::heartbeatMs.store(GetTickCount64());
+    }
+
+    void HangWatchdog::setPhase(const char* newPhase)
+    {
+        HangWatchdogState::phase.store(newPhase);
+    }
+
+    void HangWatchdog::logCurrentStack(const char* prefix)
+    {
+        CONTEXT context{};
+        RtlCaptureContext(&context);
+        logStackTrace(&context, prefix);
+    }
 #else
     static void installCrashDiagnostics()
     {
     }
+
+    void HangWatchdog::start() {}
+    void HangWatchdog::heartbeat() {}
+    void HangWatchdog::setPhase(const char*) {}
+    void HangWatchdog::logCurrentStack(const char*) {}
 #endif
 
     static uint16_t _time_since_last_tick; // 0x0050C19C
@@ -749,6 +901,7 @@ namespace OpenLoco
     {
         for (int32_t i = 0; i < count; i++)
         {
+            HangWatchdog::heartbeat();
             tickLogic();
         }
     }
@@ -1167,6 +1320,7 @@ namespace OpenLoco
             // thinking over a confirmation was enough to end the game. Keep the connection
             // alive; game commands still only execute in tickLogic, not in here.
             Network::update();
+            HangWatchdog::heartbeat();
             if (!tickAction())
             {
                 break;
@@ -1191,6 +1345,7 @@ namespace OpenLoco
         {
             tweener.preTick();
 
+            HangWatchdog::setPhase("tick");
             tick();
             _accumulator -= UpdateTime;
 
@@ -1199,6 +1354,7 @@ namespace OpenLoco
 
         tweener.tween(alpha);
 
+        HangWatchdog::setPhase("render");
         Ui::render();
     }
 
@@ -1213,9 +1369,11 @@ namespace OpenLoco
         }
         else
         {
+            HangWatchdog::setPhase("tick");
             tick();
             _accumulator -= UpdateTime;
 
+            HangWatchdog::setPhase("render");
             Ui::render();
         }
     }
@@ -1247,10 +1405,14 @@ namespace OpenLoco
         CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
         initialise();
+        HangWatchdog::start();
 
+        HangWatchdog::setPhase("messages");
         while (Input::processMessages())
         {
+            HangWatchdog::heartbeat();
             update();
+            HangWatchdog::setPhase("messages");
         }
 
 #ifdef _WIN32
@@ -1296,6 +1458,8 @@ namespace OpenLoco
                 Logging::info("File loaded. Starting simulation.");
             }
         }
+        HangWatchdog::start();
+        HangWatchdog::setPhase("simulate");
         tickLogic(ticks);
     }
 

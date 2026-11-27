@@ -136,7 +136,7 @@ namespace OpenLoco::Paint
         // Multiplayer edition: stations shine at night (Graphics/Lights.h).
         if (Lights::isCapturing() && !elStation.isGhost())
         {
-            const auto tile = session.getSpritePosition();
+            const auto tile = session.getUnkPosition(); // the tile being painted (getSpritePosition is only set for entities)
             const auto centre = World::Pos3(tile.x + 16, tile.y + 16, elStation.baseHeight());
             switch (elStation.stationType())
             {

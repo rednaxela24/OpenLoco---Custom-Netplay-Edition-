@@ -20,6 +20,58 @@ namespace OpenLoco::DayNight
 
     static std::array<std::array<uint8_t, 256>, kSteps + 1> _maps{};
     static bool _mapsBuilt = false;
+    // Lit versions of the current step's map, one per light level (Lights.h). Rebuilt when
+    // the step changes, which happens a few times per game day at most.
+    static std::array<std::array<uint8_t, 256>, kLightLevels + 1> _litMaps{};
+    static int _litMapsStep = -1;
+
+    static uint8_t nearestColour(float r, float g, float b)
+    {
+        const auto palette = Gfx::getRgbaPalette();
+        int best = kFirstColour;
+        float bestDistance = std::numeric_limits<float>::max();
+        for (int j = kFirstColour; j <= kLastColour; j++)
+        {
+            const auto& d = palette[j];
+            const float dr = d.r - r;
+            const float dg = d.g - g;
+            const float db = d.b - b;
+            const float distance = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = j;
+            }
+        }
+        return static_cast<uint8_t>(best);
+    }
+
+    // Light of an incandescent lamp: the day colour, tinted warm, blended into the night
+    // colour. At the full level it is 85 % lamp light - never brighter than the day.
+    static void buildLitMaps(uint8_t step)
+    {
+        const auto palette = Gfx::getRgbaPalette();
+        for (int level = 0; level <= kLightLevels; level++)
+        {
+            auto& map = _litMaps[level];
+            const float a = 0.85f * level / kLightLevels;
+            for (int i = 0; i < 256; i++)
+            {
+                if (level == 0 || i < kFirstColour || i > kLastColour)
+                {
+                    map[i] = _maps[step][i];
+                    continue;
+                }
+                const auto& day = palette[i];
+                const auto& night = palette[_maps[step][i]];
+                const float r = night.r * (1.0f - a) + std::min(255.0f, day.r * 1.05f) * a;
+                const float g = night.g * (1.0f - a) + day.g * 0.88f * a;
+                const float b = night.b * (1.0f - a) + day.b * 0.62f * a;
+                map[i] = nearestColour(r, g, b);
+            }
+        }
+        _litMapsStep = step;
+    }
     static uint8_t _lastStep = 0;
 
     // The palette only changes for the intro, so the tables are built once, on first use in a
@@ -114,7 +166,7 @@ namespace OpenLoco::DayNight
         return static_cast<uint8_t>(std::lround(darkness() * kSteps));
     }
 
-    void apply(const Gfx::RenderTarget& rt)
+    void apply(const Gfx::RenderTarget& rt, const uint8_t* lightMap)
     {
         const auto step = currentStep();
         if (step == 0 || rt.bits == nullptr || rt.zoomLevel != 0)
@@ -126,12 +178,27 @@ namespace OpenLoco::DayNight
             buildMaps();
         }
         const auto& map = _maps[step];
+        if (lightMap != nullptr && _litMapsStep != step)
+        {
+            buildLitMaps(step);
+        }
         uint8_t* row = rt.bits;
         for (int y = 0; y < rt.height; y++)
         {
-            for (int x = 0; x < rt.width; x++)
+            if (lightMap == nullptr)
             {
-                row[x] = map[row[x]];
+                for (int x = 0; x < rt.width; x++)
+                {
+                    row[x] = map[row[x]];
+                }
+            }
+            else
+            {
+                const uint8_t* lit = lightMap + static_cast<size_t>(y) * rt.width;
+                for (int x = 0; x < rt.width; x++)
+                {
+                    row[x] = lit[x] == 0 ? map[row[x]] : _litMaps[lit[x]][row[x]];
+                }
             }
             row += rt.width + rt.pitch;
         }

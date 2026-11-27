@@ -3,6 +3,8 @@
 #include "Game.h"
 #include "GameStateFlags.h"
 #include "Graphics/Gfx.h"
+#include "Entities/Entity.h"
+#include "Graphics/Lights.h"
 #include "Graphics/PaletteMap.h"
 #include "Graphics/RenderTarget.h"
 #include "Graphics/TextRenderer.h"
@@ -960,7 +962,25 @@ namespace OpenLoco::Paint
         return false;
     }
 
-    static void drawStruct(const Gfx::RenderTarget& rt, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const bool shouldCull)
+    // Silhouette of a sprite in the light tag buffer (Graphics/Lights.h). See-through
+    // (culled) and blended sprites hide nothing, they are left out.
+    static void drawTag(Gfx::DrawingContext* tagCtx, const Ui::Point& pos, const ImageId& imageId, const PaintStruct& ps, const bool shouldCull)
+    {
+        if (tagCtx == nullptr || shouldCull || imageId.isBlended())
+        {
+            return;
+        }
+        uint8_t tag = Lights::kTagGround;
+        if (Lights::isObjectType(ps.type))
+        {
+            tag = ps.type == Ui::ViewportInteraction::InteractionItem::entity && ps.entity != nullptr
+                ? Lights::ownerOfEntity(enumValue(ps.entity->id))
+                : Lights::ownerOfTile(ps.mapPos);
+        }
+        tagCtx->drawImageSolid(pos, ImageId(imageId.getIndex()), tag);
+    }
+
+    static void drawStruct(const Gfx::RenderTarget& rt, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const bool shouldCull, Gfx::DrawingContext* tagCtx)
     {
         auto imageId = ps.imageId;
 
@@ -985,9 +1005,10 @@ namespace OpenLoco::Paint
         {
             drawingCtx.drawImage(imagePos, imageId);
         }
+        drawTag(tagCtx, imagePos, imageId, ps, shouldCull);
     }
 
-    static void drawAttachStruct(const Gfx::RenderTarget& rt, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const AttachedPaintStruct& attachPs, const bool shouldCull)
+    static void drawAttachStruct(const Gfx::RenderTarget& rt, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const AttachedPaintStruct& attachPs, const bool shouldCull, Gfx::DrawingContext* tagCtx)
     {
         auto imageId = attachPs.imageId;
 
@@ -1010,9 +1031,10 @@ namespace OpenLoco::Paint
         {
             drawingCtx.drawImage(imagePos, imageId);
         }
+        drawTag(tagCtx, imagePos, imageId, ps, shouldCull);
     }
 
-    static void drawAllAttachedStructs(const Gfx::RenderTarget& rt, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const Ui::ViewportFlags viewFlags)
+    static void drawAllAttachedStructs(const Gfx::RenderTarget& rt, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const Ui::ViewportFlags viewFlags, Gfx::DrawingContext* tagCtx)
     {
         for (const auto* attachPs = ps.attachedPS; attachPs != nullptr; attachPs = attachPs->next)
         {
@@ -1024,12 +1046,12 @@ namespace OpenLoco::Paint
                     continue;
                 }
             }
-            drawAttachStruct(rt, drawingCtx, ps, *attachPs, shouldCullAttach);
+            drawAttachStruct(rt, drawingCtx, ps, *attachPs, shouldCullAttach, tagCtx);
         }
     }
 
     // 0x0045EA23
-    void PaintSession::drawStructs(Gfx::DrawingContext& drawingCtx)
+    void PaintSession::drawStructs(Gfx::DrawingContext& drawingCtx, Gfx::DrawingContext* tagCtx)
     {
         const Gfx::RenderTarget& rt = drawingCtx.currentRenderTarget();
 
@@ -1045,7 +1067,7 @@ namespace OpenLoco::Paint
                 }
             }
 
-            drawStruct(rt, drawingCtx, *ps, shouldCull);
+            drawStruct(rt, drawingCtx, *ps, shouldCull, tagCtx);
 
             // Draw any children this might have
             for (const auto* childPs = ps->children; childPs != nullptr; childPs = childPs->children)
@@ -1060,13 +1082,13 @@ namespace OpenLoco::Paint
                     }
                 }
 
-                drawStruct(rt, drawingCtx, *childPs, shouldCullChild);
+                drawStruct(rt, drawingCtx, *childPs, shouldCullChild, tagCtx);
 
-                drawAllAttachedStructs(rt, drawingCtx, *childPs, _viewFlags);
+                drawAllAttachedStructs(rt, drawingCtx, *childPs, _viewFlags, tagCtx);
             }
 
             // Draw any attachments to the struct
-            drawAllAttachedStructs(rt, drawingCtx, *ps, _viewFlags);
+            drawAllAttachedStructs(rt, drawingCtx, *ps, _viewFlags, tagCtx);
         }
     }
 

@@ -1,4 +1,7 @@
 #include "PaintBuilding.h"
+#include "Map/Tile.h"
+#include "Map/TileManager.h"
+#include <limits>
 #include "Graphics/RenderTarget.h"
 #include "Map/BuildingElement.h"
 #include "Objects/BuildingObject.h"
@@ -164,6 +167,24 @@ namespace OpenLoco::Paint
         }
     }
 
+    // Whether the same building continues on this tile (a part of a 2x2 building).
+    static bool sameBuildingOn(const World::Pos2& pos, const World::BuildingElement& elBuilding)
+    {
+        if (!World::validCoords(pos))
+        {
+            return false;
+        }
+        for (auto& el : World::TileManager::get(pos))
+        {
+            auto* other = el.as<World::BuildingElement>();
+            if (other != nullptr && other->objectId() == elBuilding.objectId() && other->baseZ() == elBuilding.baseZ())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // 0x0042C6C4
     void paintBuilding(PaintSession& session, const World::BuildingElement& elBuilding)
     {
@@ -175,23 +196,49 @@ namespace OpenLoco::Paint
             // Multiplayer edition: the headquarters' windows are lit at night.
             if (Lights::isCapturing() && !elBuilding.isGhost())
             {
-                const auto tile = session.getSpritePosition();
-                Lights::addAtWorld(World::Pos3(tile.x + 16, tile.y + 16, elBuilding.baseHeight() + 24), session.getRotation(), Lights::Kind::building);
+                const auto tile = session.getUnkPosition(); // the tile being painted (getSpritePosition is only set for entities)
+                Lights::addAtWorld(World::Pos3(tile.x + 16, tile.y + 16, elBuilding.baseHeight() + 24), session.getRotation(), Lights::Kind::building, Lights::ownerOfTile(tile));
             }
         }
         // Multiplayer edition (v4.5): lit windows in town buildings. The game does not know where
-        // a building has windows, so the glow sits in the middle of the building, half way up,
-        // and only in about two out of three of them - every house lit looks like a fairground.
-        // Which ones is fixed by the tile position, so a house does not flicker on and off.
+        // a building has windows, and only about two out of three of them are lit - every house
+        // lit looks like a fairground. Which ones is fixed by the tile position, so a house does
+        // not flicker on and off.
+        // v4.7: the light sits low at the corner facing the viewer, so it falls on the two front
+        // walls (ground floor windows). In the middle of the building, half way up, it landed on
+        // the roofs of tall buildings as round spots - the clearance height is lower than what
+        // the sprite shows.
         else if (Lights::isCapturing() && !elBuilding.isGhost() && elBuilding.isConstructed()
                  && !buildingObj->hasFlags(BuildingObjectFlags::miscBuilding))
         {
-            const auto tile = session.getSpritePosition();
+            const auto tile = session.getUnkPosition(); // the tile being painted (getSpritePosition is only set for entities)
             const uint32_t hash = (static_cast<uint32_t>(tile.x) * 2654435761u) ^ (static_cast<uint32_t>(tile.y) * 40503u);
             if ((hash >> 8) % 3 != 0)
             {
-                const auto halfHeight = std::max<int32_t>(4, (elBuilding.clearHeight() - elBuilding.baseHeight()) / 2);
-                Lights::addAtWorld(World::Pos3(tile.x + 16, tile.y + 16, elBuilding.baseHeight() + halfHeight), session.getRotation(), Lights::Kind::houseWindow);
+                // The corner lowest on screen is the one nearest the viewer.
+                World::Pos3 front{};
+                World::Pos2 frontCorner{};
+                int32_t frontY = std::numeric_limits<int32_t>::min();
+                for (const auto corner : { World::Pos2(4, 4), World::Pos2(28, 4), World::Pos2(4, 28), World::Pos2(28, 28) })
+                {
+                    const World::Pos3 candidate(tile.x + corner.x, tile.y + corner.y, elBuilding.baseHeight() + 6);
+                    const auto screenY = World::gameToScreen(candidate, session.getRotation()).y;
+                    if (screenY > frontY)
+                    {
+                        frontY = screenY;
+                        front = candidate;
+                        frontCorner = corner;
+                    }
+                }
+                // Of a 2x2 building only the front tile: the corners of the others lie under
+                // its roof, seen from above.
+                const World::Pos2 stepX(frontCorner.x > 16 ? World::kTileSize : -World::kTileSize, 0);
+                const World::Pos2 stepY(0, frontCorner.y > 16 ? World::kTileSize : -World::kTileSize);
+                const World::Pos2 here(tile.x, tile.y);
+                if (!sameBuildingOn(here + stepX, elBuilding) && !sameBuildingOn(here + stepY, elBuilding))
+                {
+                    Lights::addAtWorld(front, session.getRotation(), Lights::Kind::houseWindow, Lights::ownerOfTile(here));
+                }
             }
         }
 

@@ -830,6 +830,47 @@ anderen, denn beide steuern Firma 0. Jetzt (`NetworkClient.cpp`,
 `Flags::noErrorWindow`, eigene setzen vorher den allgemeinen Titel „Aktion
 nicht möglich…" (`StringIds::cannot_carry_out_action`).
 
+### 29. Sechstes Internet-Spiel: Host fror ein, KI las über den Kartenrand (v4.7, 27.11.2026, Netzwerkversion 11)
+
+**Der Hänger.** Mitten im Spiel blieb das Fenster des Hosts stehen. Im
+Host-Log (`openloco_2026-11-27_21_01_53.log`) steht danach nichts mehr außer
+einer `MEM-DEBUG`-Zeile des Empfangs-Threads um 22:44:18 – der Hauptthread
+stand, der Netzwerk-Thread lief weiter. Letzter Befehl: idx 966,
+`vehicleChangeRunningMode` von gm20 bei Tick 40846, Sekunden nachdem er
+einen neuen Zug aufs Gleis gesetzt hatte (idx 965). Das Log des Mitspielers
+(`openloco_2026-11-27_21_02_15.log`, Uhr rund 3 s hinter dem Host) zeigt:
+sein Spiel lief weiter, bekam aber keine Ticks mehr; um 22:44:19 drückte er
+von Hand „Neu synchronisieren" (kein `AUTO-RESYNC` davor), die Welt kam
+nie an, 15 s später Timeout. Kein Absturz also, sondern ein Hänger – und
+dafür gab es keine Diagnose: `CRASH-STACK` und `THROW-STACK` schreiben nur,
+wenn eine Ausnahme fliegt.
+
+Nachstellen ging nicht: Der Zug entstand erst nach dem letzten Autosave
+(22:41), und ohne die Befehle läuft die Simulation anders. Darum jetzt ein
+**Hänger-Wächter** (`HangWatchdog.h`, umgesetzt in `OpenLoco.cpp` neben dem
+Crash-Code): ein eigener Thread, dem die Hauptschleife jeden Durchlauf ein
+Lebenszeichen gibt (auch in Dialog-Schleifen und im `simulate`-Modus).
+Bleibt es 10 s aus, hält er den Hauptthread für Mikrosekunden an, kopiert
+Register und Stack in einen vorher angelegten Puffer (währenddessen keine
+Speicheranforderung – der Hauptthread könnte die Heap-Sperre halten), lässt
+ihn weiterlaufen und schreibt den Stack als `HANG-STACK` mit Funktion und
+Quellzeile, wieder nach 30 s und 120 s (bewegt er sich?). `HANG-END`, wenn
+es weitergeht. Dazu die Phase (`tick`, `render`, `messages`, `simulate`), in
+der er hing. Beim nächsten Hänger steht damit die Stelle im Log.
+
+**Kartenrand.** Alle paar Minuten schrieben **beide** Seiten im selben
+Moment 5–15 Zeilen `Attempted to get tile out of bounds!` (Zeilen 384/385
+einer 384er-Karte, Spalte -1) – also Simulation. Mit einem neuen
+`TILE-OOB-STACK` (Stack beim ersten Mal je Schub, höchstens fünf pro Lauf)
+und dem Autosave von 22:41 im `simulate`-Modus war der Verursacher nach
+Sekunden da: `CompanyAi.cpp`, `isSuitableForStation` (aus
+`setupIntraCityBasicStations`). Die KI zählt Gebäude in einem 5×5-Quadrat
+um einen möglichen Bahnhofsplatz, bei Städten am Kartenrand reichte das
+Quadrat über den Rand. Jetzt `getClampedRange`. Für Kacheln jenseits der
+letzten Zeile und vor Spalte 0 ändert sich nichts (die zählten leer), für
+Kacheln jenseits der letzten **Spalte** las das Original Speicher der
+nächsten Zeile – darum vorsichtshalber **Netzwerkversion 11**.
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -837,9 +878,55 @@ nicht möglich…" (`StringIds::cannot_carry_out_action`).
 - **Erleuchtete Hausfenster** (v4.5, `Paint/PaintBuilding.cpp`, Lichtart
   `houseWindow`). Fertig gebaute Stadtgebäude (keine Sonderbauten) leuchten
   nachts warm, etwa zwei von drei; welche, legt die Kachelposition fest,
-  damit nichts flackert. Das Spiel weiß nicht, wo ein Gebäude Fenster hat,
-  darum sitzt der Schein mittig auf halber Höhe. Licht-Masken für eigene
+  damit nichts flackert. Das Spiel weiß nicht, wo ein Gebäude Fenster hat;
+  seit v4.7 sitzt der Schein unten an der Ecke zum Betrachter (Erdgeschoss),
+  bei 2×2-Gebäuden nur an der vordersten Kachel. Licht-Masken für eigene
   Häuser (genaue Fensterlage) wären der nächste Schritt.
+
+- **Licht wie Licht statt Scheiben** (v4.7, `Graphics/Lights.cpp`,
+  `Graphics/DayNight.cpp`, `Paint/Paint.cpp`, `Viewport.cpp`). Rückmeldung
+  der Spieler: die Lichter sähen aus wie UFOs, gingen durch Häuser und die
+  Tram, die Lok sei dunkel. Vier Ursachen, vier Änderungen:
+  - **Aufhellen → Nacht zurücknehmen.** Bis v4.6 malte jedes Licht nach der
+    Abdunklung eine aufgehellte Scheibe mit weißem Kern – heller als am Tag.
+    Jetzt baut `Lights::buildLightMap` vor `DayNight::apply` eine Lichtkarte
+    (0..8 je Bildpunkt, weicher Abfall `(1-d)²`, sich überlagernde Lichter
+    addieren sich), und `apply` nimmt dort mit eigenen Tabellen die Nacht
+    teilweise zurück: Tagesfarbe, warm getönt wie Glühlicht (R×1,05, G×0,88,
+    B×0,62), höchstens 85 % – nie heller als der Tag. Die Tabellen
+    (`buildLitMaps`) werden nur beim Wechsel der Dunkelstufe neu gerechnet.
+    Danach zeichnet `Lights::drawSources` nur die Quelle selbst: ein bis
+    zwei Bildpunkte (Glühbirne, Scheinwerfer, Signal).
+  - **Verdeckung.** Jedes Sprite des Hauptfensters wird beim Zeichnen ein
+    zweites Mal als einfarbige Silhouette in einen Markierungspuffer gemalt
+    (gleiches Layout wie der Bildschirm, `Lights::tagTarget`, eine zweite
+    `SoftwareDrawingContext` je Zeichenspalte in `Viewport::paint`): 1 =
+    Boden (Gelände, Straße, Gleis, Station), 2..255 = ein bestimmtes Objekt
+    (Gebäudekachel, Baum, Fahrzeug; Wert aus Kachelposition bzw.
+    Entity-Nummer). Laternen, Bahnsteige, Häfen, Signale und Scheinwerfer
+    erhellen nur Boden-Bildpunkte – das Haus oder die Tram davor bleibt
+    dunkel, und ihre Glühbirne ist dahinter verdeckt. Fenster- und
+    Wagenlicht erhellt nur sein eigenes Objekt (vorher fiel das Fensterlicht
+    eines Hauses auf das Hochhaus davor). Läuft nur, wenn Lichter an sind
+    (ab Dunkelstufe 3), tagsüber kostet es nichts.
+  - **Falsche Position.** Haus-, HQ-, Stations- und Bahnübergangslichter
+    nahmen ihre Kachel aus `session.getSpritePosition()` – das wird aber nur
+    für Fahrzeuge gesetzt, bei Kacheln steht dort das zuletzt gezeichnete
+    Fahrzeug. Darum saßen Fensterlichter als runde Flecken auf fremden
+    Dächern und Wänden, und welches Haus leuchtet, wechselte mit dem
+    Verkehr. Jetzt `getUnkPosition()`, die Kachel, die gerade gezeichnet
+    wird. Gefunden, indem die Fensterlicht-Punkte testweise rot markiert
+    wurden (`OPENLOCO_LIGHT_KINDS`, s. u.).
+  - **Lok ohne Licht.** Der Scheinwerfer saß an der Position des
+    Zugkopf-Entities, die nicht dort liegt, wo die Lok gezeichnet wird. Jetzt
+    am vorderen Drehgestell des ersten Wagens.
+
+  Diagnose: `OPENLOCO_LIGHT_KINDS=<Bitmaske>` zeigt nur die Lichtarten mit
+  gesetztem Bit (Reihenfolge wie `Lights::Kind`: 1 Laterne, 2 Bahnsteig,
+  4 Flugfeld, 8 Hafen, 16 HQ, 32 Scheinwerfer, 64 Wagenfenster, 128/256
+  Signal rot/grün, 512 Bahnübergang, 1024 Hausfenster). Zusammen mit
+  `OPENLOCO_FORCE_NIGHT=8` und einem Screenshot lässt sich jede Lichtart
+  einzeln ansehen.
 
 - **Signale und Bahnübergänge leuchten** (v4.4, `Paint/PaintSignal.cpp`,
   `Paint/PaintRoad.cpp::paintLevelCrossing`). Der Signalkopf (oberes Ende
@@ -1525,6 +1612,8 @@ lässt sich nur im Vergleich finden.
 | `FOOD-BRAND` | beim Laden einer älteren Welt bekamen N Lebensmittelfabriken eine Marke; oder kein freier Name (`keeping the plain name`) |
 | `SHOWCASE:` | `--showcase`: Objekt ins Szenario aufgenommen (Nummer), wie viele Stücke wo gebaut wurden, Farbmaske und Farben je Zeile; oder warum nicht (nicht im Objektindex, Objektgrenze, kein freies Land) |
 | `UPNP:` | Portfreigabe des Hosts: angefragt, `router forwards UDP … to …`, `failed - Grund`, entfernt, im Menü umgeschaltet |
+| `HANG` / `HANG-STACK` / `HANG-END` | seit v4.7: der Hauptthread hat 10 s (dann 30, 120 s) keinen Durchlauf beendet; Phase (`tick`/`render`/`messages`/`simulate`), Tick und sein Stack mit Funktion und Quellzeile. `HANG-END`: er läuft wieder, mit Dauer (Abschnitt 29) |
+| `TILE-OOB-STACK` | seit v4.7: Stack zu `Attempted to get tile out of bounds!`, einmal je Schub, höchstens fünf pro Lauf (Abschnitt 29) |
 | `TICK-SLOW` | ein Teilschritt eines Ticks brauchte über 250 ms — zeigt Hänger mit Namen |
 | `CRASH` / `CRASH-STACK` | Stacktrace mit Funktion und Quellzeile, aufgelöst über die `OpenLoco.pdb` neben der exe; jede Zeile trägt zusätzlich `[exe+0x…]`, damit sich ein Stack ohne pdb nachträglich mit der pdb des Releases auflösen lässt |
 | `THROW-STACK` | Stacktrace **im Moment des Werfens** einer C++-Ausnahme (Vectored Exception Handler), höchstens 10 pro Lauf, `GameException` ausgenommen. Nötig, weil Ausnahmen, die erst oben in `main` gefangen werden, dort keinen Stack mehr haben. Auch abgefangene, harmlose Ausnahmen erscheinen hier — maßgeblich ist die letzte vor einem `CAUGHT AT TOP LEVEL` |
@@ -1561,7 +1650,11 @@ diff s.txt c.txt
 ## Geänderte Dateien
 
 ```
-src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln und Lichtscheine zeichnen
+src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln, Lichtkarte mit Verdeckung (Markierungspuffer), Glühbirnen
+src/OpenLoco/src/HangWatchdog.h                      Hänger-Wächter (Umsetzung in OpenLoco.cpp), HANG-STACK
+src/OpenLoco/src/Paint/Paint.cpp/.h, Viewport.cpp    Silhouetten jedes Sprites in den Licht-Markierungspuffer
+src/OpenLoco/src/World/CompanyAi/CompanyAi.cpp       isSuitableForStation mit getClampedRange (Abschnitt 29)
+src/OpenLoco/src/Map/TileManager.cpp                 TILE-OOB-STACK
 src/OpenLoco/src/Paint/PaintVehicle.cpp              Scheinwerfer, erleuchtete Personen-/Postwagen
 src/OpenLoco/src/Paint/PaintSignal.cpp               rote/grüne Signallichter; Bahnübergang blinkt (PaintRoad.cpp)
 src/OpenLoco/src/Paint/PaintRoad.cpp, PaintStation.cpp, PaintBuilding.cpp  melden Laternen, Stationen, HQ als Lichtquelle
@@ -1698,7 +1791,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **10** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **11** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -1738,12 +1831,13 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 10). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 11). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
 v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
-9, HQ-Preis; ab v4.6 Netz 10, HQ-Grundpreis und Unterhalt) spielen jeweils
+9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; ab v4.7 Netz 11,
+KI am Kartenrand) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
@@ -1820,6 +1914,10 @@ waren dafür geplant und brauchten am Ende kein neues Paket.)
      Client-Log steht dort nur ein Autosave. Ursache offen. Ansatz: mit
      `networkDesyncTrace` (Tick-Spur) nachstellen oder beim nächsten Mal
      sofort beide Spielstände sichern und mit `compare` vergleichen.
+0f. **Hänger des Hosts (Abschnitt 29):** Ursache unbekannt. Beim nächsten
+   Einfrieren steht `HANG-STACK` im Log des Hängenden – Log beider Seiten
+   sichern. Verdacht ohne Daten: Simulation des gerade gestarteten Zugs
+   (idx 965/966); der Mitspieler hing nicht, weil er den Tick nie erreichte.
 0e. **Mit v4.0 beobachten:** Gehen die Desyncs „ohne Befehl in der Nähe"
    (0, 0b, 0c) mit den Fixes aus Abschnitt 25 (KI-Ausweichen durch
    Vorschauen) und 26 (Fahrzeugvorschauen am Flughafen/Hafen) weg? Im

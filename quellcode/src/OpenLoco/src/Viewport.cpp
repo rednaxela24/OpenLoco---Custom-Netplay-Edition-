@@ -1,8 +1,10 @@
 #include "Viewport.hpp"
 #include "Config.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/Lights.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
+#include "Graphics/SoftwareDrawingContext.h"
 #include "Graphics/SoftwareDrawingEngine.h"
 #include "Graphics/TextRenderer.h"
 #include "Input.h"
@@ -261,7 +263,16 @@ namespace OpenLoco::Ui
             auto sess = Paint::PaintSession(columnRt, options);
             sess.generate();
             sess.arrangeStructs();
-            sess.drawStructs(columnDrawingCtx);
+            // Night lighting needs to know what is ground and what stands on it (Lights.h).
+            Gfx::SoftwareDrawingContext tagDrawingCtx;
+            Gfx::RenderTarget tagRt{};
+            const bool tagging = Lights::tagTarget(columnRt, tagRt);
+            if (tagging)
+            {
+                tagDrawingCtx.pushRenderTarget(tagRt);
+                tagDrawingCtx.clearSingle(0);
+            }
+            sess.drawStructs(columnDrawingCtx, tagging ? &tagDrawingCtx : nullptr);
             // Climate code used to draw here.
 
             if (!SceneManager::isTitleMode())

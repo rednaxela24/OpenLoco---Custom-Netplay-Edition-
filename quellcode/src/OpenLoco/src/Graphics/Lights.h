@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Ui/ViewportInteraction.h"
 #include "Viewport.hpp"
 #include <OpenLoco/Engine/World.hpp>
 #include <cstdint>
@@ -7,15 +8,18 @@
 namespace OpenLoco::Gfx
 {
     class DrawingContext;
+    struct RenderTarget;
 }
 
 // Multiplayer edition: lights at night (v4.2 on, see Graphics/DayNight.h).
 //
 // The paint code knows exactly what is visible and where: while the main window draws the
 // world it reports light sources here (street lamps, platforms, airfields, docks, the
-// headquarters). After the night darkening the main window draws a glow round each of them.
-// Lights are drawn on top of everything, a house in front does not hide a lamp behind it;
-// at this size that is not noticeable. Purely visual, no game state.
+// headquarters). From that a light map is built: around each light the night darkening is
+// partly lifted, warm tinted, fading softly (v4.7; before that a bright disc was drawn on top,
+// "looks like UFOs"). Then the lamps themselves get a pixel or two.
+// Lights are not hidden by a house in front of them; at this size that is not noticeable.
+// Purely visual, no game state.
 namespace OpenLoco::Lights
 {
     enum class Kind : uint8_t
@@ -35,14 +39,34 @@ namespace OpenLoco::Lights
 
     // Only the main window's world drawing is recorded, not the small views in other windows.
     void beginCapture();
+
+    // v4.7, occlusion: while the world is drawn, every sprite is drawn a second time into a
+    // tag buffer, as a silhouette in one value - ground (surface, road, track, station) or the
+    // object it belongs to (a building tile, a tree, a vehicle; 2..255 from its position or
+    // entity id). A street lamp then only lights ground pixels, so the house or tram in front of
+    // it stays dark (the players: "the light goes through the houses"), and a lit window only
+    // its own house, not the tower block in front of it.
+    constexpr uint8_t kTagGround = 1;
+    constexpr uint8_t kTagObject = 2; // shapes: "lights its owner"; tags: 2..255 = owners
+    // For a column render target of the main viewport: the same target in the tag buffer.
+    bool tagTarget(const Gfx::RenderTarget& column, Gfx::RenderTarget& out);
+    bool isObjectType(Ui::ViewportInteraction::InteractionItem type);
+    uint8_t ownerOfTile(const World::Pos2& tile);
+    uint8_t ownerOfEntity(uint16_t entityId);
     void endCapture();
     bool isCapturing();
 
     // From the paint code: a light at a viewport position (Ui::viewport_pos of a sprite)...
-    void addAtViewport(const Ui::viewport_pos& pos, Kind kind);
+    // owner: for lights of an object (windows), its tag (ownerOfTile/ownerOfEntity).
+    void addAtViewport(const Ui::viewport_pos& pos, Kind kind, uint8_t owner = 0);
     // ...or at a world position, for code that has no sprite position at hand.
-    void addAtWorld(const World::Pos3& pos, uint8_t rotation, Kind kind);
+    void addAtWorld(const World::Pos3& pos, uint8_t rotation, Kind kind, uint8_t owner = 0);
 
-    // Draws the recorded lights (when it is dark enough) and forgets them.
-    void draw(Gfx::DrawingContext& drawingCtx, const Ui::Viewport& viewport, uint8_t darknessStep);
+    // After the world is drawn, before DayNight::apply: one value per render target pixel
+    // (0..DayNight::kLightLevels), or nullptr when nothing is lit.
+    const uint8_t* buildLightMap(const Gfx::RenderTarget& rt, const Ui::Viewport& viewport, uint8_t darknessStep);
+
+    // After DayNight::apply: the light sources themselves (bulb, headlight, signal), then the
+    // recorded lights are forgotten.
+    void drawSources(Gfx::DrawingContext& drawingCtx, const Ui::Viewport& viewport, uint8_t darknessStep);
 }

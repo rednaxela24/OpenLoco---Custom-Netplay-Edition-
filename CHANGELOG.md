@@ -7,6 +7,38 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.7 - 2026-11-27
+
+Schönere Lichter bei Nacht, ein Wächter gegen Einfrieren und ein KI-Fehler
+am Kartenrand. **Netzwerkversion 11:** Host und Mitspieler brauchen beide
+v4.7, mit v4.6 kann man sich nicht mehr verbinden.
+
+- **Licht wie echtes Licht statt „UFOs":** Bisher malte jedes Licht eine
+  helle Scheibe mit weißem Kern über das Nachtbild. Jetzt nimmt eine Lampe
+  um sich herum die Nacht zurück: Boden und Straße zeigen dort ihre echten
+  Farben, warm getönt wie Glühlicht, mit weichem Rand – nie heller als am
+  Tag. Die Lampe selbst ist nur noch ein kleiner warmer Punkt.
+- **Licht geht nicht mehr durch Häuser und Fahrzeuge:** Laternen, Bahnsteige
+  und Scheinwerfer beleuchten nur noch Boden, Straße und Gleise. Ein Haus
+  oder eine Tram vor der Lampe bleibt dunkel, und die Lampe ist dahinter
+  verdeckt.
+- **Fensterlicht am richtigen Haus:** Die Lichter in Hausfenstern saßen oft
+  als runde Flecken auf fremden Dächern und Wänden und wechselten mit dem
+  Verkehr – sie nahmen ihre Position versehentlich vom zuletzt gezeichneten
+  Fahrzeug. Jetzt leuchtet das Erdgeschoss des eigenen Hauses, bei großen
+  Gebäuden nur vorne, und nur dieses Haus.
+- **Die Lok hat wieder Licht:** Der Scheinwerfer sitzt jetzt vorne an der
+  Lok statt an einer unsichtbaren Stelle des Zuges.
+- **Wächter gegen Einfrieren:** Im letzten Spiel blieb das Spiel des Hosts
+  plötzlich stehen, ohne Absturzmeldung – die Ursache stand nirgends. Jetzt
+  merkt ein Wächter, wenn das Spiel 10 Sekunden lang steht, und schreibt
+  genau auf, wo es hängt (`HANG-STACK` im Log). Friert es wieder ein: bitte
+  das Log beider Spieler schicken.
+- **KI las über den Kartenrand:** Alle paar Minuten standen im Log
+  Fehlermeldungen „tile out of bounds". Die KI prüfte bei Städten am
+  Kartenrand Bauplätze, die halb neben der Karte lagen. Behoben – das ist
+  auch der Grund für die neue Netzwerkversion.
+
 ## v4.6 - 2026-11-27
 
 Das Hauptquartier bekommt einen echten Preis und Unterhalt.

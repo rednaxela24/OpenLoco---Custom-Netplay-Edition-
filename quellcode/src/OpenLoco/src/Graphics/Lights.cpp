@@ -1,14 +1,16 @@
 #include "Lights.h"
+#include "Colour.h"
 #include "DayNight.h"
 #include "DrawingContext.h"
 #include "Gfx.h"
-#include "Colour.h"
 #include "Map/Tile.h"
 #include "RenderTarget.h"
+#include "SoftwareDrawingEngine.h"
 #include <algorithm>
 #include <array>
-#include <limits>
+#include <cstdlib>
 #include <mutex>
+#include <optional>
 #include <vector>
 
 namespace OpenLoco::Lights
@@ -17,6 +19,7 @@ namespace OpenLoco::Lights
     {
         Ui::viewport_pos pos;
         Kind kind;
+        uint8_t owner;
     };
 
     static bool _capturing = false;
@@ -24,70 +27,102 @@ namespace OpenLoco::Lights
     // Viewport::paint draws the world in several threads at once (chunks of the render target),
     // and each of them reports its lights - the first version crashed in vector::push_back.
     static std::mutex _lightsMutex;
+    // Per pixel of the main window's render target: how much the night is lifted there
+    // (0..DayNight::kLightLevels). Kept between frames so it is not reallocated every frame.
+    static std::vector<uint8_t> _lightMap;
 
-    // Warm brightening, three strengths (outer ring to centre), built from the palette like
-    // the night tables. Index 0 is the identity.
-    static constexpr int kGlowLevels = 3;
-    static std::array<std::array<uint8_t, 256>, kGlowLevels + 1> _glow{};
-    static uint8_t _warmCore = 0;
-    static uint8_t _whiteCore = 0;
-    static uint8_t _redCore = 0;
-    static uint8_t _greenCore = 0;
-    static bool _built = false;
+    // v4.7: what lies on each screen pixel, ground or object (Lights.h, kTagGround/kTagObject).
+    // Same layout as the screen buffer, so a render target into the screen maps 1:1.
+    static std::vector<uint8_t> _tags;
+    static const uint8_t* _screenBits = nullptr;
+    static size_t _screenSize = 0;
+    static bool _tagging = false;
 
-    static uint8_t nearest(float r, float g, float b)
+    static bool lightsOn(uint8_t darknessStep)
     {
-        const auto palette = Gfx::getRgbaPalette();
-        int best = 10;
-        float bestDistance = std::numeric_limits<float>::max();
-        for (int j = 10; j <= 245; j++)
-        {
-            const auto& d = palette[j];
-            const float dr = d.r - r;
-            const float dg = d.g - g;
-            const float db = d.b - b;
-            const float distance = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = j;
-            }
-        }
-        return static_cast<uint8_t>(best);
-    }
-
-    static void build()
-    {
-        const auto palette = Gfx::getRgbaPalette();
-        for (int level = 0; level <= kGlowLevels; level++)
-        {
-            for (int i = 0; i < 256; i++)
-            {
-                if (level == 0 || i < 10 || i > 245)
-                {
-                    _glow[level][i] = static_cast<uint8_t>(i);
-                    continue;
-                }
-                const auto& c = palette[i];
-                const float gain = 1.0f + 0.45f * level;
-                _glow[level][i] = nearest(std::min(255.0f, c.r * gain + 40.0f * level),
-                    std::min(255.0f, c.g * gain + 28.0f * level),
-                    std::min(255.0f, c.b * gain + 6.0f * level));
-            }
-        }
-        // Fixed shades for the cores: the nearest palette colour to pure white turned out to be
-        // a pale green (night screenshot of Oil Oasis, 27.11.2026).
-        _warmCore = Colours::getShade(Colour::yellow, 9);
-        _whiteCore = Colours::getShade(Colour::white, 9);
-        _redCore = Colours::getShade(Colour::red, 9);
-        _greenCore = Colours::getShade(Colour::green, 9);
-        _built = true;
+        // Lights come on at dusk; before that the pools would only blur the picture.
+        return darknessStep >= 3;
     }
 
     void beginCapture()
     {
         _lights.clear();
+        const auto& screen = Gfx::getDrawingEngine().getScreenRT();
+        _screenBits = screen.bits;
+        _screenSize = screen.bits != nullptr ? static_cast<size_t>(screen.width + screen.pitch) * screen.height : 0;
+        if (_tags.size() != _screenSize)
+        {
+            _tags.assign(_screenSize, 0);
+        }
+        // The silhouettes cost a second pass over every sprite; only worth it with lights on.
+        _tagging = lightsOn(DayNight::currentStep());
         _capturing = true;
+    }
+
+    // Offset of a render target's first pixel in the screen buffer, if it lies inside.
+    static std::optional<size_t> screenOffset(const Gfx::RenderTarget& rt)
+    {
+        if (_screenBits == nullptr || rt.bits == nullptr || rt.bits < _screenBits || rt.bits >= _screenBits + _screenSize)
+        {
+            return std::nullopt;
+        }
+        return static_cast<size_t>(rt.bits - _screenBits);
+    }
+
+    bool tagTarget(const Gfx::RenderTarget& column, Gfx::RenderTarget& out)
+    {
+        if (!_capturing || !_tagging || _tags.empty())
+        {
+            return false;
+        }
+        const auto offset = screenOffset(column);
+        if (!offset)
+        {
+            return false;
+        }
+        // The last row must fit as well (pitch is "stride - width" of the zoomed picture).
+        const size_t stride = static_cast<size_t>((column.width >> column.zoomLevel) + column.pitch);
+        const size_t rows = static_cast<size_t>(column.height >> column.zoomLevel);
+        if (rows > 0 && *offset + (rows - 1) * stride + (column.width >> column.zoomLevel) > _screenSize)
+        {
+            return false;
+        }
+        out = column;
+        out.bits = _tags.data() + *offset;
+        return true;
+    }
+
+    bool isObjectType(Ui::ViewportInteraction::InteractionItem type)
+    {
+        using Ui::ViewportInteraction::InteractionItem;
+        switch (type)
+        {
+            case InteractionItem::entity:
+            case InteractionItem::building:
+            case InteractionItem::industry:
+            case InteractionItem::industryTree:
+            case InteractionItem::headquarterBuilding:
+            case InteractionItem::tree:
+            case InteractionItem::wall:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    static uint8_t ownerFromHash(uint32_t hash)
+    {
+        return static_cast<uint8_t>(kTagObject + (hash >> 8) % 254);
+    }
+
+    uint8_t ownerOfTile(const World::Pos2& tile)
+    {
+        return ownerFromHash(static_cast<uint32_t>(tile.x / 32) * 2654435761u ^ static_cast<uint32_t>(tile.y / 32) * 40503u);
+    }
+
+    uint8_t ownerOfEntity(uint16_t entityId)
+    {
+        return ownerFromHash((static_cast<uint32_t>(entityId) + 0x9E37u) * 2654435761u);
     }
 
     void endCapture()
@@ -100,141 +135,206 @@ namespace OpenLoco::Lights
         return _capturing;
     }
 
-    void addAtViewport(const Ui::viewport_pos& pos, Kind kind)
+    void addAtViewport(const Ui::viewport_pos& pos, Kind kind, uint8_t owner)
     {
         if (!_capturing)
+        {
+            return;
+        }
+        // Diagnostics: OPENLOCO_LIGHT_KINDS=<bit mask of Kind> shows only those kinds.
+        static const uint32_t kindMask = []() -> uint32_t {
+            const char* value = std::getenv("OPENLOCO_LIGHT_KINDS");
+            return value != nullptr && value[0] != 0 ? static_cast<uint32_t>(std::strtoul(value, nullptr, 0)) : 0xFFFFFFFFu;
+        }();
+        if ((kindMask & (1u << static_cast<uint32_t>(kind))) == 0)
         {
             return;
         }
         std::lock_guard lock(_lightsMutex);
         if (_lights.size() < 4096)
         {
-            _lights.push_back(Light{ pos, kind });
+            _lights.push_back(Light{ pos, kind, owner });
         }
     }
 
-    void addAtWorld(const World::Pos3& pos, uint8_t rotation, Kind kind)
+    void addAtWorld(const World::Pos3& pos, uint8_t rotation, Kind kind, uint8_t owner)
     {
         if (_capturing)
         {
-            addAtViewport(World::gameToScreen(pos, rotation), kind);
+            addAtViewport(World::gameToScreen(pos, rotation), kind, owner);
         }
     }
 
-    enum class Core : uint8_t
+    enum class Bulb : uint8_t
     {
-        warm,
-        white,
+        none,
+        warm,   // incandescent / sodium lamp
+        white,  // headlight, airfield
         red,
         green,
     };
 
+    // v4.7: the v4.2-v4.6 lights painted a brightened disc with a white centre on top of the
+    // darkened picture - the players said they looked like UFOs, and they were right: a lamp
+    // does not make the ground brighter than daylight, it gives back some of its colour, warm
+    // tinted, fading softly outwards. So a light is now a pool where the night darkening is
+    // partly lifted (DayNight::apply with a light map), plus at most a pixel or two for the
+    // lamp itself.
     struct Shape
     {
-        int radius;     // at zoom 0
-        int ySquash;    // percent: glows lie flat on the ground, so they are wider than high
-        Core core;      // colour of the bright centre
-        int coreSize;   // 0 = no core
-        int maxLevel;   // strongest glow step; platforms stay softer, a row of full glows
-                        // looked like solid white discs (first night screenshot, 27.11.2026)
+        uint8_t lights; // which pixels it reaches: kTagGround (lamps light the street, not the
+                        // house or tram in front of them) or kTagObject (a window lights its own
+                        // facade, not the road)
+        int radius;    // pool radius at zoom 0, in pixels
+        int ySquash;   // percent: pools lie flat on the ground, so they are wider than high
+        int dropY;     // the pool lies this far below the reported point (lamp head -> ground)
+        int strength;  // peak lift in the centre, 0..DayNight::kLightLevels
+        Bulb bulb;     // the light source itself
+        int bulbWidth; // pixels; at zoom 0, one pixel less when zoomed out
     };
 
     static Shape shapeOf(Kind kind)
     {
         switch (kind)
         {
-            case Kind::lamp: return { 9, 60, Core::warm, 2, 3 };
-            case Kind::platform: return { 11, 50, Core::warm, 0, 2 };
-            case Kind::airfield: return { 5, 60, Core::white, 1, 2 };
-            case Kind::dock: return { 11, 55, Core::warm, 1, 2 };
-            case Kind::building: return { 10, 70, Core::warm, 0, 2 };
-            case Kind::headlight: return { 8, 60, Core::white, 2, 3 };
-            case Kind::vehicleWindow: return { 6, 60, Core::warm, 0, 1 };
-            case Kind::signalRed: return { 4, 80, Core::red, 2, 1 };
-            case Kind::signalGreen: return { 4, 80, Core::green, 2, 1 };
-            case Kind::crossingRed: return { 5, 80, Core::red, 2, 1 };
-            case Kind::houseWindow: return { 8, 70, Core::warm, 0, 1 };
+            case Kind::lamp: return { kTagGround, 15, 55, 8, 6, Bulb::warm, 1 };
+            case Kind::platform: return { kTagGround, 17, 50, 4, 5, Bulb::none, 0 };
+            case Kind::airfield: return { kTagGround, 6, 60, 0, 3, Bulb::white, 1 };
+            case Kind::dock: return { kTagGround, 14, 55, 4, 5, Bulb::warm, 1 };
+            case Kind::building: return { kTagObject, 16, 90, 4, 4, Bulb::none, 0 };
+            case Kind::headlight: return { kTagGround, 12, 55, 2, 5, Bulb::white, 2 };
+            case Kind::vehicleWindow: return { kTagObject, 6, 60, 0, 4, Bulb::none, 0 };
+            case Kind::signalRed: return { kTagGround, 3, 80, 0, 2, Bulb::red, 1 };
+            case Kind::signalGreen: return { kTagGround, 3, 80, 0, 2, Bulb::green, 1 };
+            case Kind::crossingRed: return { kTagGround, 4, 80, 0, 2, Bulb::red, 1 };
+            case Kind::houseWindow: return { kTagObject, 8, 110, 0, 3, Bulb::none, 0 }; // upright: a lit facade
         }
-        return { 8, 60, Core::warm, 1, 2 };
+        return { kTagGround, 8, 60, 0, 3, Bulb::none, 0 };
     }
 
-    void draw(Gfx::DrawingContext& drawingCtx, const Ui::Viewport& viewport, uint8_t darknessStep)
+    const uint8_t* buildLightMap(const Gfx::RenderTarget& rt, const Ui::Viewport& viewport, uint8_t darknessStep)
     {
-        // Lights come on at dusk and get stronger with the night.
-        if (darknessStep < 3 || _lights.empty())
+        if (!_tagging || !lightsOn(darknessStep) || _lights.empty() || rt.bits == nullptr || rt.zoomLevel != 0 || rt.width <= 0 || rt.height <= 0)
         {
-            _lights.clear();
-            return;
+            return nullptr;
         }
-        if (!_built)
+        const auto tagOffset = screenOffset(rt);
+        if (!tagOffset)
         {
-            build();
+            return nullptr;
         }
+        const size_t stride = static_cast<size_t>(rt.width + rt.pitch);
+        const size_t size = static_cast<size_t>(rt.width) * rt.height;
+        if (_lightMap.size() < size)
+        {
+            _lightMap.resize(size);
+        }
+        std::fill_n(_lightMap.begin(), size, uint8_t{ 0 });
+
+        bool any = false;
+        for (const auto& light : _lights)
+        {
+            const auto shape = shapeOf(light.kind);
+            const auto screen = viewport.viewportToScreen(light.pos);
+            const int radius = std::max(2, shape.radius >> viewport.zoom);
+            const int radiusY = std::max(1, radius * shape.ySquash / 100);
+            const int cx = screen.x - rt.x;
+            const int cy = screen.y - rt.y + (shape.dropY >> viewport.zoom);
+            const int x0 = std::max(0, cx - radius);
+            const int x1 = std::min<int>(rt.width - 1, cx + radius);
+            const int y0 = std::max(0, cy - radiusY);
+            const int y1 = std::min<int>(rt.height - 1, cy + radiusY);
+            if (x0 > x1 || y0 > y1)
+            {
+                continue;
+            }
+            any = true;
+            for (int y = y0; y <= y1; y++)
+            {
+                const float ny = static_cast<float>(y - cy) / radiusY;
+                auto* row = &_lightMap[static_cast<size_t>(y) * rt.width];
+                const auto* tagRow = _tags.data() + *tagOffset + static_cast<size_t>(y) * stride;
+                for (int x = x0; x <= x1; x++)
+                {
+                    const bool reaches = shape.lights == kTagGround ? tagRow[x] == kTagGround
+                                                                    : tagRow[x] >= kTagObject && (light.owner == 0 || tagRow[x] == light.owner);
+                    if (!reaches)
+                    {
+                        continue;
+                    }
+                    const float nx = static_cast<float>(x - cx) / radius;
+                    const float d = nx * nx + ny * ny;
+                    if (d >= 1.0f)
+                    {
+                        continue;
+                    }
+                    // Soft bell: (1-d)^2 has no visible edge, unlike the old rings.
+                    const float falloff = (1.0f - d) * (1.0f - d);
+                    const int add = static_cast<int>(falloff * shape.strength + 0.5f);
+                    if (add > 0)
+                    {
+                        // Overlapping lamps add up, as real light does - up to daylight colours.
+                        row[x] = static_cast<uint8_t>(std::min<int>(DayNight::kLightLevels, row[x] + add));
+                    }
+                }
+            }
+        }
+        return any ? _lightMap.data() : nullptr;
+    }
+
+    static uint8_t bulbColour(Bulb bulb)
+    {
+        switch (bulb)
+        {
+            case Bulb::warm: return Colours::getShade(Colour::yellow, 8);
+            case Bulb::white: return Colours::getShade(Colour::white, 8);
+            case Bulb::red: return Colours::getShade(Colour::red, 8);
+            case Bulb::green: return Colours::getShade(Colour::green, 8);
+            case Bulb::none: break;
+        }
+        return 0;
+    }
+
+    void drawSources(Gfx::DrawingContext& drawingCtx, const Ui::Viewport& viewport, uint8_t darknessStep)
+    {
         const auto& rt = drawingCtx.currentRenderTarget();
-        if (rt.bits == nullptr || rt.zoomLevel != 0)
+        if (!lightsOn(darknessStep) || rt.bits == nullptr || rt.zoomLevel != 0 || viewport.zoom > 1)
         {
             _lights.clear();
             return;
         }
         const int stride = rt.width + rt.pitch;
-        const int maxLevel = std::clamp((darknessStep - 2) * kGlowLevels / (DayNight::kSteps - 2), 1, kGlowLevels);
-
-        auto plot = [&](int sx, int sy, uint8_t value, bool replace) {
-            const int x = sx - rt.x;
-            const int y = sy - rt.y;
-            if (x < 0 || y < 0 || x >= rt.width || y >= rt.height)
-            {
-                return;
-            }
-            auto& px = rt.bits[y * stride + x];
-            px = replace ? value : _glow[value][px];
-        };
-
+        const auto tagOffset = screenOffset(rt);
         for (const auto& light : _lights)
         {
-            const auto screen = viewport.viewportToScreen(light.pos);
             const auto shape = shapeOf(light.kind);
-            const int radius = std::max(2, shape.radius >> viewport.zoom);
-            const int radiusY = std::max(1, radius * shape.ySquash / 100);
-            // Quick reject: whole glow outside this render target.
-            if (screen.x + radius < rt.x || screen.x - radius >= rt.x + rt.width || screen.y + radiusY < rt.y
-                || screen.y - radiusY >= rt.y + rt.height)
+            if (shape.bulb == Bulb::none)
             {
                 continue;
             }
-            for (int dy = -radiusY; dy <= radiusY; dy++)
+            const int width = std::max(1, shape.bulbWidth - viewport.zoom);
+            const auto screen = viewport.viewportToScreen(light.pos);
+            const int y = screen.y - rt.y;
+            if (y < 0 || y >= rt.height)
             {
-                for (int dx = -radius; dx <= radius; dx++)
-                {
-                    // Elliptic distance 0..1.
-                    const float nx = static_cast<float>(dx) / radius;
-                    const float ny = static_cast<float>(dy) / radiusY;
-                    const float d = nx * nx + ny * ny;
-                    if (d > 1.0f)
-                    {
-                        continue;
-                    }
-                    const int cap = std::min(maxLevel, shape.maxLevel);
-                    const int level = std::clamp(static_cast<int>((1.0f - d) * cap + 0.5f), 0, cap);
-                    if (level > 0)
-                    {
-                        plot(screen.x + dx, screen.y + dy, static_cast<uint8_t>(level), false);
-                    }
-                }
+                continue;
             }
-            if (shape.coreSize > 0 && viewport.zoom <= 1)
+            // A lamp behind a house is hidden by it: its bulb only shows where ground was drawn
+            // last (the lamp post counts as road). Headlights sit on their vehicle, an object.
+            const uint8_t* tagRow = tagOffset ? _tags.data() + *tagOffset + static_cast<size_t>(y) * (rt.width + rt.pitch) : nullptr;
+            const auto colour = bulbColour(shape.bulb);
+            for (int i = 0; i < width; i++)
             {
-                const auto core = shape.core == Core::warm ? _warmCore
-                    : shape.core == Core::white            ? _whiteCore
-                    : shape.core == Core::red              ? _redCore
-                                                           : _greenCore;
-                for (int cy = 0; cy < shape.coreSize; cy++)
+                const int x = screen.x - rt.x - width / 2 + i;
+                if (x < 0 || x >= rt.width)
                 {
-                    for (int cx = 0; cx < shape.coreSize; cx++)
-                    {
-                        plot(screen.x + cx - shape.coreSize / 2, screen.y + cy - shape.coreSize / 2, core, true);
-                    }
+                    continue;
                 }
+                if (tagRow != nullptr && shape.lights == kTagGround && light.kind != Kind::headlight && tagRow[x] != kTagGround)
+                {
+                    continue;
+                }
+                rt.bits[y * stride + x] = colour;
             }
         }
         _lights.clear();

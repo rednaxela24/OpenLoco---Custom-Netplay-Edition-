@@ -3154,7 +3154,11 @@ namespace OpenLoco
         auto tilePosA = toTileSpace(pos) - TilePos2{ 2, 2 };
         auto tilePosB = toTileSpace(pos) + TilePos2{ 2, 2 };
         auto numBuildings = 0U;
-        for (const auto& tilePos : TilePosRangeView(tilePosA, tilePosB))
+        // Multiplayer edition: clamped. For a town at the map edge the 5x5 square reached past
+        // it and every AI look at such a town wrote 5-15 "tile out of bounds" errors (27.11.2026,
+        // found with TILE-OOB-STACK). Tiles off the map hold no buildings, so the count is the
+        // same as before - only the out-of-bounds reads are gone.
+        for (const auto& tilePos : getClampedRange(tilePosA, tilePosB))
         {
             auto tile = World::TileManager::get(tilePos);
             for (auto& el : tile)

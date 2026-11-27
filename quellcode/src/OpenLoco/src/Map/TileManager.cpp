@@ -9,6 +9,9 @@
 #include "GameCommands/Track/RemoveSignal.h"
 #include "GameState.h"
 #include "GameStateFlags.h"
+#include "HangWatchdog.h"
+#include <OpenLoco/Platform/Platform.h>
+#include <atomic>
 #include "IndustryElement.h"
 #include "Input.h"
 #include "Localisation/FormatArguments.hpp"
@@ -436,12 +439,31 @@ namespace OpenLoco::World::TileManager
         return (pos.y << 9) | pos.x;
     }
 
+    // Multiplayer edition: in the game of 27.11.2026 something asked for tiles beyond the map
+    // edge every few minutes (rows 384/385 of a 384 map, column -1), at the same moment on host
+    // and client - simulation, not drawing. The line alone does not say who; the stack does.
+    // One stack per burst (a burst is the same caller), at most five per run.
+    static void logOutOfBoundsCaller()
+    {
+        static std::atomic<int> stacks{ 0 };
+        static std::atomic<uint64_t> lastMs{ 0 };
+        const auto now = static_cast<uint64_t>(Platform::getTime());
+        if (now - lastMs.load() < 2000 || stacks.load() >= 5)
+        {
+            return;
+        }
+        lastMs.store(now);
+        stacks.fetch_add(1);
+        HangWatchdog::logCurrentStack("TILE-OOB-STACK");
+    }
+
     Tile get(TilePos2 pos)
     {
         const auto index = getTileIndex(pos);
         if (index >= _tiles.size())
         {
             Logging::error("Attempted to get tile out of bounds! ({0}, {1})", pos.x, pos.y);
+            logOutOfBoundsCaller();
             return Tile(pos, nullptr);
         }
 
