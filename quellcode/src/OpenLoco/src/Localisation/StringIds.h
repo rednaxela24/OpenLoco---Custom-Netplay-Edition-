@@ -2290,6 +2290,14 @@ namespace OpenLoco::StringIds
     constexpr StringId route_order_count = 2574;
     constexpr StringId tooltip_route_filter = 2575;
     constexpr StringId tooltip_route_copy_template = 2576;
+    constexpr StringId loan_repay = 2577;
+    constexpr StringId loan_repay_title = 2578;
+    constexpr StringId loan_repay_prompt = 2579;
+    constexpr StringId loan_too_much = 2580;
+    constexpr StringId loan_repay_too_much = 2581;
+    constexpr StringId loan_repay_no_cash = 2582;
+    constexpr StringId tooltip_loan_repay = 2583;
+    constexpr StringId orders_damaged = 2584;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

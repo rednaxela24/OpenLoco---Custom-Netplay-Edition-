@@ -2891,6 +2891,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             GameCommands::VehicleOrderDeleteArgs args{};
             args.head = head->id;
             args.orderOffset = orderOffset - head->orderTableOffset;
+            args.expectedRaw = Vehicles::OrderManager::rawOrderAt(*head, args.orderOffset);
 
             GameCommands::setErrorTitle(StringIds::empty);
             GameCommands::doCommand(args, GameCommands::Flags::apply);
@@ -3980,7 +3981,9 @@ namespace OpenLoco::Ui::Windows::Vehicle
             }
         }
 
-        const std::array<StringId, 6> orderString = {
+        // Multiplayer edition (v4.10): types 6 and 7 do not exist; they show up when a table was
+        // cut by a misplaced delete (OrderManager.h) and are named so they can be deleted.
+        const std::array<StringId, 8> orderString = {
             {
                 StringIds::orders_end,
                 StringIds::orders_stop_at,
@@ -3988,6 +3991,8 @@ namespace OpenLoco::Ui::Windows::Vehicle
                 StringIds::orders_route_thought_waypoint,
                 StringIds::orders_unload_all,
                 StringIds::orders_wait_for_full_load_of,
+                StringIds::orders_damaged,
+                StringIds::orders_damaged,
             }
         };
 

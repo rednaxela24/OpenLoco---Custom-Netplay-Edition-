@@ -41,7 +41,9 @@ namespace OpenLoco::Network
     // would ignore it and only one machine would repay the loan.
     // Bumped to 13 (v4.9): vehicleOrdersCopy without a source clears the route (route
     // manager) - a v12 build would refuse it and keep the orders.
-    constexpr uint16_t kNetworkVersion = 13;
+    // Bumped to 14 (v4.10): order delete carries the order's content and order delete/up/down
+    // refuse offsets that do not start an order - a v13 build would act on them.
+    constexpr uint16_t kNetworkVersion = 14;
 
     void openServer();
     bool joinServer(std::string_view host);

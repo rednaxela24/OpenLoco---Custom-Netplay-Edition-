@@ -83,7 +83,7 @@ rekonstruieren kann.
   (`GameCommands::WorldSimulationScope`). Nur echte Spielereingaben werden
   repliziert. Wer das verletzt, baut einen Desync.
 - **Protokolländerungen** erfordern eine Erhöhung von `kNetworkVersion` in
-  `Network.h`. Aktuell **13** (seit v4.9). Die Versionsnummer bleibt davon
+  `Network.h`. Aktuell **14** (seit v4.10). Die Versionsnummer bleibt davon
   unberührt.
 - Neue Diagnoseausgaben bekommen ein eindeutiges Präfix im Stil der
   vorhandenen (`CMD-MISMATCH`, `GHOST-SWEEP`, `TICK-SLOW`, …) und werden in

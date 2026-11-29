@@ -168,6 +168,7 @@ nachtraeglich aufloesen. Diese Datei (BUILD-INFO.txt) kommt ebenfalls nicht in d
 Inhalt
 ------
 OpenLoco.exe       das Spiel
+OpenLoco-Konsole.exe  dieselbe exe mit Terminal-Fenster fuer die Logs (fuer Entwickler)
 OpenAL32.dll       Tonbibliothek OpenAL Soft (LGPL), gehoert neben die exe
 data\              Sprachdateien und Objekte. Gehoeren neben die exe.
 SETUP\openloco.yml vollstaendige kommentierte Konfiguration

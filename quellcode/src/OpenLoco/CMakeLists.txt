@@ -801,6 +801,14 @@ loco_add_executable(OpenLoco
 if (MSVC)
     # Multiplayer edition: the exe names only "OpenLoco.pdb", not the build machine's path to it.
     target_link_options(OpenLoco PRIVATE "/PDBALTPATH:OpenLoco.pdb")
+    # Multiplayer edition (v4.10): a Windows program, no terminal window for the players; the
+    # entry point stays main(). OpenLoco-Konsole.exe next to it is the same binary with a
+    # terminal, for developers (cmake/make-console-exe.ps1).
+    target_link_options(OpenLoco PRIVATE "/SUBSYSTEM:WINDOWS" "/ENTRY:mainCRTStartup")
+    add_custom_command(TARGET OpenLoco POST_BUILD
+        COMMAND powershell -NoProfile -ExecutionPolicy Bypass -File "${PROJECT_SOURCE_DIR}/cmake/make-console-exe.ps1"
+            -Source "$<TARGET_FILE:OpenLoco>" -Target "$<TARGET_FILE_DIR:OpenLoco>/OpenLoco-Konsole.exe"
+        COMMENT "Writing OpenLoco-Konsole.exe (same binary, console subsystem)")
     # Multiplayer edition: OpenAL32.dll has to sit next to the exe (thirdparty/CMakeLists.txt).
     if (OPENLOCO_OPENAL_DLL)
         add_custom_command(TARGET OpenLoco POST_BUILD

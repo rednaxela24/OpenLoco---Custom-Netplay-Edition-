@@ -69,4 +69,7 @@ namespace OpenLoco::Lights
     // After DayNight::apply: the light sources themselves (bulb, headlight, signal), then the
     // recorded lights are forgotten.
     void drawSources(Gfx::DrawingContext& drawingCtx, const Ui::Viewport& viewport, uint8_t darknessStep);
+
+    // Whether lights are on at this darkness step (from dusk on).
+    bool lightsOn(uint8_t darknessStep);
 }

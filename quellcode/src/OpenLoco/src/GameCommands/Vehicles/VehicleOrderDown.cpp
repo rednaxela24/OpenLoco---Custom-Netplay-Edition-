@@ -1,3 +1,4 @@
+#include <OpenLoco/Diagnostics/Logging.h>
 #include "VehicleOrderDown.h"
 #include "Entities/EntityManager.h"
 #include "GameCommands/GameCommands.h"
@@ -23,8 +24,11 @@ namespace OpenLoco::GameCommands
             return 0;
         }
 
-        if (args.orderOffset > head->sizeOfOrderTable)
+        // Multiplayer edition (v4.10): an offset that does not start an order (the table moved
+        // since the click) is refused - order up used to loop forever on it (OrderManager.h).
+        if (!Vehicles::OrderManager::rawOrderAt(*head, args.orderOffset))
         {
+            Diagnostics::Logging::info("ORDER-OFFSET: down refused, offset {} does not start an order of vehicle {}", args.orderOffset, enumValue(head->id));
             return kFailure;
         }
 

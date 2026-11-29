@@ -12,6 +12,7 @@
 #include "GameCommands/Track/RemoveSignal.h"
 #include "GameCommands/Track/RemoveTrainStation.h"
 #include "GameCommands/Vehicles/VehicleChangeRunningMode.h"
+#include "GameCommands/Vehicles/VehicleOrderDelete.h"
 #include "GameCommands/Vehicles/VehicleOrdersCopy.h"
 #include "GameCommands/Vehicles/VehicleReplace.h"
 #include "GameCommands/Vehicles/VehicleSell.h"
@@ -758,6 +759,31 @@ namespace OpenLoco::Network::SelfTest
             enumValue(_copySource), source ? rawOrders(*source).size() : 0, enumValue(_copyTarget), target ? rawOrders(*target).size() : 0));
     }
 
+    // v4.10 order offsets (OrderManager.h rawOrderAt): the client sends two deletes for the
+    // copy source - one at an offset inside the first order (must be refused, table unchanged)
+    // and one at the first order's offset but carrying the second order's content, as if the
+    // table had moved since the click (must delete exactly the second order).
+    static std::vector<uint64_t> _offsetBefore;
+
+    static void rememberOffsetCase()
+    {
+        auto* head = EntityManager::get<Vehicles::VehicleHead>(_copySource);
+        _offsetBefore = head != nullptr ? rawOrders(*head) : std::vector<uint64_t>{};
+    }
+
+    static void checkOffsetCase()
+    {
+        auto* head = EntityManager::get<Vehicles::VehicleHead>(_copySource);
+        auto expected = _offsetBefore;
+        if (expected.size() >= 2)
+        {
+            expected.erase(expected.begin() + 1);
+        }
+        const auto now = head != nullptr ? rawOrders(*head) : std::vector<uint64_t>{};
+        result("orderoffset-right-order", head != nullptr && _offsetBefore.size() >= 2 && now == expected,
+            fmt::format("vehicle {}: {} orders before, {} after (expected {})", enumValue(_copySource), _offsetBefore.size(), now.size(), expected.size()));
+    }
+
     static void checkOrdersCleared()
     {
         auto* target = EntityManager::get<Vehicles::VehicleHead>(_copyTarget);
@@ -1029,6 +1055,25 @@ namespace OpenLoco::Network::SelfTest
             Ui::Windows::RouteManager::open();
             send(fmt::format("CLEARORDERS {}", enumValue(_copyTarget)));
         });
+        addStep("orderoffset-start", kGap, []() {
+            auto* head = _copySource == EntityId::null ? nullptr : EntityManager::get<Vehicles::VehicleHead>(_copySource);
+            if (head == nullptr || rawOrders(*head).size() < 2)
+            {
+                Logging::info("SELFTEST: copy source has fewer than two orders - order offset case skipped");
+                _offsetBefore.clear();
+                return;
+            }
+            rememberOffsetCase();
+            send(fmt::format("ORDEROFFSET {}", enumValue(_copySource)));
+        });
+        addStep("orderoffset-check", kGap, []() {
+            if (_offsetBefore.size() < 2)
+            {
+                return;
+            }
+            checkOffsetCase();
+            send("CHECK-ORDEROFFSET");
+        });
         addStep("ordersclear-check", kGap, []() {
             Ui::WindowManager::close(Ui::WindowType::routeManager);
             if (_copySource == EntityId::null)
@@ -1181,6 +1226,34 @@ namespace OpenLoco::Network::SelfTest
         if (verb == "CHECK-CLEARORDERS")
         {
             checkOrdersCleared();
+            return;
+        }
+        if (verb == "ORDEROFFSET" && !args.empty())
+        {
+            _copySource = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
+            rememberOffsetCase();
+            auto* head = EntityManager::get<Vehicles::VehicleHead>(_copySource);
+            if (head == nullptr || _offsetBefore.size() < 2)
+            {
+                return;
+            }
+            Vehicles::OrderRingView orders(head->orderTableOffset);
+            auto it = orders.begin();
+            const auto firstOffset = (*it).getOffset() - head->orderTableOffset;
+            GameCommands::VehicleOrderDeleteArgs bad{};
+            bad.head = _copySource;
+            bad.orderOffset = firstOffset + 1; // inside the first order
+            issue(fmt::format("vehicleOrderDelete {} at offset {} (inside an order)", args[0], bad.orderOffset), bad);
+            GameCommands::VehicleOrderDeleteArgs stale{};
+            stale.head = _copySource;
+            stale.orderOffset = firstOffset;
+            stale.expectedRaw = _offsetBefore[1];
+            issue(fmt::format("vehicleOrderDelete {} at offset {} meaning the second order", args[0], firstOffset), stale);
+            return;
+        }
+        if (verb == "CHECK-ORDEROFFSET")
+        {
+            checkOffsetCase();
             return;
         }
         if (verb == "REPLACE" && args.size() >= 2)

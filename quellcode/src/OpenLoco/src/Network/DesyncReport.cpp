@@ -184,7 +184,10 @@ namespace OpenLoco::Network
 
         // The current log is still being written; it is read as far as it is flushed, which
         // is enough - the interesting part lies in the past.
-        for (const auto& path : newestFiles(userDir / "logs", ".log", 3))
+        // v4.10 ("Export all logs"): the players asked for one button that gathers everything
+        // - so the last six logs and every desync snapshot of the last day (up to ten), not
+        // just the newest two. Both players press it and send the zip.
+        for (const auto& path : newestFiles(userDir / "logs", ".log", 6))
         {
             std::vector<uint8_t> data;
             if (readFile(path, data))
@@ -192,8 +195,14 @@ namespace OpenLoco::Network
                 files.emplace_back(path.filename().u8string(), std::move(data));
             }
         }
-        for (const auto& path : newestFiles(userDir / "save" / "desync", ".SV5", 2))
+        for (const auto& path : newestFiles(userDir / "save" / "desync", ".SV5", 10))
         {
+            std::error_code ec;
+            const auto age = fs::file_time_type::clock::now() - fs::last_write_time(path, ec);
+            if (ec || age > std::chrono::hours(24))
+            {
+                continue;
+            }
             std::vector<uint8_t> data;
             if (readFile(path, data))
             {

@@ -38,6 +38,9 @@ namespace OpenLoco
         std::optional<int32_t> selftest{};
         // Building object to put on show in the loaded save (Showcase.cpp).
         std::optional<std::string> showcase{};
+        // Multiplayer edition (v4.10): --lightshot <frames>, follow a moving train and write
+        // frames (Showcase.h).
+        std::optional<int32_t> lightshot{};
     };
 
     std::optional<CommandLineOptions> parseCommandLine(std::vector<std::string>&& argv);

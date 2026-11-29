@@ -13,6 +13,8 @@ if not exist "%SRC%\OpenLoco.exe" (
 echo Kopiere aus %SRC% ...
 copy /Y "%SRC%\OpenLoco.exe"      "%DST%\" >nul
 copy /Y "%SRC%\OpenLoco.pdb"      "%DST%\" >nul
+REM Seit v4.10: dieselbe exe mit Terminal-Fenster, fuer Entwickler (cmake\make-console-exe.ps1).
+if exist "%SRC%\OpenLoco-Konsole.exe" copy /Y "%SRC%\OpenLoco-Konsole.exe" "%DST%\" >nul
 REM Seit v4.0 liegt OpenAL (LGPL) als eigene DLL neben der exe, siehe LIZENZEN\LIESMICH.txt.
 if not exist "%SRC%\OpenAL32.dll" (
     echo OpenAL32.dll fehlt in %SRC% - ohne sie startet das Spiel nicht. Siehe MULTIPLAYER-STAND.md, Bauen.

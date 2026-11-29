@@ -11,7 +11,15 @@
 #include "Ui/Screenshot.h"
 #include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Entities/EntityManager.h"
+#include "Environment.h"
+#include "Vehicles/Vehicle.h"
+#include "Vehicles/Vehicle2.h"
+#include "Vehicles/VehicleBogie.h"
+#include "Vehicles/VehicleHead.h"
+#include "Vehicles/VehicleManager.h"
 #include "Viewport.hpp"
+#include <fmt/format.h>
 #include <OpenLoco/Core/Numerics.hpp>
 #include <optional>
 #include <string>
@@ -211,8 +219,81 @@ namespace OpenLoco::Showcase
         Logging::info("SHOWCASE: screenshot follows (screenshots folder)");
     }
 
+    static int _lightshotFrames = 0;
+    static int _lightshotWritten = 0;
+    static EntityId _followed = EntityId::null;
+    static bool _lightshotDone = false;
+
+    static void updateLightshot(int32_t total)
+    {
+        if (_lightshotDone || SceneManager::isTitleMode() || SceneManager::isNetworked())
+        {
+            return;
+        }
+        auto* main = Ui::WindowManager::getMainWindow();
+        if (main == nullptr || main->viewports[0] == nullptr)
+        {
+            return;
+        }
+        if (++_lightshotFrames < kSettleFrames)
+        {
+            return;
+        }
+        if (_followed == EntityId::null)
+        {
+            int32_t bestSpeed = 0;
+            for (auto* head : VehicleManager::VehicleList())
+            {
+                if (head->vehicleType != VehicleType::train)
+                {
+                    continue;
+                }
+                Vehicles::Vehicle train(*head);
+                const auto speed = train.veh2->currentSpeed.getRaw();
+                if (speed > bestSpeed)
+                {
+                    bestSpeed = speed;
+                    _followed = head->id;
+                }
+            }
+            if (_followed == EntityId::null)
+            {
+                Logging::error("LIGHTSHOT: no moving train in this save");
+                _lightshotDone = true;
+                return;
+            }
+            main->viewportZoomSet(0, false);
+            Logging::info("LIGHTSHOT: following train {}", enumValue(_followed));
+        }
+        auto* head = EntityManager::get<Vehicles::VehicleHead>(_followed);
+        if (head == nullptr)
+        {
+            _lightshotDone = true;
+            return;
+        }
+        Vehicles::Vehicle train(*head);
+        main->viewportCentreOnTile(train.cars.firstCar.front->position);
+        main->invalidate();
+        if (_lightshotFrames % 4 != 0)
+        {
+            return;
+        }
+        const auto folder = Environment::getPathNoWarning(Environment::PathId::screenshots).parent_path() / "lightshot";
+        Environment::autoCreateDirectory(folder);
+        Ui::saveScreenshotTo((folder / fmt::format("frame_{:03}.png", _lightshotWritten)).u8string());
+        if (++_lightshotWritten >= total)
+        {
+            Logging::info("LIGHTSHOT: done, {} frames in {}", _lightshotWritten, folder.u8string());
+            _lightshotDone = true;
+        }
+    }
+
     void update()
     {
+        if (const auto& lightshot = getCommandLineOptions().lightshot)
+        {
+            updateLightshot(*lightshot);
+        }
         if (_done)
         {
             return;

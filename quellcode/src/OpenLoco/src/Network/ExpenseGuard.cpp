@@ -17,7 +17,8 @@ namespace OpenLoco::Network::ExpenseGuard
         int64_t _spentThisMonth = 0;
         // Once the player has agreed to go past the monthly limit, asking again for every
         // further piece of track that month would only teach them to click "yes" blindly.
-        bool _monthlyLimitAccepted = false;
+        bool _monthlyLimitAccepted = false; // monthly notice shown this month
+        bool _singleNoticeShown = false;
     }
 
     bool confirm(uint32_t command, uint32_t queryResult)
@@ -39,6 +40,7 @@ namespace OpenLoco::Network::ExpenseGuard
             _monthKey = monthKey;
             _spentThisMonth = 0;
             _monthlyLimitAccepted = false;
+            _singleNoticeShown = false;
         }
 
         const auto& cfg = Config::get();
@@ -55,24 +57,22 @@ namespace OpenLoco::Network::ExpenseGuard
             shownAmount = _spentThisMonth + cost;
         }
 
+        // v4.10: a notice, no longer a question. On big maps 50 000 a month is nothing, and the
+        // OK/cancel box came up for every second piece of track and had to be clicked away
+        // (players, 29.11.2026). Now a short message in the corner, once per game month for
+        // each kind; the command goes ahead. The other player sees the spending in the ticker.
         if (question != StringIds::null)
         {
-            Logging::info("EXPENSE-WARNING: {} would cost {}, this player's spending this month so far {} - asking",
-                GameCommands::getCommandName(command), cost, _spentThisMonth);
-
-            FormatArguments args{};
-            args.push<currency32_t>(static_cast<currency32_t>(shownAmount));
-            const bool accepted = Ui::Windows::PromptOkCancel::open(
-                StringIds::multiplayer_expense_caption, question, args, StringIds::multiplayer_expense_ok);
-
-            Logging::info("EXPENSE-WARNING: {}", accepted ? "confirmed" : "declined, command not sent");
-            if (!accepted)
+            const bool single = question == StringIds::multiplayer_expense_single;
+            bool& shownThisMonth = single ? _singleNoticeShown : _monthlyLimitAccepted;
+            if (!shownThisMonth)
             {
-                return false;
-            }
-            if (question == StringIds::multiplayer_expense_monthly)
-            {
-                _monthlyLimitAccepted = true;
+                shownThisMonth = true;
+                Logging::info("EXPENSE-WARNING: {} costs {}, this player's spending this month so far {} - notice shown",
+                    GameCommands::getCommandName(command), cost, _spentThisMonth);
+                auto args = FormatArguments::common();
+                args.push<currency32_t>(static_cast<currency32_t>(shownAmount));
+                Ui::Windows::Error::openQuiet(StringIds::multiplayer_expense_caption, question);
             }
         }
 

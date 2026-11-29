@@ -885,6 +885,63 @@ andere Wert, auch `kDefaultRegValue` älterer Aufrufer, heißt unverändert),
 der Kredit bleibt dabei gleich. Darum **Netzwerkversion 12**: ein v11-Build
 würde `ecx` ignorieren.
 
+### 31. Auftragsbefehle mit veralteter Position: zerschnittene Aufträge, Endlosschleife (v4.10, 29.11.2026, Netzwerkversion 14)
+
+Rückmeldung der Spieler: Routen ließen sich teils nicht richtig löschen, der
+Mitspieler hatte „Chemikalien laden" in einer Busroute, das nicht wegging
+(nur das Fahrzeug zu löschen half). Im Client-Log vom 27.11. stehen Serien
+von `vehicleOrderDelete` mit `FAILED(err=65535)`.
+
+Ursache: Löschen, Hoch und Runter tragen den **Byte-Offset** des Auftrags in
+der Tabelle des Fahrzeugs, den das Fenster beim Klick berechnet. Ausgeführt
+wird der Befehl im Netzwerk erst Ticks später. Wer schnell hintereinander
+löscht (oder wenn der andere Spieler dieselbe Route bearbeitet), dessen
+spätere Befehle tragen Offsets einer Tabelle, die sich inzwischen verschoben
+hat. Geprüft wurde nur `offset > sizeOfOrderTable`:
+- **Löschen** an einem Offset mitten in einem Auftrag nahm die Bytes dort
+  als Auftragsart und schnitt so viele heraus – die Reste lasen sich danach
+  als neue, unsinnige Aufträge, etwa eine Ladeanweisung mit fremder Fracht
+  beim Bus. Auch die Endmarke ließ sich so löschen.
+- **Hoch** suchte den Offset mit `do … while (offset != gesucht)` – trifft
+  er keinen Auftragsanfang, **läuft die Schleife für immer**: das Spiel
+  friert ein. Das passt zum Hänger des Hosts am 27.11. (Abschnitt 29: der
+  Befehl, der hängt, wird nie als `CMD-EXEC` geloggt). Belegt ist es nicht.
+- `kOrderSizes` hatte 6 Einträge, die Auftragsart hat aber 3 Bit: ein
+  zerschnittener Rest mit Art 6 oder 7 las die Größe hinter dem Array.
+
+Jetzt (`Vehicles/OrderManager.cpp/.h`, `VehicleOrderDelete/Up/Down.cpp`):
+`OrderManager::rawOrderAt` gilt nur für einen echten Auftragsanfang (nicht
+die Endmarke), sonst lehnen Löschen/Hoch/Runter ab (`ORDER-OFFSET`). Löschen
+trägt zusätzlich den Inhalt des gemeinten Auftrags (`expectedRaw` in
+`eax`/`ecx`, markiert durch `ebp` = „ORD1"); passt der Offset nicht mehr,
+wird derselbe Auftrag per `findRawOrder` in der Nähe gesucht und gelöscht.
+`kOrderSizes` hat 8 Einträge (6 und 7 mit Größe 1), damit kaputte Tabellen
+durchlaufen und gelöscht werden können; im Fahrplanfenster heißen sie
+„beschädigter Auftrag – bitte löschen" (String 2584). **Netzwerkversion 14.**
+Selbsttest-Fall `orderoffset`: Löschen mitten in einem Auftrag muss
+scheitern, Löschen am alten Offset mit dem Inhalt des zweiten Auftrags muss
+genau diesen löschen – auf beiden Seiten gleich.
+
+### 32. Siebtes Internet-Spiel: drei Desyncs beim Gleisbau, Speichern beim Mitspieler (v4.9, 29.11.2026)
+
+Karte Aerophobia, Host-Log `openloco_2026-11-29_19_22_36.log`, Client-Log
+`openloco_2026-11-29_19_22_33.log` (gm20). Drei `NET-WORLDSUM`-Meldungen
+(Tick 4576, 15456, 89856), jeweils **ein** echtes Kartenelement Unterschied
+bei gleichem Geld – zweimal hatte der Client eins mehr, einmal der Host. Jedes
+Mal zog der Host gerade Gleise (mit Bauvorschau), beim dritten baute der
+Client mit. Die Gleisbau-Vorschau ist an allen geprüften Stellen gegen echte
+Änderungen gesperrt (Bäume, Mauern, Gebäude, Bahnübergang, Firmenstatus,
+Entfernen nur passender Geister). Ursache **offen**: Die Desync-Spielstände
+beider Seiten liegen vor (`desync_<tick>_host.SV5` hier, `…_client.SV5`
+beim Mitspieler) – mit `compare` zeigt sich das abweichende Element (Offen
+0g). Der Knopf „Alle Logs exportieren" sammelt sie künftig ein.
+
+Beim Mitspieler scheiterte zudem „Speichern": der Dialog startete in `C:\`,
+weil der Pfad der vom Host übernommenen Welt keinen Ordner dieses Rechners
+hat (`SAVE-FAILED: Failed to open 'C:\Aerophobia.SV5'`). `Game.cpp`
+`saveSaveGameOpen` beginnt jetzt im eigenen Spielstand-Ordner, wenn der
+bisherige Pfad keinen vorhandenen Ordner hat (oder nur ein Laufwerk ist).
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -896,6 +953,37 @@ würde `ecx` ignorieren.
   seit v4.7 sitzt der Schein unten an der Ecke zum Betrachter (Erdgeschoss),
   bei 2×2-Gebäuden nur an der vordersten Kachel. Licht-Masken für eigene
   Häuser (genaue Fensterlage) wären der nächste Schritt.
+
+- **Kein Terminal-Fenster mehr** (v4.10, `src/OpenLoco/CMakeLists.txt`,
+  `cmake/make-console-exe.ps1`). `OpenLoco.exe` ist ein Windows-Programm
+  (`/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup`, `main()` bleibt) – Wunsch der
+  Spieler, das aufspringende Fenster voller Logzeilen wirkte beängstigend.
+  Beim Bauen entsteht daneben `OpenLoco-Konsole.exe`: **dieselbe Datei** mit
+  dem PE-Feld „Subsystem" auf Konsole gestellt (Byte bei e_lfanew+24+68),
+  also gleiche pdb, `CRASH-STACK` löst für beide auf. Ohne Konsole ist
+  `stdout` ungültig und `fmt::print` warf beim ersten Log
+  („bad file descriptor") – das beendete das Spiel, im ersten Selbsttest
+  sofort zu sehen. `Diagnostics/src/LogTerminal.cpp` prüft darum vorab
+  (`_get_osfhandle`) und schweigt ohne Konsole; die Logdatei hat ihren
+  eigenen Ausgang. `build-auffrischen.cmd` kopiert die Konsolen-exe mit.
+
+- **Ausgaben-Hinweis statt Rückfrage** (v4.10, `Network/ExpenseGuard.cpp`).
+  Auf großen Karten sind 50.000 im Monat nichts, und die OK/Abbrechen-Box
+  kam ständig. Jetzt ein Hinweis (Fehlerfenster ohne Ton, verschwindet
+  selbst), je Art höchstens einmal pro Spielmonat; der Befehl läuft immer.
+  Grenzen weiter in `openloco.yml`. Log `EXPENSE-WARNING … notice shown`.
+
+- **Alle Logs exportieren** (v4.10, `Network/DesyncReport.cpp`, früher
+  „Desync-Bericht erstellen"). Packt die sechs neuesten Logs und jeden
+  Desync-Spielstand der letzten 24 Stunden (bis zu zehn) in die Zip, auch
+  außerhalb eines Netzwerkspiels im Karten-Menü erreichbar.
+
+- **Werkzeug `--lightshot N`** (v4.10, `Showcase.cpp`). Mit Spielstand und
+  `OPENLOCO_FORCE_NIGHT=8`: folgt dem schnellsten Zug bei Zoom 0 und schreibt
+  N Bilder (jeden vierten Tick) als `%AppData%\OpenLoco\lightshot\frame_NNN.png`
+  – direkt aus dem Bild des Spiels, unabhängig vom Desktop (Fenster darf
+  minimiert sein). So wurden die Lichtfehler am fahrenden Zug gefunden. Log
+  `LIGHTSHOT:`.
 
 - **Routen verwalten** (v4.9, `Ui/Windows/RouteManager.cpp`, Knopf in der
   oberen Leiste links neben „Fahrzeuge" mit Pixel-Symbol `kRouteManagerIcon`
@@ -916,6 +1004,16 @@ würde `ecx` ignorieren.
   Selbsttest: Fall `ordersclear` (der Client löscht die Route, die der
   Kopier-Fall gerade übertragen hat; der Host hat dabei das Fenster offen).
 
+- **Kredit aufnehmen / tilgen** (v4.10, `Ui/Windows/CompanyWindow.cpp`,
+  Strings 2547–2549, 2552, 2577–2583). Rückmeldung zu v4.8: das Feld mit dem
+  ganzen Kredit, den man ausrechnen und überschreiben musste, verwirrte.
+  Jetzt zwei Knöpfe mit **leerem** Feld: „Kredit aufnehmen…" leiht den
+  Betrag zusätzlich (oder „max"), „Kredit tilgen…" zahlt ihn zurück (oder
+  „alles", so viel das Geld erlaubt). Zu viel → Fehlerfenster mit dem
+  möglichen Betrag („Zu viel – deine Bank leiht dir höchstens noch …", „So
+  viel Kredit hast du nicht …", „Dafür reicht dein Geld nicht …"), über
+  `FormatArguments::common()` an `Error::open`, nichts wird gesendet.
+
 - **Kredit eintippen, Höchstkredit sehen** (v4.8, `Ui/Windows/CompanyWindow.cpp`,
   Strings 2547–2552). Im sechsten Internet-Spiel kostete ein einziger
   Kredit rund 370 `changeLoan`-Befehle (einer je 1.000 beim Gedrückthalten
@@ -924,7 +1022,9 @@ würde `ecx` ignorieren.
   Währungszeichen werden übergangen) oder „max" setzt den Kredit mit einem
   einzigen Befehl. Die Zahl gilt in der angezeigten Währung (intern geteilt
   durch 2^`factor` des Währungsobjekts, wie `formatCurrency` multipliziert),
-  über dem Höchstkredit wird gekappt. Daneben stehen „Höchstkredit" (dieselbe
+  über dem Höchstkredit kommt seit v4.10 die Fehlermeldung der Bank (vorher
+  wurde still gekappt, Rückmeldung des Spielers: „da muss eine Fehlermeldung
+  kommen"), lokal ohne Befehl. Daneben stehen „Höchstkredit" (dieselbe
   Grenze wie `ChangeLoan.cpp`: `getInflationAdjustedCost(getMaxLoanSize(),
   0, 8)`) und „Noch möglich". Rückzahlung über das vorhandene Geld hinaus
   lehnt der Befehl ab wie bisher („nicht genug Geld").
@@ -966,6 +1066,14 @@ würde `ecx` ignorieren.
   - **Lok ohne Licht.** Der Scheinwerfer saß an der Position des
     Zugkopf-Entities, die nicht dort liegt, wo die Lok gezeichnet wird. Jetzt
     am vorderen Drehgestell des ersten Wagens.
+
+  v4.10, gefunden mit `--lightshot` auf Aerophobia: Brückenträger zählen als
+  Objekt (ein Scheinwerfer hellte das Fachwerk vor dem Zug auf), die
+  Glühbirne von Laternen und Scheinwerfern ist verdeckt, wo etwas davor
+  steht (der Scheinwerfer darf auf seinem eigenen Wagen leuchten), und bei
+  eingeschaltetem Licht zeichnet das Hauptfenster jede Runde die ganze
+  Ansicht neu (`Main.cpp onUpdate`) – sonst fehlte im neu gezeichneten
+  Streifen um einen fahrenden Zug der Schein von Laternen knapp außerhalb.
 
   Diagnose: `OPENLOCO_LIGHT_KINDS=<Bitmaske>` zeigt nur die Lichtarten mit
   gesetztem Bit (Reihenfolge wie `Lights::Kind`: 1 Laterne, 2 Bahnsteig,
@@ -1181,7 +1289,9 @@ würde `ecx` ignorieren.
 - **Chat-Fenster mit Verlauf** (`Ui/Windows/ChatWindow.cpp`, `WindowType::chat`
   = 64). Die letzten 100 Zeilen beider Spieler, rein lokal
   (`Network::getChatHistory`), Knopf „Nachricht schreiben…", Enter sendet.
-- **Desync-Bericht** (`Network/DesyncReport.cpp`). Packt die drei neuesten
+- **Desync-Bericht** (`Network/DesyncReport.cpp`, seit v4.10 „Alle Logs
+  exportieren", sechs Logs und alle Schnappschüsse der letzten 24 h).
+  Packte bis v4.9 die drei neuesten
   Logs, die zwei neuesten Desync-Schnappschüsse und eine `info.txt` (Version,
   Rolle) in `%AppData%\OpenLoco\desync-reports\desync_report_<Zeit>_<host|client>.zip`
   und zeigt sie im Explorer. Die Zip wird von Hand mit unkomprimierten
@@ -1620,7 +1730,9 @@ lässt sich nur im Vergleich finden.
 | `DESYNC-SNAPSHOT` | nach einem Desync speichern Host und Client am **selben** Tick ihre Welt nach `%AppData%\OpenLoco\save\desync\desync_<tick>_<host/client>.SV5` (die letzten 6 bleiben). Vergleich: `openloco compare -a <host> <client>` |
 | `AUTO-RESYNC` | der Client holt sich nach dem Schnappschuss selbst eine frische Welt; höchstens 3-mal in 10 Minuten, danach bleibt die rote Anzeige stehen (`suppressed`) |
 | `WINDOW-CRASH` | ein Fenster warf beim Aktualisieren oder Zeichnen eine Ausnahme und wurde geschlossen, statt das Spiel zu beenden. Der Stack steht im `THROW-STACK` davor |
-| `EXPENSE-WARNING` | Rückfrage vor einer großen Ausgabe (Grenzen in `openloco.yml`), mit Antwort |
+| `EXPENSE-WARNING` | große Ausgabe (Grenzen in `openloco.yml`); bis v4.9 Rückfrage mit Antwort, seit v4.10 nur Hinweis (`notice shown`) |
+| `ORDER-OFFSET` | seit v4.10: Löschen/Hoch/Runter mit einem Offset, der keinen Auftrag mehr beginnt – abgelehnt, oder beim Löschen der Auftrag an anderer Stelle gefunden (`order moved from offset … to …`, Abschnitt 31) |
+| `LIGHTSHOT:` | Werkzeug `--lightshot`: verfolgter Zug, fertig mit Zahl der Bilder |
 | `NET-NAME` | Name, mit dem ein Client beitritt (Client: `joining as`, Host: `client #N joined as`) |
 | `SAVE-FAILED` | Spielstand konnte nicht geschrieben werden (z.B. keine Schreibrechte im Ordner); das Spiel zeigt „Speichern fehlgeschlagen" statt abzustürzen |
 | `CMD-MISMATCH` | derselbe Befehl lieferte auf Host und Client verschiedene Ergebnisse — **die früheste und genaueste Desync-Meldung** |
@@ -1697,6 +1809,13 @@ diff s.txt c.txt
 
 ```
 src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln, Lichtkarte mit Verdeckung (Markierungspuffer), Glühbirnen
+src/OpenLoco/src/Vehicles/OrderManager.cpp/.h        rawOrderAt/findRawOrder, kOrderSizes mit 8 Einträgen (Abschnitt 31)
+src/OpenLoco/src/GameCommands/Vehicles/VehicleOrderDelete/Up/Down  Offset geprüft, Löschen mit Auftragsinhalt
+src/OpenLoco/src/Network/ExpenseGuard.cpp            Ausgaben-Hinweis statt Rückfrage
+src/OpenLoco/src/Showcase.cpp, CommandLine.cpp, Ui/Screenshot.cpp  --lightshot
+src/Diagnostics/src/LogTerminal.cpp                  schweigt ohne Konsole
+cmake/make-console-exe.ps1                           OpenLoco-Konsole.exe (Konsolen-Subsystem)
+src/OpenLoco/src/Game.cpp                            Speichern-Dialog im eigenen Ordner (Abschnitt 32)
 src/OpenLoco/src/Ui/Windows/RouteManager.cpp         Routen verwalten (v4.9); Knopf in ToolbarTop.cpp
 src/OpenLoco/src/GameCommands/Vehicles/VehicleOrdersCopy.cpp/.h  ohne Quelle: Route löschen
 src/OpenLoco/src/GameCommands/Company/ChangeLoan.cpp/.h  Autotilgung mit dem Befehl (Abschnitt 30)
@@ -1841,7 +1960,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **13** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **14** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -1881,14 +2000,14 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 13). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 14). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
 v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
 9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; v4.7 Netz 11,
-KI am Kartenrand; v4.8 Netz 12, Autotilgung als Befehl; ab v4.9 Netz 13, Route
-löschen per vehicleOrdersCopy) spielen jeweils
+KI am Kartenrand; v4.8 Netz 12, Autotilgung als Befehl; v4.9 Netz 13, Route
+löschen per vehicleOrdersCopy; ab v4.10 Netz 14, Auftrags-Offsets geprüft) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
@@ -1965,10 +2084,13 @@ waren dafür geplant und brauchten am Ende kein neues Paket.)
      Client-Log steht dort nur ein Autosave. Ursache offen. Ansatz: mit
      `networkDesyncTrace` (Tick-Spur) nachstellen oder beim nächsten Mal
      sofort beide Spielstände sichern und mit `compare` vergleichen.
-0f. **Hänger des Hosts (Abschnitt 29):** Ursache unbekannt. Beim nächsten
-   Einfrieren steht `HANG-STACK` im Log des Hängenden – Log beider Seiten
-   sichern. Verdacht ohne Daten: Simulation des gerade gestarteten Zugs
-   (idx 965/966); der Mitspieler hing nicht, weil er den Tick nie erreichte.
+0g. **Desyncs beim Gleisbau (Abschnitt 32):** die drei Client-Spielstände
+   `desync_4884/15764/90164_client.SV5` vom Mitspieler holen und mit den
+   Host-Spielständen (`%AppData%\OpenLoco\save\desync`) per `compare`
+   vergleichen.
+0f. **Hänger des Hosts (Abschnitt 29):** Ursache unbelegt. Kandidat seit
+   Abschnitt 31: „Auftrag hoch" mit verschobenem Offset lief endlos – mit
+   v4.10 abgelehnt. Friert es wieder ein, steht `HANG-STACK` im Log.
 0e. **Mit v4.0 beobachten:** Gehen die Desyncs „ohne Befehl in der Nähe"
    (0, 0b, 0c) mit den Fixes aus Abschnitt 25 (KI-Ausweichen durch
    Vorschauen) und 26 (Fahrzeugvorschauen am Flughafen/Hafen) weg? Im

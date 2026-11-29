@@ -31,7 +31,7 @@ Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
 Titelbildschirm unten links, z.B. "Multiplayer v4.0 (Netz 8)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
 Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
-v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, ab v4.9 Netz 13). Neue
+v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, v4.9 Netz 13, ab v4.10 Netz 14). Neue
 Versionen gibt es auf der GitHub-Seite unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
@@ -83,8 +83,9 @@ Spiel holt sich dann den kompletten Weltzustand noch einmal vom Host und
 haengt fuer ein, zwei Sekunden. Der Host selbst hat diesen Punkt nicht -
 er ist die Instanz, gegen die synchronisiert wird.
 
-Gemeinsame Kasse: Kostet etwas allein 30.000 oder mehr, oder wuerden deine
-Ausgaben in diesem Spielmonat 50.000 erreichen, fragt das Spiel vorher nach.
+Gemeinsame Kasse: Kostet etwas allein 30.000 oder mehr, oder erreichen deine
+Ausgaben in diesem Spielmonat 50.000, zeigt das Spiel einmal im Monat einen
+kurzen Hinweis (keine Rueckfrage mehr).
 Die Grenzen stehen in der openloco.yml (mpExpenseWarningSingle /
 mpExpenseWarningMonthly, 0 = aus).
 
@@ -206,10 +207,11 @@ waehlt aus, Strg+Klick macht ein Fahrzeug zur Vorlage. Dann Routen der
 Auswahl oder alle Routen loeschen, oder die Route der Vorlage auf alle
 gewaehlten Fahrzeuge gleicher Art uebertragen.
 
-Kredit: Im Firmenfenster unter "Finanzen" gibt es "Kredit eingeben...":
-Betrag eintippen (oder "max") statt immer wieder auf + zu klicken. Daneben
-steht, wie viel Kredit die Bank hoechstens gibt und wie viel davon noch
-moeglich ist.
+Kredit: Im Firmenfenster unter "Finanzen" gibt es "Kredit aufnehmen..." und
+"Kredit tilgen...". Betrag eintippen, er wird dazugenommen bzw.
+zurueckgezahlt ("max" bzw. "alles" fuer alles). Ist es zu viel, sagt die
+Bank, wie viel hoechstens geht. Daneben steht, wie viel Kredit die Bank
+hoechstens gibt und wie viel davon noch moeglich ist.
 
 Tag und Nacht: Im Ansichts-Menue (Auge oben links) "Tag und Nacht"
 einschalten. Die Landschaft wird ueber einen Spielmonat dunkel und wieder
@@ -225,9 +227,13 @@ Lebensmittelfabriken gehoeren jetzt zu Ketten (Lidel, Kaufmann, Aldo, Rewo,
 Edeca, Netta, Pennie) mit eigenem Namen und eigener Farbe. Sie arbeiten
 alle wie bisher.
 
-Desync-Bericht: Laufen die Welten auseinander, im Karten-Menue "Desync-Bericht
-erstellen" waehlen. Das Spiel packt Logs und Desync-Spielstaende in eine Zip
-und zeigt sie im Explorer an - diese eine Datei verschicken.
+Logs schicken: Laufen die Welten auseinander oder hakt etwas, im Karten-Menue
+"Alle Logs exportieren" waehlen (geht auch nach dem Spiel). Das Spiel packt
+Logs und Desync-Spielstaende in eine Zip und zeigt sie im Explorer an -
+diese eine Datei verschicken.
+
+Kein Terminal: Das Spiel startet ohne schwarzes Log-Fenster. Wer die Logs
+live sehen will, startet OpenLoco-Konsole.exe statt OpenLoco.exe.
 
 Naeher heranzoomen: Weiter als die naechste Zoomstufe geht es nicht, aber
 unter Optionen -> Anzeige laesst sich das ganze Bild vergroessern

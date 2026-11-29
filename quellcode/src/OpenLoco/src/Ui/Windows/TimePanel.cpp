@@ -351,7 +351,16 @@ namespace OpenLoco::Ui::Windows::TimePanel
         else
         {
             Dropdown::add(0, StringIds::menu_sprite_stringid, { (uint32_t)skin->img + map_sprites_by_rotation[WindowManager::getCurrentRotation()], StringIds::menu_map });
-            Dropdown::showBelow(self, widgetIndex, 1, 25, (1 << 6));
+            // v4.10: "Export all logs" also outside a network game - after a game has ended is
+            // exactly when the logs are wanted.
+            Dropdown::add(1, StringIds::menu_icon_stringid, { StringIds::menu_desync_report });
+            Dropdown::showBelow(self, widgetIndex, 2, 25, (1 << 6));
+            Dropdown::setItemPainter([](Gfx::DrawingContext& drawingCtx, size_t index, int32_t x, int32_t y) {
+                if (index == 1)
+                {
+                    PixelIcons::draw(drawingCtx, PixelIcons::NetworkIcon::desyncReport, x + 1, y + 1);
+                }
+            });
             Dropdown::setHighlightedItem(0);
         }
     }
@@ -429,6 +438,9 @@ namespace OpenLoco::Ui::Windows::TimePanel
             {
                 case 0:
                     MapWindow::open();
+                    break;
+                case 1:
+                    Network::createDesyncReport();
                     break;
             }
         }

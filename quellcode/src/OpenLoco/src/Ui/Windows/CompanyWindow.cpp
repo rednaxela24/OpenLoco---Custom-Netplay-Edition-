@@ -1766,6 +1766,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             loan_increase,
             loan_autopay,
             loan_enter,
+            loan_repay,
         };
 
         constexpr uint16_t expenditureColumnWidth = 128;
@@ -1777,7 +1778,8 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             Widgets::Checkbox({ 320, 264 }, { 204, 12 }, WindowColour::secondary, StringIds::loan_autopay, StringIds::tooltip_loan_autopay), // loan_autopay
             // Multiplayer edition (v4.8): type the loan in instead of clicking + a hundred times
             // (in the sixth internet game one loan took 370 commands).
-            Widgets::Button({ 320, 278 }, { 150, 12 }, WindowColour::secondary, StringIds::loan_enter, StringIds::tooltip_loan_enter) // loan_enter
+            Widgets::Button({ 320, 278 }, { 120, 12 }, WindowColour::secondary, StringIds::loan_enter, StringIds::tooltip_loan_enter), // loan_enter
+            Widgets::Button({ 444, 278 }, { 120, 12 }, WindowColour::secondary, StringIds::loan_repay, StringIds::tooltip_loan_repay) // loan_repay
 
         );
 
@@ -1796,16 +1798,30 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             return Economy::getInflationAdjustedCost(CompanyManager::getMaxLoanSize(), 0, 8);
         }
 
-        // "250000", "250.000 €", "1,500,000" or "max": digits only, in the currency as shown.
-        static void setLoanFromText(Window& self, const char* input)
+        // Error window with an amount in the message ({CURRENCY32}, Error.cpp formats the
+        // message with the common arguments).
+        static void loanError(StringId title, StringId message, currency32_t amount)
+        {
+            auto args = FormatArguments::common();
+            args.push(std::max<currency32_t>(0, amount));
+            Error::open(title, message);
+        }
+
+        // Borrow (or pay back) the typed amount on top of the current loan. Digits only, in the
+        // currency as shown ("250000", "250.000 €"); "max" borrows all the bank still gives,
+        // "all"/"alles" pays back as much as the cash allows. Too much -> the bank says no and
+        // tells how much is possible, nothing is sent.
+        static void changeLoanFromText(Window& self, const char* input, bool borrow)
         {
             auto* company = CompanyManager::get(CompanyId(self.number));
             const auto maxLoan = maxLoanNow();
-            std::string text = input != nullptr ? input : "";
+            const currency32_t available = std::max<currency32_t>(0, maxLoan - company->currentLoan);
+            const int64_t cash = std::max<int64_t>(0, company->cash.asInt64());
+
             std::string lower;
             int64_t shown = 0;
             bool anyDigit = false;
-            for (const char c : text)
+            for (const char c : std::string(input != nullptr ? input : ""))
             {
                 lower += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
                 if (c >= '0' && c <= '9')
@@ -1814,18 +1830,44 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
                     shown = std::min<int64_t>(shown * 10 + (c - '0'), int64_t{ 1 } << 40);
                 }
             }
-            currency32_t newLoan = 0;
-            if (lower.find("max") != std::string::npos)
+            const bool everything = lower.find("max") != std::string::npos || lower.find("all") != std::string::npos;
+            if (!everything && !anyDigit)
             {
-                newLoan = maxLoan;
+                return;
             }
-            else if (anyDigit)
+            int64_t amount = shown >> currencyFactor();
+
+            currency32_t newLoan = company->currentLoan;
+            if (borrow)
             {
-                newLoan = static_cast<currency32_t>(std::min<int64_t>(shown >> currencyFactor(), maxLoan));
+                if (everything)
+                {
+                    amount = available;
+                }
+                if (amount > available)
+                {
+                    loanError(StringIds::cant_borrow_any_more_money, StringIds::loan_too_much, available);
+                    return;
+                }
+                newLoan = static_cast<currency32_t>(company->currentLoan + amount);
             }
             else
             {
-                return;
+                if (everything)
+                {
+                    amount = std::min<int64_t>(company->currentLoan, cash);
+                }
+                if (amount > company->currentLoan)
+                {
+                    loanError(StringIds::cant_pay_back_loan, StringIds::loan_repay_too_much, company->currentLoan);
+                    return;
+                }
+                if (amount > cash)
+                {
+                    loanError(StringIds::cant_pay_back_loan, StringIds::loan_repay_no_cash, static_cast<currency32_t>(std::min<int64_t>(cash, INT32_MAX)));
+                    return;
+                }
+                newLoan = static_cast<currency32_t>(company->currentLoan - amount);
             }
             if (newLoan == company->currentLoan)
             {
@@ -1833,7 +1875,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             }
             GameCommands::ChangeLoanArgs args{};
             args.newLoan = newLoan;
-            GameCommands::setErrorTitle(newLoan < company->currentLoan ? StringIds::cant_pay_back_loan : StringIds::cant_borrow_any_more_money);
+            GameCommands::setErrorTitle(borrow ? StringIds::cant_borrow_any_more_money : StringIds::cant_pay_back_loan);
             GameCommands::doCommand(args, GameCommands::Flags::apply);
         }
 
@@ -1876,6 +1918,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             self.widgets[widx::loan_increase].hidden = !isControllingCompany;
             self.widgets[widx::loan_autopay].hidden = !isControllingCompany;
             self.widgets[widx::loan_enter].hidden = !isControllingCompany;
+            self.widgets[widx::loan_repay].hidden = !isControllingCompany;
 
             if (isControllingCompany)
             {
@@ -2036,7 +2079,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
                 const auto maxLoan = maxLoanNow();
                 FormatArguments maxArgs{};
                 maxArgs.push(maxLoan);
-                tr.drawStringLeft(Point(self.x + 320, self.y + self.widgets[widx::currentLoan].top + 28), Colour::black, StringIds::loan_max_value, maxArgs);
+                tr.drawStringLeft(Point(self.x + 320, self.y + self.widgets[widx::currentLoan].top + 29), Colour::black, StringIds::loan_max_value, maxArgs);
 
                 FormatArguments leftArgs{};
                 leftArgs.push(std::max<currency32_t>(0, maxLoan - company->currentLoan));
@@ -2193,15 +2236,15 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
                 }
 
                 case widx::loan_enter:
-                {
-                    // Prefilled with the loan as shown (the currency may scale it).
-                    auto company = CompanyManager::get(CompanyId(self.number));
-                    FormatArgumentsBuffer buffer{};
-                    auto args = FormatArguments(buffer);
-                    args.push<int32_t>(static_cast<int32_t>(static_cast<int64_t>(company->currentLoan) << currencyFactor()));
-                    TextInput::openTextInput(&self, StringIds::loan_enter_title, StringIds::loan_enter_prompt, StringIds::int_32, widgetIndex, args);
+                    // v4.10: an empty field for the amount to borrow on top - the player's
+                    // suggestion after v4.8, where the field held the whole loan and had to be
+                    // worked out and overwritten.
+                    TextInput::openTextInput(&self, StringIds::loan_enter_title, StringIds::loan_enter_prompt, StringIds::empty, widgetIndex, {});
                     break;
-                }
+
+                case widx::loan_repay:
+                    TextInput::openTextInput(&self, StringIds::loan_repay_title, StringIds::loan_repay_prompt, StringIds::empty, widgetIndex, {});
+                    break;
             }
         }
 
@@ -2253,7 +2296,11 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             }
             else if (callingWidget == widx::loan_enter)
             {
-                setLoanFromText(self, input);
+                changeLoanFromText(self, input, true);
+            }
+            else if (callingWidget == widx::loan_repay)
+            {
+                changeLoanFromText(self, input, false);
             }
         }
 

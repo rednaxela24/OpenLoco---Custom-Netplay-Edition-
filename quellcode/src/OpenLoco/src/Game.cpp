@@ -77,6 +77,23 @@ namespace OpenLoco::Game
     [[nodiscard]] std::optional<std::string> saveSaveGameOpen()
     {
         auto path = _activeSavePath;
+        // Multiplayer edition (v4.10): a joining player holds the host's world, and the path
+        // that came with it has no folder of this machine - the dialog opened in C:\ and
+        // saving there failed (client log of 29.11.2026, SAVE-FAILED 'C:\Aerophobia.SV5').
+        // Without an existing folder, start in the own save folder under the same name.
+        {
+            const auto current = fs::u8path(path);
+            std::error_code ec;
+            if (path.empty() || !current.has_parent_path() || !fs::is_directory(current.parent_path(), ec) || current.parent_path() == current.root_path())
+            {
+                auto name = current.filename();
+                if (name.empty())
+                {
+                    name = fs::u8path("multiplayer");
+                }
+                path = (Environment::getPath(Environment::PathId::save) / name).u8string();
+            }
+        }
 
         return openBrowsePrompt(path, StringIds::title_prompt_save_game, browse_type::save, S5::filterSV5);
     }

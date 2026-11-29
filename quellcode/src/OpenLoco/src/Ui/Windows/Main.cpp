@@ -200,6 +200,13 @@ namespace OpenLoco::Ui::Windows::Main
     static void onUpdate(Ui::Window& window)
     {
         DayNight::update();
+        // v4.10: with lights on, redraw the whole view every frame. The game only redraws what
+        // moved; a lamp just outside such a patch was not reported there, so its glow was
+        // missing inside it - dark holes and edges behind every moving train ("looks shabby").
+        if (Lights::lightsOn(DayNight::currentStep()))
+        {
+            window.invalidate();
+        }
         PingMarker::invalidate(window);
     }
 

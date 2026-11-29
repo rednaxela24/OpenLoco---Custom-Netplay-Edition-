@@ -3,6 +3,9 @@
 #include <fmt/chrono.h>
 #include <fmt/color.h>
 #include <fmt/format.h>
+#ifdef _WIN32
+#include <io.h>
+#endif
 
 namespace OpenLoco::Diagnostics::Logging
 {
@@ -71,13 +74,38 @@ namespace OpenLoco::Diagnostics::Logging
 
         const int intendSize = getIntendSize();
 
-        if (_vt100Enabled)
+        // Multiplayer edition (v4.10): OpenLoco.exe is a Windows program without a console
+        // now (OpenLoco-Konsole.exe has one). Without a console stdout is not a valid file and
+        // fmt::print throws "cannot write to file: bad file descriptor" - which ended the game
+        // at its first log line. The log file has its own sink; the terminal just goes quiet
+        // after the first failed write.
+        // Checked up front, so the usual case (no console) does not even throw once.
+        static bool terminalBroken = []() {
+#ifdef _WIN32
+            const int fd = _fileno(stdout);
+            return fd < 0 || _get_osfhandle(fd) < 0;
+#else
+            return false;
+#endif
+        }();
+        if (terminalBroken)
         {
-            fmt::print(getOutputStream(level), getTextStyle(level), "{}{:>{}}\n", timestamp, message, intendSize);
+            return;
         }
-        else
+        try
         {
-            fmt::print(getOutputStream(level), "{}{}{:<{}}\n", timestamp, getLevelPrefix(level), message, intendSize);
+            if (_vt100Enabled)
+            {
+                fmt::print(getOutputStream(level), getTextStyle(level), "{}{:>{}}\n", timestamp, message, intendSize);
+            }
+            else
+            {
+                fmt::print(getOutputStream(level), "{}{}{:<{}}\n", timestamp, getLevelPrefix(level), message, intendSize);
+            }
+        }
+        catch (...)
+        {
+            terminalBroken = true;
         }
     }
 

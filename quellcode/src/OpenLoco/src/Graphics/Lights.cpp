@@ -38,7 +38,7 @@ namespace OpenLoco::Lights
     static size_t _screenSize = 0;
     static bool _tagging = false;
 
-    static bool lightsOn(uint8_t darknessStep)
+    bool lightsOn(uint8_t darknessStep)
     {
         // Lights come on at dusk; before that the pools would only blur the picture.
         return darknessStep >= 3;
@@ -104,6 +104,9 @@ namespace OpenLoco::Lights
             case InteractionItem::headquarterBuilding:
             case InteractionItem::tree:
             case InteractionItem::wall:
+            // v4.10: bridge girders stand in front of the track - a headlight lit them as if they
+            // were ground (white blob on the truss). The deck itself is drawn as track/road.
+            case InteractionItem::bridge:
                 return true;
             default:
                 return false;
@@ -330,8 +333,11 @@ namespace OpenLoco::Lights
                 {
                     continue;
                 }
-                if (tagRow != nullptr && shape.lights == kTagGround && light.kind != Kind::headlight && tagRow[x] != kTagGround)
+                if (tagRow != nullptr && shape.lights == kTagGround && tagRow[x] != kTagGround
+                    && !(light.owner != 0 && tagRow[x] == light.owner))
                 {
+                    // v4.10: hidden by what is in front - also the headlight, which until
+                    // then shone through bridge girders and the cars of other trains.
                     continue;
                 }
                 rt.bits[y * stride + x] = colour;

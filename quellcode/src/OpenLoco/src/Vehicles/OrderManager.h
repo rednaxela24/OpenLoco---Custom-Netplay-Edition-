@@ -5,6 +5,7 @@
 #include "Vehicles/Orders.h"
 #include <OpenLoco/Engine/World.hpp>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -126,6 +127,16 @@ namespace OpenLoco::Vehicles::OrderManager
     void insertOrder(VehicleHead* head, uint16_t orderOffset, const Order* order);
 
     void deleteOrder(VehicleHead* head, uint16_t orderOffset);
+
+    // Multiplayer edition (v4.10): the order commands carry an offset into the vehicle's
+    // table that the window computed when the player clicked; the command runs a few ticks
+    // later. Clicks in quick succession (or the other player editing the same route) moved the
+    // orders in between, and an offset that no longer starts an order was taken anyway: delete
+    // cut an order in half (left over bytes read as a new order - "load chemicals" on a bus that
+    // could not be removed), order up looped forever (the game froze). These say whether an
+    // offset still starts an order (not the end marker) and find an order by its content.
+    std::optional<uint64_t> rawOrderAt(const VehicleHead& head, uint32_t relativeOffset);
+    std::optional<uint32_t> findRawOrder(const VehicleHead& head, uint64_t raw, uint32_t nearRelativeOffset);
     void zeroUnusedOrderTable();
     void reset();
     void freeOrders(VehicleHead* const head);

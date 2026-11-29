@@ -7,6 +7,42 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.10 - 2026-11-29
+
+Viele Korrekturen nach dem Spiel am 29.11. **Netzwerkversion 14:** Host und
+Mitspieler brauchen beide v4.10.
+
+- **Routen lassen sich wieder sauber bearbeiten:** Wer schnell hintereinander
+  Aufträge löschte oder verschob, traf manchmal die falsche Stelle – ein
+  Auftrag wurde zerschnitten, und es blieben unsinnige Reste wie
+  „Chemikalien laden" beim Bus, die sich nicht entfernen ließen. „Auftrag
+  nach oben" konnte das Spiel dabei sogar einfrieren lassen (vermutlich der
+  Hänger vom 27.11.). Jetzt löscht das Spiel genau den Auftrag, den man
+  angeklickt hat, und lehnt alles andere ab. Schon kaputte Reste heißen in
+  der Liste „beschädigter Auftrag – bitte löschen" und lassen sich löschen.
+- **Kredit, wie ihr es vorgeschlagen habt:** Im Finanzfenster gibt es jetzt
+  „Kredit aufnehmen…" und „Kredit tilgen…", jeweils mit leerem Feld. Betrag
+  eintippen, der wird dazugenommen bzw. zurückgezahlt. Ist es zu viel, sagt
+  die Bank, wie viel höchstens geht („Zu viel – deine Bank leiht dir
+  höchstens noch …"). Mit „max" bzw. „alles" geht es auf einmal.
+- **Keine ständige Ausgaben-Rückfrage mehr:** Statt der OK/Abbrechen-Box bei
+  großen Ausgaben kommt nur noch ein kurzer Hinweis, der von selbst
+  verschwindet, höchstens einmal pro Spielmonat. Gebaut wird immer.
+- **Kein Terminal-Fenster mehr:** Das Spiel startet ohne das schwarze Fenster
+  mit den Logs. Wer die Logs live sehen will, startet `OpenLoco-Konsole.exe`
+  (dasselbe Spiel mit Terminal).
+- **„Alle Logs exportieren"** im Karten-Menü (früher „Desync-Bericht
+  erstellen"): packt die letzten Logs und alle Desync-Spielstände des Tages
+  in eine Zip – auch nach dem Spiel, ohne Netzwerkverbindung. Diese Datei
+  einfach schicken.
+- **Lichter am fahrenden Zug:** Der Scheinwerfer der Lok scheint nicht mehr
+  durch Brückengitter und fremde Wagen, Brückengitter werden nicht mehr
+  angeleuchtet, und hinter fahrenden Zügen bleiben keine dunklen Löcher im
+  Laternenlicht mehr.
+- **Speichern beim Mitspieler:** Der Speichern-Dialog startete beim
+  Mitspieler auf Laufwerk C:\, wo man nicht speichern darf. Jetzt beginnt er
+  im eigenen Spielstand-Ordner.
+
 ## v4.9 - 2026-11-27
 
 Ein eigenes Fenster für die Routen aller Fahrzeuge.

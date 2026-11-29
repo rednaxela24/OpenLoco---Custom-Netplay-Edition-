@@ -329,7 +329,9 @@ namespace OpenLoco::Paint
                     // players' night screenshot the cars were lit and the locomotive was not.
                     const auto* front = train.cars.firstCar.front;
                     const auto lightPos = front != nullptr ? front->position : body->position;
-                    Lights::addAtWorld(lightPos + World::Pos3(0, 0, air ? 4 : 6), rotation, air ? Lights::Kind::airfield : Lights::Kind::headlight);
+                    // Owner: the bulb sits on this car, so it may show on its own pixels.
+                    Lights::addAtWorld(lightPos + World::Pos3(0, 0, air ? 4 : 6), rotation, air ? Lights::Kind::airfield : Lights::Kind::headlight,
+                        Lights::ownerOfEntity(enumValue(body->id)));
                 }
             }
             catch (const std::exception&)

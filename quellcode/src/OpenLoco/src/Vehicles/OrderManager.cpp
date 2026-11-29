@@ -30,13 +30,19 @@ using namespace OpenLoco::Diagnostics;
 namespace OpenLoco::Vehicles
 {
     // 0x004FE070
-    static constexpr std::array<uint8_t, 6> kOrderSizes = {
+    // Multiplayer edition (v4.10): 8 entries. The type is three bits, so a byte that is not
+    // really the start of an order (an order table cut by a misplaced delete, see
+    // OrderManager.h rawOrderAt) can read as type 6 or 7 - and with 6 entries the size came
+    // from whatever followed the array. Size 1 lets the table be walked and cleaned up.
+    static constexpr std::array<uint8_t, 8> kOrderSizes = {
         sizeof(OrderEnd),
         sizeof(OrderStopAt),
         sizeof(OrderRouteThrough),
         sizeof(OrderRouteWaypoint),
         sizeof(OrderUnloadAll),
         sizeof(OrderWaitFor),
+        1,
+        1,
     };
 
     // 0x004B49F8
@@ -232,6 +238,50 @@ namespace OpenLoco::Vehicles::OrderManager
 
         // Compensate other vehicles to use new table offsets
         reoffsetVehicleOrderTables(head->orderTableOffset + orderOffset + 1, -removeOrderSize);
+    }
+
+    std::optional<uint64_t> rawOrderAt(const VehicleHead& head, uint32_t relativeOffset)
+    {
+        if (head.sizeOfOrderTable <= 1)
+        {
+            return std::nullopt;
+        }
+        for (auto& order : OrderRingView(head.orderTableOffset))
+        {
+            const auto offset = order.getOffset() - head.orderTableOffset;
+            if (offset == relativeOffset)
+            {
+                return order.getRaw();
+            }
+            if (offset > relativeOffset)
+            {
+                break;
+            }
+        }
+        return std::nullopt;
+    }
+
+    std::optional<uint32_t> findRawOrder(const VehicleHead& head, uint64_t raw, uint32_t nearRelativeOffset)
+    {
+        if (head.sizeOfOrderTable <= 1)
+        {
+            return std::nullopt;
+        }
+        std::optional<uint32_t> best;
+        for (auto& order : OrderRingView(head.orderTableOffset))
+        {
+            if (order.getRaw() != raw)
+            {
+                continue;
+            }
+            const auto offset = order.getOffset() - head.orderTableOffset;
+            const auto distance = offset > nearRelativeOffset ? offset - nearRelativeOffset : nearRelativeOffset - offset;
+            if (!best || distance < (*best > nearRelativeOffset ? *best - nearRelativeOffset : nearRelativeOffset - *best))
+            {
+                best = offset;
+            }
+        }
+        return best;
     }
 
     // 0x004702F7
