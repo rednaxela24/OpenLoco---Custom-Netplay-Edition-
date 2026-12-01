@@ -31,7 +31,7 @@ Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
 Titelbildschirm unten links, z.B. "Multiplayer v4.0 (Netz 8)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
 Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
-v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, v4.9 Netz 13, ab v4.10 Netz 14). Neue
+v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, v4.9 Netz 13, v4.10 Netz 14, ab v4.11 Netz 15). Neue
 Versionen gibt es auf der GitHub-Seite unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
@@ -231,6 +231,16 @@ Logs schicken: Laufen die Welten auseinander oder hakt etwas, im Karten-Menue
 "Alle Logs exportieren" waehlen (geht auch nach dem Spiel). Das Spiel packt
 Logs und Desync-Spielstaende in eine Zip und zeigt sie im Explorer an -
 diese eine Datei verschicken.
+
+Klonen ohne Route: Im Fahrzeugfenster am Bau-Knopf "Fahrzeug klonen (ohne
+Route)" - gleiches Fahrzeug mit leerem Fahrplan.
+
+W A S D: Unter Optionen -> Steuerung "Karte mit W A S D bewegen". Die Kuerzel
+auf W/A/S/D (Wasser, Flughaefen, Stationsliste, Haefen) gehen dann mit
+Umschalt.
+
+Eigene Songs: In der Jukebox "Eigene Songs verwalten..." - importierte Songs
+anzeigen, abspielen und loeschen.
 
 Kein Terminal: Das Spiel startet ohne schwarzes Log-Fenster. Wer die Logs
 live sehen will, startet OpenLoco-Konsole.exe statt OpenLoco.exe.

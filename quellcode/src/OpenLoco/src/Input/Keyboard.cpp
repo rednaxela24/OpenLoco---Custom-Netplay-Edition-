@@ -250,9 +250,33 @@ namespace OpenLoco::Input
         return nextKey;
     }
 
+    // Multiplayer edition (v4.11): with W A S D scrolling on, these four keys without Shift or
+    // Ctrl move the view; the shortcuts on them (water, airports, stations, ports by default)
+    // are then reached with Shift - or rebound in the shortcut list.
+    static bool isWasdScrollKey(uint32_t keyCode, KeyModifier modifiers)
+    {
+        if (!OpenLoco::Config::get().wasdScrolling || (modifiers & (KeyModifier::shift | KeyModifier::control)) != KeyModifier::none)
+        {
+            return false;
+        }
+        return keyCode == static_cast<uint32_t>('w') || keyCode == static_cast<uint32_t>('a')
+            || keyCode == static_cast<uint32_t>('s') || keyCode == static_cast<uint32_t>('d');
+    }
+
     static bool tryShortcut(Shortcut sc, uint32_t keyCode, KeyModifier modifiers)
     {
         auto cfg = OpenLoco::Config::get();
+        if (isWasdScrollKey(keyCode, modifiers))
+        {
+            return false;
+        }
+        // With WASD scrolling, a single-key shortcut on W/A/S/D also answers with Shift.
+        if (cfg.wasdScrolling && modifiers == KeyModifier::shift && cfg.shortcuts[sc].keyCode == keyCode
+            && cfg.shortcuts[sc].modifiers == KeyModifier::none && isWasdScrollKey(keyCode, KeyModifier::none))
+        {
+            ShortcutManager::execute(sc);
+            return true;
+        }
         if (cfg.shortcuts[sc].keyCode == keyCode && cfg.shortcuts[sc].modifiers == modifiers)
         {
             ShortcutManager::execute(sc);
@@ -523,6 +547,28 @@ namespace OpenLoco::Input
         if (_keyboardState[SDL_SCANCODE_RIGHT])
         {
             delta.x += Config::get().edgeScrollingSpeed;
+        }
+
+        const bool modifierHeld = _keyboardState[SDL_SCANCODE_LSHIFT] || _keyboardState[SDL_SCANCODE_RSHIFT]
+            || _keyboardState[SDL_SCANCODE_LCTRL] || _keyboardState[SDL_SCANCODE_RCTRL];
+        if (Config::get().wasdScrolling && !modifierHeld)
+        {
+            if (_keyboardState[SDL_SCANCODE_A])
+            {
+                delta.x -= Config::get().edgeScrollingSpeed;
+            }
+            if (_keyboardState[SDL_SCANCODE_W])
+            {
+                delta.y -= Config::get().edgeScrollingSpeed;
+            }
+            if (_keyboardState[SDL_SCANCODE_S])
+            {
+                delta.y += Config::get().edgeScrollingSpeed;
+            }
+            if (_keyboardState[SDL_SCANCODE_D])
+            {
+                delta.x += Config::get().edgeScrollingSpeed;
+            }
         }
 
         if (delta.x == 0 && delta.y == 0)

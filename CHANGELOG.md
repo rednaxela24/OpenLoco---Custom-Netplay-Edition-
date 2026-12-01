@@ -7,6 +7,29 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.11 - 2026-12-01
+
+Desync-Ursache gefunden, dazu drei Wünsche aus der letzten Runde.
+**Netzwerkversion 15:** Host und Mitspieler brauchen beide v4.11.
+
+- **Desyncs beim Bauen behoben:** Dank Dennis' Log-Export ließen sich die
+  Desyncs vom 30.11. zum ersten Mal direkt vergleichen. Zwei Ursachen:
+  - Die Vorschau eines Busses oder LKW beim Platzieren – die es nur auf dem
+    Rechner des Platzierenden gibt – markierte echte Straßen als „befahren".
+  - Eine Gleis-Vorschau verhinderte, dass die Simulation einen Zaun um ein
+    Bauernhof-Feld zog, aber nur beim Spieler mit der Vorschau.
+  Vorschauen verändern jetzt nichts mehr an der gemeinsamen Welt.
+- **Fahrzeug klonen ohne Route:** Im Fahrzeugfenster am Bau-Knopf gibt es
+  neben „Klonen" jetzt „Fahrzeug klonen (ohne Route)" – gleiches Fahrzeug,
+  leerer Fahrplan, ideal für eine neue Linie.
+- **Mit W A S D über die Karte:** In Optionen → Steuerung „Karte mit W A S D
+  bewegen" einschalten. Die Pfeiltasten gehen weiterhin. Die Kürzel, die
+  sonst auf W/A/S/D liegen (Wasser, Flughäfen, Stationsliste, Häfen), gehen
+  dann mit Umschalt.
+- **Eigene Songs verwalten:** In der Jukebox gibt es „Eigene Songs
+  verwalten…": eine Liste aller importierten Songs zum Auswählen, Abspielen
+  und Löschen (mit Rückfrage), dazu „Im Ordner zeigen".
+
 ## v4.10 - 2026-11-29
 
 Viele Korrekturen nach dem Spiel am 29.11. **Netzwerkversion 14:** Host und

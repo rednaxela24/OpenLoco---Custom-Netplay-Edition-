@@ -2298,6 +2298,20 @@ namespace OpenLoco::StringIds
     constexpr StringId loan_repay_no_cash = 2582;
     constexpr StringId tooltip_loan_repay = 2583;
     constexpr StringId orders_damaged = 2584;
+    constexpr StringId dropdown_clone_vehicle_without_route = 2585;
+    constexpr StringId wasd_scrolling = 2586;
+    constexpr StringId tooltip_wasd_scrolling = 2587;
+    constexpr StringId own_songs_title = 2588;
+    constexpr StringId own_songs_play = 2589;
+    constexpr StringId own_songs_delete = 2590;
+    constexpr StringId own_songs_folder = 2591;
+    constexpr StringId own_songs_count = 2592;
+    constexpr StringId own_songs_none = 2593;
+    constexpr StringId own_songs_delete_title = 2594;
+    constexpr StringId own_songs_delete_prompt = 2595;
+    constexpr StringId own_songs_delete_failed = 2596;
+    constexpr StringId own_songs_button = 2597;
+    constexpr StringId own_songs_button_tip = 2598;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

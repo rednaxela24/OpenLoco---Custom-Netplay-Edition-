@@ -222,6 +222,11 @@ namespace OpenLoco::Ui::Windows
         Window* open();
     }
 
+    namespace OwnSongs
+    {
+        Window* open();
+    }
+
     namespace Error
     {
         void open(StringId title, StringId message = StringIds::null);

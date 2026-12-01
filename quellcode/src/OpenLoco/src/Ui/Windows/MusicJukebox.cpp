@@ -22,7 +22,7 @@
 
 namespace OpenLoco::Ui::Windows::MusicJukebox
 {
-    static constexpr Ui::Size kWindowSize = { 366, 109 };
+    static constexpr Ui::Size kWindowSize = { 366, 124 };
 
     namespace Widx
     {
@@ -41,7 +41,8 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
             music_playlist,
             music_playlist_btn,
             edit_selection,
-            import_music
+            import_music,
+            own_songs
         };
     }
 
@@ -49,7 +50,7 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         Widgets::Frame({ 0, 0 }, kWindowSize, WindowColour::primary),
         Widgets::Caption({ 1, 1 }, { (uint16_t)(kWindowSize.width - 2), 13 }, Widgets::Caption::Style::whiteText, WindowColour::primary, StringIds::jukebox_window_title),
         Widgets::ImageButton({ (int16_t)(kWindowSize.width - 15), 2 }, { 13, 13 }, WindowColour::primary, ImageIds::close_button, StringIds::tooltip_close_window),
-        Widgets::Panel({ 0, 15 }, { kWindowSize.width, 102 }, WindowColour::secondary),
+        Widgets::Panel({ 0, 15 }, { kWindowSize.width, 117 }, WindowColour::secondary),
         Widgets::Label({ 10, 27 }, { 145, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::currently_playing),
         Widgets::dropdownWidgets({ 160, 27 }, { 196, 12 }, WindowColour::secondary, StringIds::stringid),
         Widgets::ImageButton({ 10, 42 }, { 24, 24 }, WindowColour::secondary, ImageIds::music_controls_stop, StringIds::music_controls_stop_tip),
@@ -57,7 +58,9 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         Widgets::ImageButton({ 58, 42 }, { 24, 24 }, WindowColour::secondary, ImageIds::music_controls_next, StringIds::music_controls_next_tip),
         Widgets::dropdownWidgets({ 10, 69 }, { 346, 12 }, WindowColour::secondary, StringIds::stringid),
         Widgets::Button({ 183, 86 }, { 173, 12 }, WindowColour::secondary, StringIds::edit_music_selection, StringIds::edit_music_selection_tip),
-        Widgets::Button({ 10, 86 }, { 170, 12 }, WindowColour::secondary, StringIds::music_import_button, StringIds::music_import_tip)
+        Widgets::Button({ 10, 86 }, { 170, 12 }, WindowColour::secondary, StringIds::music_import_button, StringIds::music_import_tip),
+        // v4.11: own songs - list, play, delete (OwnSongs.cpp).
+        Widgets::Button({ 10, 101 }, { 346, 12 }, WindowColour::secondary, StringIds::own_songs_button, StringIds::own_songs_button_tip)
 
     );
 
@@ -215,6 +218,10 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
 
             case Widx::import_music:
                 importSongs();
+                return;
+
+            case Widx::own_songs:
+                OwnSongs::open();
                 return;
         }
     }

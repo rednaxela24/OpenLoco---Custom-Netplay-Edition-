@@ -1159,7 +1159,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             return self;
         }
 
-        static void cloneVehicle(Window& self)
+        static void cloneVehicle(Window& self, bool withoutOrders = false)
         {
             auto head = Common::getVehicle(self);
             if (head == nullptr)
@@ -1171,6 +1171,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
 
             GameCommands::VehicleCloneArgs args{};
             args.vehicleHeadId = head->head;
+            args.withoutOrders = withoutOrders;
 
             if (GameCommands::doCommand(args, GameCommands::Flags::apply) != GameCommands::kFailure)
             {
@@ -1245,7 +1246,9 @@ namespace OpenLoco::Ui::Windows::Vehicle
             {
                 Dropdown::add(0, StringIds::dropdown_stringid, StringIds::dropdown_modify_vehicle);
                 Dropdown::add(1, StringIds::dropdown_stringid, StringIds::dropdown_clone_vehicle);
-                Dropdown::add(2, StringIds::dropdown_stringid, StringIds::dropdown_replace_vehicle);
+                // v4.11: same vehicle, empty route (CloneVehicle.h).
+                Dropdown::add(2, StringIds::dropdown_stringid, StringIds::dropdown_clone_vehicle_without_route);
+                Dropdown::add(3, StringIds::dropdown_stringid, StringIds::dropdown_replace_vehicle);
 
                 auto& widget = self.widgets[widx::buildNew];
                 Dropdown::showText(
@@ -1254,14 +1257,14 @@ namespace OpenLoco::Ui::Windows::Vehicle
                     widget.width(),
                     widget.height(),
                     self.getColour(WindowColour::secondary),
-                    3,
+                    4,
                     0);
 
                 // Trains swap cars one by one and keep their orders that way.
                 auto* head = Common::getVehicle(self);
                 if (head == nullptr || head->mode == TransportMode::rail)
                 {
-                    Dropdown::setItemDisabled(2);
+                    Dropdown::setItemDisabled(3);
                 }
 
                 Dropdown::setItemSelected(0);
@@ -1310,6 +1313,10 @@ namespace OpenLoco::Ui::Windows::Vehicle
                     cloneVehicle(self);
                 }
                 else if (itemIndex == 2)
+                {
+                    cloneVehicle(self, true);
+                }
+                else if (itemIndex == 3)
                 {
                     BuildVehicle::openForReplace(EntityId(self.number));
                 }

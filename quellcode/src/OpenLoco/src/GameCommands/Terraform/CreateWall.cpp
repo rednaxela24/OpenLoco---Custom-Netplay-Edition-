@@ -93,6 +93,15 @@ namespace OpenLoco::GameCommands
             {
                 continue;
             }
+            // Multiplayer edition (v4.11): previews (ghosts) exist only on the machine of the
+            // player hovering a build tool. Farm fences are built by the simulation through
+            // this command on both machines; a track preview on the field made it fail on one
+            // of them only (desync 5394 of 30.11.2026: one fence more on the client). The
+            // general clearance (TileClearance::applyClearAtAllHeights) skips ghosts as well.
+            if (el.isGhost())
+            {
+                continue;
+            }
             if (baseZ >= el.clearZ())
             {
                 continue;

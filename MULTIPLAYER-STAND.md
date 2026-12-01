@@ -942,6 +942,46 @@ hat (`SAVE-FAILED: Failed to open 'C:\Aerophobia.SV5'`). `Game.cpp`
 `saveSaveGameOpen` beginnt jetzt im eigenen Spielstand-Ordner, wenn der
 bisherige Pfad keinen vorhandenen Ordner hat (oder nur ein Laufwerk ist).
 
+### 33. Achtes Internet-Spiel: Vorschauen veränderten Straßen und Zäune (v4.11, 30.11.2026, Netzwerkversion 15)
+
+Spiel am 30.11. mit v4.10: vier `NET-WORLDSUM`, wieder je **ein** Element
+Unterschied. Diesmal schickte der Mitspieler seine Zip über „Alle Logs
+exportieren" – damit lagen zum ersten Mal die Desync-Spielstände **beider**
+Seiten vor (`desync_4243/5394/44947_host.SV5` hier,
+`…_client.SV5` aus seiner Zip). `openloco compare -a <host> <client>`
+zeigte bei jedem Paar genau ein abweichendes Kartenelement (der Rest der
+Liste sind lokale Anzeigefelder und Effekte):
+
+- **4243 und 44947 – Straßen, Byte 7.** Bei 4243 hatte der Client auf einer
+  Straße (319, 262) `unk7_40` gesetzt, der Host nicht; bei 44947 hatte der
+  Host auf vier Straßenstücken (314–317, 274) `unk7_80` gesetzt, der Client
+  nicht. `unk7_40` heißt „dieses Jahr von einem Fahrzeug befahren"
+  (`Vehicle.cpp updateRoadTileOccupancy`), einmal im Jahr wandert es nach
+  `unk7_80` (`TileManager::updateYearly`) – derselbe Fehler, einmal vor und
+  einmal nach dem Jahreswechsel. Ursache: Der Platzierungsbefehl
+  (`VehiclePlace.cpp`) setzte die Geister-Markierung erst **nach**
+  `placeDownVehicle`. Beim Aufsetzen einer Fahrzeug-Vorschau – die es nur
+  auf dem Rechner des Platzierenden gibt – wurden darum echte Fahrspuren
+  belegt und das Befahren-Bit gesetzt. Beim Hochheben der Vorschau wurde die
+  Belegung zurückgenommen, das Bit blieb.
+- **5394 – ein Zaun.** Beim Client ein zusätzliches Element auf (138, 168):
+  Typbyte 0x1b = Mauer/Zaun. Zäune um Bauernhof-Felder baut die
+  **Simulation** über den Befehl `createWall` (`SurfaceElement.cpp`), auf
+  beiden Rechnern. Dessen eigene Platzprüfung `canConstructWall` zählte
+  Geister-Elemente als Hindernis – eine Gleis-Vorschau des Hosts auf dem Feld
+  verhinderte den Zaun nur bei ihm. Die allgemeine Prüfung
+  (`TileClearance::applyClearAtAllHeights`) übergeht Geister schon immer.
+
+Behoben: `canConstructWall` und die Kollisionsprüfung verunglückter Wagen
+(`VehicleBogie.cpp checkForTileCollision`, gleicher Fehler) übergehen
+Geister; `VehiclePlace` markiert eine Vorschau **vor** dem Aufsetzen, und
+`updateRoadTileOccupancy` lässt im Netzwerkspiel für Geister-Fahrzeuge
+Fahrspuren und Befahren-Bit unangetastet (im Einzelspiel kann eine Vorschau
+an Ort und Stelle zum echten Fahrzeug werden, dort bleibt das Original).
+**Netzwerkversion 15.** Die drei Desyncs des Spiels vom 29.11. (Abschnitt
+32) passen ins Bild – dort fehlen die Client-Spielstände, belegt ist es
+nicht.
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -953,6 +993,27 @@ bisherige Pfad keinen vorhandenen Ordner hat (oder nur ein Laufwerk ist).
   seit v4.7 sitzt der Schein unten an der Ecke zum Betrachter (Erdgeschoss),
   bei 2×2-Gebäuden nur an der vordersten Kachel. Licht-Masken für eigene
   Häuser (genaue Fensterlage) wären der nächste Schritt.
+
+- **Klonen ohne Route** (v4.11, `GameCommands/Vehicles/CloneVehicle.cpp/.h`,
+  Fahrzeugfenster-Menü am Bau-Knopf, String 2585). Wunsch der Spieler: eine
+  neue Linie mit demselben Fahrzeug aufziehen, ohne erst die Route zu
+  löschen. `VehicleCloneArgs::withoutOrders` reist in `edx` (Marke „NORD",
+  sonst wie bisher mit Route). Menü jetzt: Ändern, Klonen, Klonen (ohne
+  Route), Ersetzen. Selbsttest-Fall `clone-without-route`.
+
+- **W A S D zum Bewegen der Karte** (v4.11, `Input/Keyboard.cpp`, Optionen →
+  Steuerung, Config `wasdScrolling`, Standard aus, Strings 2586/2587). Wie die
+  Pfeiltasten, nur ohne Umschalt/Strg gedrückt. W/A/S/D sind ab Werk mit
+  Wasser, Flughäfen, Stationsliste, Häfen belegt: Mit eingeschalteter Option
+  gehen diese Kürzel mit Umschalt (oder man belegt sie in der Tastenliste um).
+
+- **Eigene Songs verwalten** (v4.11, `Ui/Windows/OwnSongs.cpp`, Knopf in der
+  Jukebox, `WindowType::ownSongs` = 68, Strings 2588–2598). Liste aller
+  importierten Songs (Jukebox' eigene Titel aus `%AppData%\OpenLoco\music`),
+  Abspielen, Löschen mit Rückfrage (Datei wird entfernt, Liste neu geladen;
+  läuft gerade ein eigener Song, wird die Musik solange angehalten, weil
+  sich die Song-Nummern verschieben und die Datei offen ist), „Im Ordner
+  zeigen". Log `MUSIC: deleted own song …`.
 
 - **Kein Terminal-Fenster mehr** (v4.10, `src/OpenLoco/CMakeLists.txt`,
   `cmake/make-console-exe.ps1`). `OpenLoco.exe` ist ein Windows-Programm
@@ -1809,6 +1870,12 @@ diff s.txt c.txt
 
 ```
 src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln, Lichtkarte mit Verdeckung (Markierungspuffer), Glühbirnen
+src/OpenLoco/src/GameCommands/Terraform/CreateWall.cpp  canConstructWall übergeht Geister (Abschnitt 33)
+src/OpenLoco/src/GameCommands/Vehicles/VehiclePlace.cpp  Geister-Markierung vor dem Aufsetzen (Abschnitt 33)
+src/OpenLoco/src/Vehicles/Vehicle.cpp, VehicleBogie.cpp  Vorschau-Fahrzeuge lassen die Straße in Ruhe; Wrack-Kollision ohne Geister
+src/OpenLoco/src/GameCommands/Vehicles/CloneVehicle.cpp/.h  Klonen ohne Route
+src/OpenLoco/src/Input/Keyboard.cpp, Ui/Windows/Options.cpp, Config.cpp/.h  W A S D scrollen
+src/OpenLoco/src/Ui/Windows/OwnSongs.cpp, MusicJukebox.cpp  eigene Songs verwalten
 src/OpenLoco/src/Vehicles/OrderManager.cpp/.h        rawOrderAt/findRawOrder, kOrderSizes mit 8 Einträgen (Abschnitt 31)
 src/OpenLoco/src/GameCommands/Vehicles/VehicleOrderDelete/Up/Down  Offset geprüft, Löschen mit Auftragsinhalt
 src/OpenLoco/src/Network/ExpenseGuard.cpp            Ausgaben-Hinweis statt Rückfrage
@@ -1960,7 +2027,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **14** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **15** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -2000,14 +2067,15 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 14). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 15). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
 v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
 9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; v4.7 Netz 11,
 KI am Kartenrand; v4.8 Netz 12, Autotilgung als Befehl; v4.9 Netz 13, Route
-löschen per vehicleOrdersCopy; ab v4.10 Netz 14, Auftrags-Offsets geprüft) spielen jeweils
+löschen per vehicleOrdersCopy; v4.10 Netz 14, Auftrags-Offsets geprüft; ab v4.11 Netz 15, Vorschauen
+ohne Wirkung auf Straße/Zäune, Klonen ohne Route) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
@@ -2084,10 +2152,10 @@ waren dafür geplant und brauchten am Ende kein neues Paket.)
      Client-Log steht dort nur ein Autosave. Ursache offen. Ansatz: mit
      `networkDesyncTrace` (Tick-Spur) nachstellen oder beim nächsten Mal
      sofort beide Spielstände sichern und mit `compare` vergleichen.
-0g. **Desyncs beim Gleisbau (Abschnitt 32):** die drei Client-Spielstände
-   `desync_4884/15764/90164_client.SV5` vom Mitspieler holen und mit den
-   Host-Spielständen (`%AppData%\OpenLoco\save\desync`) per `compare`
-   vergleichen.
+0g. **Mit v4.11 beobachten (Abschnitt 33):** Gehen die `NET-WORLDSUM` mit
+   einem Element Unterschied weg? Wenn nicht: beide Spieler „Alle Logs
+   exportieren", Paare mit `compare -a` vergleichen – das Werkzeug zeigt das
+   Element direkt.
 0f. **Hänger des Hosts (Abschnitt 29):** Ursache unbelegt. Kandidat seit
    Abschnitt 31: „Auftrag hoch" mit verschobenem Offset lief endlos – mit
    v4.10 abgelehnt. Friert es wieder ein, steht `HANG-STACK` im Log.

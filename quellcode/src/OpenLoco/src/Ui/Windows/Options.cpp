@@ -1796,18 +1796,20 @@ namespace OpenLoco::Ui::Windows::Options
                 edge_scrolling = Common::Widx::tab_miscellaneous + 1,
                 zoom_to_cursor,
                 invertRightMouseViewPan,
+                wasdScrolling,
                 customize_keys
             };
         }
 
-        static constexpr Ui::Size kWindowSize = { 366, 114 };
+        static constexpr Ui::Size kWindowSize = { 366, 129 };
 
         static constexpr auto _widgets = makeWidgets(
             Common::makeCommonWidgets(kWindowSize, StringIds::options_title_controls),
             Widgets::Checkbox({ 10, 49 }, { 346, 12 }, WindowColour::secondary, StringIds::scroll_screen_edge, StringIds::scroll_screen_edge_tip),
             Widgets::Checkbox({ 10, 64 }, { 346, 12 }, WindowColour::secondary, StringIds::zoom_to_cursor, StringIds::zoom_to_cursor_tip),
             Widgets::Checkbox({ 10, 79 }, { 346, 12 }, WindowColour::secondary, StringIds::invert_right_mouse_dragging, StringIds::tooltip_invert_right_mouse_dragging),
-            Widgets::Button({ 26, 94 }, { 160, 12 }, WindowColour::secondary, StringIds::customise_keys, StringIds::customise_keys_tip)
+            Widgets::Checkbox({ 10, 94 }, { 346, 12 }, WindowColour::secondary, StringIds::wasd_scrolling, StringIds::tooltip_wasd_scrolling),
+            Widgets::Button({ 26, 109 }, { 160, 12 }, WindowColour::secondary, StringIds::customise_keys, StringIds::customise_keys_tip)
 
         );
 
@@ -1822,7 +1824,11 @@ namespace OpenLoco::Ui::Windows::Options
 
             Common::prepareDraw(self);
 
-            self.activatedWidgets &= ~(1ULL << Widx::edge_scrolling | 1ULL << Widx::zoom_to_cursor | 1ULL << Widx::invertRightMouseViewPan);
+            self.activatedWidgets &= ~(1ULL << Widx::edge_scrolling | 1ULL << Widx::zoom_to_cursor | 1ULL << Widx::invertRightMouseViewPan | 1ULL << Widx::wasdScrolling);
+            if (Config::get().wasdScrolling)
+            {
+                self.activatedWidgets |= (1ULL << Widx::wasdScrolling);
+            }
             if (Config::get().edgeScrolling)
             {
                 self.activatedWidgets |= (1ULL << Widx::edge_scrolling);
@@ -1868,6 +1874,15 @@ namespace OpenLoco::Ui::Windows::Options
                 case Widx::invertRightMouseViewPan:
                     invertRightMouseViewPan(self);
                     break;
+
+                case Widx::wasdScrolling:
+                {
+                    auto& cfg = OpenLoco::Config::get();
+                    cfg.wasdScrolling = !cfg.wasdScrolling;
+                    Config::write();
+                    self.invalidate();
+                    break;
+                }
             }
         }
 

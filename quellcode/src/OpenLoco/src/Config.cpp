@@ -189,6 +189,7 @@ namespace OpenLoco::Config
         _config.disableVehicleLoadPenaltyCheat = config["disableVehicleLoadPenaltyCheat"].as<bool>(false);
         _config.displayLockedVehicles = config["displayLockedVehicles"].as<bool>(false);
         _config.invertRightMouseViewPan = config["invertRightMouseViewPan"].as<bool>(false);
+        _config.wasdScrolling = config["wasdScrolling"].as<bool>(false);
         _config.townGrowthDisabled = config["townGrowthDisabled"].as<bool>(false);
         _config.trainsReverseAtSignals = config["trainsReverseAtSignals"].as<bool>(false);
         _config.disableStationSizeLimit = config["disableStationSizeLimit"].as<bool>(false);
@@ -358,6 +359,7 @@ namespace OpenLoco::Config
         node["disableVehicleLoadPenaltyCheat"] = _config.disableVehicleLoadPenaltyCheat;
         node["displayLockedVehicles"] = _config.displayLockedVehicles;
         node["invertRightMouseViewPan"] = _config.invertRightMouseViewPan;
+        node["wasdScrolling"] = _config.wasdScrolling;
         node["townGrowthDisabled"] = _config.townGrowthDisabled;
         node["trainsReverseAtSignals"] = _config.trainsReverseAtSignals;
         node["disableStationSizeLimit"] = _config.disableStationSizeLimit;

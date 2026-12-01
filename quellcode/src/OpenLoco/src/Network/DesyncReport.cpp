@@ -177,6 +177,11 @@ namespace OpenLoco::Network
         }
     }
 
+    void revealInExplorer(const std::filesystem::path& path)
+    {
+        showInExplorer(path);
+    }
+
     void createDesyncReport()
     {
         const auto userDir = Platform::getUserDirectory();

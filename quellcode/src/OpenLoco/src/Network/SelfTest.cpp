@@ -12,6 +12,7 @@
 #include "GameCommands/Track/RemoveSignal.h"
 #include "GameCommands/Track/RemoveTrainStation.h"
 #include "GameCommands/Vehicles/VehicleChangeRunningMode.h"
+#include "GameCommands/Vehicles/CloneVehicle.h"
 #include "GameCommands/Vehicles/VehicleOrderDelete.h"
 #include "GameCommands/Vehicles/VehicleOrdersCopy.h"
 #include "GameCommands/Vehicles/VehicleReplace.h"
@@ -784,6 +785,41 @@ namespace OpenLoco::Network::SelfTest
             fmt::format("vehicle {}: {} orders before, {} after (expected {})", enumValue(_copySource), _offsetBefore.size(), now.size(), expected.size()));
     }
 
+    // v4.11 "clone without route": the client clones the copy source with an empty order
+    // table; both sides must see one vehicle more and one more without orders.
+    struct CloneCount
+    {
+        int32_t heads = 0;
+        int32_t withoutOrders = 0;
+    };
+    static CloneCount _cloneBefore;
+
+    static CloneCount countHeads()
+    {
+        CloneCount c{};
+        for (auto* head : VehicleManager::VehicleList())
+        {
+            // Only the players' company: the AI buys vehicles of its own meanwhile.
+            if (head->owner != CompanyId(0))
+            {
+                continue;
+            }
+            c.heads++;
+            if (head->sizeOfOrderTable <= 1)
+            {
+                c.withoutOrders++;
+            }
+        }
+        return c;
+    }
+
+    static void checkCloneWithoutOrders()
+    {
+        const auto now = countHeads();
+        result("clone-without-route", now.heads == _cloneBefore.heads + 1 && now.withoutOrders == _cloneBefore.withoutOrders + 1,
+            fmt::format("vehicles {} -> {}, without orders {} -> {}", _cloneBefore.heads, now.heads, _cloneBefore.withoutOrders, now.withoutOrders));
+    }
+
     static void checkOrdersCleared()
     {
         auto* target = EntityManager::get<Vehicles::VehicleHead>(_copyTarget);
@@ -1074,6 +1110,22 @@ namespace OpenLoco::Network::SelfTest
             checkOffsetCase();
             send("CHECK-ORDEROFFSET");
         });
+        addStep("clone-start", kGap, []() {
+            if (_copySource == EntityId::null)
+            {
+                return;
+            }
+            _cloneBefore = countHeads();
+            send(fmt::format("CLONENOROUTE {}", enumValue(_copySource)));
+        });
+        addStep("clone-check", kGap, []() {
+            if (_copySource == EntityId::null)
+            {
+                return;
+            }
+            checkCloneWithoutOrders();
+            send("CHECK-CLONENOROUTE");
+        });
         addStep("ordersclear-check", kGap, []() {
             Ui::WindowManager::close(Ui::WindowType::routeManager);
             if (_copySource == EntityId::null)
@@ -1254,6 +1306,20 @@ namespace OpenLoco::Network::SelfTest
         if (verb == "CHECK-ORDEROFFSET")
         {
             checkOffsetCase();
+            return;
+        }
+        if (verb == "CLONENOROUTE" && !args.empty())
+        {
+            _cloneBefore = countHeads();
+            GameCommands::VehicleCloneArgs cloneArgs{};
+            cloneArgs.vehicleHeadId = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
+            cloneArgs.withoutOrders = true;
+            issue(fmt::format("vehicleClone {} without route", args[0]), cloneArgs);
+            return;
+        }
+        if (verb == "CHECK-CLONENOROUTE")
+        {
+            checkCloneWithoutOrders();
             return;
         }
         if (verb == "REPLACE" && args.size() >= 2)

@@ -238,6 +238,8 @@ namespace OpenLoco::Config
         bool disableVehicleLoadPenaltyCheat = false;
         bool displayLockedVehicles = false;
         bool invertRightMouseViewPan = false;
+        // Multiplayer edition (v4.11): W A S D scroll the main view like the arrow keys.
+        bool wasdScrolling = false;
         bool townGrowthDisabled = false;
         bool trainsReverseAtSignals = true;
         bool disableStationSizeLimit = false;

@@ -268,9 +268,24 @@ namespace OpenLoco::GameCommands
                 }
                 Vehicles::TrackAndDirection tad(0, 0);
                 tad.track._data = args.trackAndDirection;
+                // Multiplayer edition (v4.11): mark a preview as such before it is set down -
+                // setting down already touches the road (Vehicle.cpp updateRoadTileOccupancy),
+                // and until now the flag only came afterwards.
+                if (flags & Flags::ghost)
+                {
+                    train.applyToComponents([](auto& component) {
+                        component.var_38 |= Vehicles::Flags38::isGhost;
+                    });
+                }
                 const auto res = VehicleManager::placeDownVehicle(train.head, args.pos.x, args.pos.y, args.pos.z / World::kSmallZStep, tad, args.trackProgress);
                 if (res != VehicleManager::PlaceDownResult::Okay)
                 {
+                    if (flags & Flags::ghost)
+                    {
+                        train.applyToComponents([](auto& component) {
+                            component.var_38 &= ~Vehicles::Flags38::isGhost;
+                        });
+                    }
                     setErrorText(
                         res == VehicleManager::PlaceDownResult::Unk0
                             ? StringIds::not_enough_space_or_vehicle_in_the_way

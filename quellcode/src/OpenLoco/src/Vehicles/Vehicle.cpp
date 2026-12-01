@@ -1,4 +1,5 @@
 #include "Vehicle.h"
+#include "SceneManager.h"
 #include "Audio/Audio.h"
 #include "Effects/ExplosionEffect.h"
 #include "Effects/VehicleCrashEffect.h"
@@ -577,6 +578,14 @@ namespace OpenLoco::Vehicles
     uint8_t VehicleBase::updateRoadTileOccupancy(const World::Pos3& loc, const TrackAndDirection::_RoadAndDirection rad, const bool setOccupied)
     {
         auto roadType = getTrackType();
+        // Multiplayer edition (v4.11): a preview vehicle (ghost) exists only on the machine of
+        // the player placing it. Setting it down occupied lanes and set the road's "used this
+        // year" bit (unk7_40) there only - the desyncs 4243 and 44947 of 30.11.2026 were
+        // exactly that bit (the second one after the yearly shift to unk7_80). In a network
+        // game the preview is always lifted and a real placement sent (Vehicle.cpp), so it
+        // never has to hold the road. Single player keeps the original behaviour, where a
+        // preview can be converted in place.
+        const bool leaveRoadAlone = has38Flags(Flags38::isGhost) && SceneManager::isNetworked();
         auto tile = World::TileManager::get(loc);
         for (auto& el : tile)
         {
@@ -608,7 +617,11 @@ namespace OpenLoco::Vehicles
             }
 
             const auto newLaneOccupation = World::TrackData::getRoadOccupationMask(rad._data >> 2) >> 4;
-            if (setOccupied)
+            if (leaveRoadAlone)
+            {
+                // nothing - see above
+            }
+            else if (setOccupied)
             {
                 elRoad->setLaneOccupation(elRoad->laneOccupation() | newLaneOccupation);
             }
@@ -621,7 +634,10 @@ namespace OpenLoco::Vehicles
             {
                 if (getGameState().roadObjectIdIsAnyRoadTypeCompatible & (1 << elRoad->roadObjectId()))
                 {
-                    elRoad->setUnk7_40(true);
+                    if (!leaveRoadAlone)
+                    {
+                        elRoad->setUnk7_40(true);
+                    }
                     roadType = elRoad->roadObjectId();
                 }
             }

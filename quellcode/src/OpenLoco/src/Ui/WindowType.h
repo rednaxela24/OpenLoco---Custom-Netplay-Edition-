@@ -81,6 +81,8 @@ namespace OpenLoco::Ui
         playerBalance = 66,
         // Multiplayer edition (v4.9): routes of all own vehicles (RouteManager.cpp).
         routeManager = 67,
+        // Multiplayer edition (v4.11): list and delete own songs (OwnSongs.cpp).
+        ownSongs = 68,
 
         undefined = 255
     };

@@ -137,6 +137,12 @@ namespace OpenLoco::Vehicles
         const auto tile = World::TileManager::get(pos);
         for (auto& el : tile)
         {
+            // Multiplayer edition (v4.11): a preview on one machine must not stop a crashed
+            // car there only (see CreateWall.cpp canConstructWall).
+            if (el.isGhost())
+            {
+                continue;
+            }
             if (pos.z < el.baseHeight())
             {
                 continue;

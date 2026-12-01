@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include "Types.hpp"
 #include <cstdint>
 #include <deque>
@@ -43,7 +44,9 @@ namespace OpenLoco::Network
     // manager) - a v12 build would refuse it and keep the orders.
     // Bumped to 14 (v4.10): order delete carries the order's content and order delete/up/down
     // refuse offsets that do not start an order - a v13 build would act on them.
-    constexpr uint16_t kNetworkVersion = 14;
+    // Bumped to 15 (v4.11): previews no longer block farm fences or crashed cars, and preview
+    // vehicles leave the road alone - a v14 build would still diverge on them.
+    constexpr uint16_t kNetworkVersion = 15;
 
     void openServer();
     bool joinServer(std::string_view host);
@@ -96,6 +99,8 @@ namespace OpenLoco::Network
     // Packs the newest logs and desync snapshots of this machine into a zip under
     // %AppData%\OpenLoco\desync-reports and shows it in Explorer (DesyncReport.cpp).
     void createDesyncReport();
+    // Opens the Explorer with this file (or folder) selected. Windows only, else nothing.
+    void revealInExplorer(const std::filesystem::path& path);
 
     void queueGameCommand(CompanyId company, const OpenLoco::GameCommands::registers& regs);
 
