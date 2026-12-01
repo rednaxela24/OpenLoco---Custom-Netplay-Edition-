@@ -31,7 +31,7 @@ namespace OpenLoco::Network
     // GameCommandPacket. Older builds would misread the larger packets.
     // Bumped to 8 (v4.0): the simulation changed in ways a v7 build would not follow - AI
     // clearance no longer tripped by previews (TileClearance.cpp), station removal lowers the
-    // track/road by the right amount, headquarters benefits, grocery brands for food plants.
+    // track/road by the right amount, headquarters benefits, grocery brands for food plants (all removed in V1.0).
     // Bumped to 9 (v4.5): the headquarters costs a hundred times the original price instead of
     // four times - a v8 build would compute a different cost for the same command.
     // Bumped to 10 (v4.6): the headquarters has a fixed price plus site costs and from level 3
@@ -40,13 +40,15 @@ namespace OpenLoco::Network
     // clamped square now - a v10 build could judge such a site differently.
     // Bumped to 12 (v4.8): changeLoan carries the autopay box (ChangeLoan.h) - a v11 build
     // would ignore it and only one machine would repay the loan.
-    // Bumped to 13 (v4.9): vehicleOrdersCopy without a source clears the route (route
-    // manager) - a v12 build would refuse it and keep the orders.
-    // Bumped to 14 (v4.10): order delete carries the order's content and order delete/up/down
+    // Bumped to 13: order copies without a source clear the route (command since removed).
+    // Bumped to 14: order delete carries the order's content and order delete/up/down
     // refuse offsets that do not start an order - a v13 build would act on them.
-    // Bumped to 15 (v4.11): previews no longer block farm fences or crashed cars, and preview
+    // Bumped to 15: previews no longer block farm fences or crashed cars, and preview
     // vehicles leave the road alone - a v14 build would still diverge on them.
-    constexpr uint16_t kNetworkVersion = 15;
+    // Bumped to 16 (public V1.0): back to the original game rules - no headquarters
+    // benefits, grocery brands, multiplayer starting cash or extra order commands. The
+    // private v4.x builds (network 8-15) simulate differently and must not connect.
+    constexpr uint16_t kNetworkVersion = 16;
 
     void openServer();
     bool joinServer(std::string_view host);
@@ -73,10 +75,6 @@ namespace OpenLoco::Network
     void sendMapPing(int32_t x, int32_t y);
     bool hasMapPing();
     void jumpToLastMapPing();
-
-    // UPnP port forwarding for the host, a switch in the network menu (Network/Upnp.cpp).
-    bool isUpnpEnabled();
-    void toggleUpnp();
 
     // The spot the last ping (sent or received) points at, while it is fresh enough to be
     // marked in the main view. Purely local; the main window draws it, nothing else reads it.

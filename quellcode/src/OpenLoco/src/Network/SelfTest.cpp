@@ -1,5 +1,4 @@
 #include "SelfTest.h"
-#include "Activity.h"
 #include "DesyncGuard.h"
 #include "Random.h"
 #include "CommandLine.h"
@@ -12,10 +11,7 @@
 #include "GameCommands/Track/RemoveSignal.h"
 #include "GameCommands/Track/RemoveTrainStation.h"
 #include "GameCommands/Vehicles/VehicleChangeRunningMode.h"
-#include "GameCommands/Vehicles/CloneVehicle.h"
 #include "GameCommands/Vehicles/VehicleOrderDelete.h"
-#include "GameCommands/Vehicles/VehicleOrdersCopy.h"
-#include "GameCommands/Vehicles/VehicleReplace.h"
 #include "GameCommands/Vehicles/VehicleSell.h"
 #include "Vehicles/OrderManager.h"
 #include "Vehicles/Orders.h"
@@ -43,7 +39,6 @@
 #include "Scenario/ScenarioManager.h"
 #include "SceneManager.h"
 #include "World/CompanyManager.h"
-#include "World/FoodBrands.h"
 #include "World/Industry.h"
 #include "World/IndustryManager.h"
 #include "Localisation/StringManager.h"
@@ -551,64 +546,6 @@ namespace OpenLoco::Network::SelfTest
 
     static std::string asciiOnly(std::string text);
 
-    // The car the client just sold has to show up in the activity list (Network/Activity.cpp):
-    // on the host as the partner's, on the client as its own. The sale is a burst of one, so
-    // it is in the list 1.5 s after the command at the latest; the check runs a step later.
-    static void checkActivityLine(bool own)
-    {
-        const auto& lines = Network::Activity::getRecentLines();
-        const auto it = std::find_if(lines.rbegin(), lines.rend(), [own](const Network::Activity::Line& l) { return l.own == own && !l.text.empty(); });
-        // The text is in the game's own 8 bit encoding (the currency sign is not UTF-8), and
-        // the logger refuses invalid UTF-8 - keep the plain ASCII part only.
-        const std::string text = asciiOnly(it != lines.rend() ? it->text : std::string());
-        result(own ? "activity-own-sale" : "activity-partner-sale", it != lines.rend(),
-            fmt::format("{} line(s){}{}", lines.size(), it != lines.rend() ? ", found: " : "", text));
-    }
-
-    static std::string asciiOnly(std::string text)
-    {
-        for (auto& ch : text)
-        {
-            if (static_cast<unsigned char>(ch) >= 0x80 || static_cast<unsigned char>(ch) < 0x20)
-            {
-                ch = '?';
-            }
-        }
-        return text;
-    }
-
-    // Grocery brands (World/FoodBrands.cpp): once a world is loaded every food processing plant
-    // carries one - on the host from loading the save, on the client from the host's world.
-    // The names go into the log so the two sides can be compared line by line.
-    static void checkFoodBrands()
-    {
-        uint32_t plants = 0;
-        uint32_t branded = 0;
-        std::string names;
-        for (const auto& industry : IndustryManager::industries())
-        {
-            if ((industry.flags & IndustryFlags::isGhost) != IndustryFlags::none || !FoodBrands::isFoodPlant(industry.objectId))
-            {
-                continue;
-            }
-            plants++;
-            if (FoodBrands::brandOf(industry))
-            {
-                branded++;
-            }
-            if (StringManager::isUserString(industry.name))
-            {
-                names += " '" + asciiOnly(StringManager::getUserString(industry.name - StringManager::kUserStringsStart)) + "'";
-            }
-        }
-        if (plants == 0)
-        {
-            Logging::info("SELFTEST: no food processing plant on this map - brand check skipped");
-            return;
-        }
-        result("foodbrand-all-branded", branded == plants, fmt::format("{} of {} plants branded:{}", branded, plants, names));
-    }
-
     // A picture for a human, nothing is checked automatically: the map ping marker
     // (Ui/Windows/Main.cpp) on both sides. The client waits longer so the two instances,
     // which share the screenshots folder, do not pick the same file name.
@@ -702,16 +639,9 @@ namespace OpenLoco::Network::SelfTest
     }
 
 
-    // --- Copying orders and replacing a vehicle (network version 5) -------------------------
-    // Both are new game commands that delete and re-insert orders, and "replace" also buys,
-    // sells and places a vehicle inside one command. The client issues them, both sides check
-    // the result in their own world.
+    // --- Order commands with a stale offset (v4.10) -----------------------------------------
+    // A vehicle of the player with at least two orders; the client sends order commands for it.
     static EntityId _copySource = EntityId::null;
-    static EntityId _copyTarget = EntityId::null;
-    static EntityId _replaceOld = EntityId::null;
-    static uint16_t _replaceObject = 0;
-    static std::vector<uint64_t> _replaceOrders;
-    static World::TilePos2 _replaceTile{};
 
     static std::vector<uint64_t> rawOrders(const Vehicles::VehicleHead& head)
     {
@@ -723,45 +653,22 @@ namespace OpenLoco::Network::SelfTest
         return raw;
     }
 
-    static void findCopyPair()
+    static void findOrderVehicle()
     {
         _copySource = EntityId::null;
-        _copyTarget = EntityId::null;
         const auto company = CompanyManager::getControllingId();
-        for (auto* source : VehicleManager::VehicleList())
+        for (auto* head : VehicleManager::VehicleList())
         {
-            if (source->owner != company || source->sizeOfOrderTable <= 2)
+            if (head->owner == company && head->sizeOfOrderTable > 2)
             {
-                continue;
-            }
-            for (auto* target : VehicleManager::VehicleList())
-            {
-                if (target == source || target->owner != company || target->vehicleType != source->vehicleType || target->mode != source->mode)
-                {
-                    continue;
-                }
-                if (rawOrders(*target) == rawOrders(*source))
-                {
-                    continue; // already identical, the copy would prove nothing
-                }
-                _copySource = source->id;
-                _copyTarget = target->id;
+                _copySource = head->id;
                 return;
             }
         }
     }
 
-    static void checkOrdersCopied()
-    {
-        auto* source = EntityManager::get<Vehicles::VehicleHead>(_copySource);
-        auto* target = EntityManager::get<Vehicles::VehicleHead>(_copyTarget);
-        const bool pass = source != nullptr && target != nullptr && rawOrders(*source) == rawOrders(*target);
-        result("orderscopy-equal", pass, fmt::format("source {} ({} orders), target {} ({} orders)",
-            enumValue(_copySource), source ? rawOrders(*source).size() : 0, enumValue(_copyTarget), target ? rawOrders(*target).size() : 0));
-    }
-
-    // v4.10 order offsets (OrderManager.h rawOrderAt): the client sends two deletes for the
-    // copy source - one at an offset inside the first order (must be refused, table unchanged)
+    // v4.10 order offsets (OrderManager.h rawOrderAt): the client sends two deletes for that
+    // vehicle - one at an offset inside the first order (must be refused, table unchanged)
     // and one at the first order's offset but carrying the second order's content, as if the
     // table had moved since the click (must delete exactly the second order).
     static std::vector<uint64_t> _offsetBefore;
@@ -783,110 +690,6 @@ namespace OpenLoco::Network::SelfTest
         const auto now = head != nullptr ? rawOrders(*head) : std::vector<uint64_t>{};
         result("orderoffset-right-order", head != nullptr && _offsetBefore.size() >= 2 && now == expected,
             fmt::format("vehicle {}: {} orders before, {} after (expected {})", enumValue(_copySource), _offsetBefore.size(), now.size(), expected.size()));
-    }
-
-    // v4.11 "clone without route": the client clones the copy source with an empty order
-    // table; both sides must see one vehicle more and one more without orders.
-    struct CloneCount
-    {
-        int32_t heads = 0;
-        int32_t withoutOrders = 0;
-    };
-    static CloneCount _cloneBefore;
-
-    static CloneCount countHeads()
-    {
-        CloneCount c{};
-        for (auto* head : VehicleManager::VehicleList())
-        {
-            // Only the players' company: the AI buys vehicles of its own meanwhile.
-            if (head->owner != CompanyId(0))
-            {
-                continue;
-            }
-            c.heads++;
-            if (head->sizeOfOrderTable <= 1)
-            {
-                c.withoutOrders++;
-            }
-        }
-        return c;
-    }
-
-    static void checkCloneWithoutOrders()
-    {
-        const auto now = countHeads();
-        result("clone-without-route", now.heads == _cloneBefore.heads + 1 && now.withoutOrders == _cloneBefore.withoutOrders + 1,
-            fmt::format("vehicles {} -> {}, without orders {} -> {}", _cloneBefore.heads, now.heads, _cloneBefore.withoutOrders, now.withoutOrders));
-    }
-
-    static void checkOrdersCleared()
-    {
-        auto* target = EntityManager::get<Vehicles::VehicleHead>(_copyTarget);
-        const bool pass = target != nullptr && rawOrders(*target).empty();
-        result("ordersclear-empty", pass, fmt::format("target {} has {} orders", enumValue(_copyTarget), target ? rawOrders(*target).size() : 0));
-    }
-
-    // A placed road vehicle of the player with orders; replaced by its own model, so the case
-    // works in any year.
-    static void findReplaceCandidate()
-    {
-        _replaceOld = EntityId::null;
-        const auto company = CompanyManager::getControllingId();
-        for (auto* head : VehicleManager::VehicleList())
-        {
-            if (head->owner != company || head->mode != TransportMode::road || !head->isPlaced() || head->sizeOfOrderTable <= 1)
-            {
-                continue;
-            }
-            Vehicles::Vehicle train(*head);
-            if (train.cars.empty())
-            {
-                continue;
-            }
-            _replaceOld = head->id;
-            _replaceObject = train.cars.firstCar.front->objectId;
-            return;
-        }
-    }
-
-    static void rememberReplaceState()
-    {
-        auto* head = EntityManager::get<Vehicles::VehicleHead>(_replaceOld);
-        _replaceOrders = head != nullptr ? rawOrders(*head) : std::vector<uint64_t>{};
-        _replaceTile = head != nullptr ? World::TilePos2(World::toTileSpace(World::Pos2{ head->tileX, head->tileY })) : World::TilePos2{};
-    }
-
-    static void checkReplaced()
-    {
-        const bool oldGone = EntityManager::get<Vehicles::VehicleHead>(_replaceOld) == nullptr;
-        EntityId found = EntityId::null;
-        bool placedThere = false;
-        bool running = false;
-        for (auto* head : VehicleManager::VehicleList())
-        {
-            if (head->id == _replaceOld || head->mode != TransportMode::road || head->owner != CompanyManager::getControllingId())
-            {
-                continue;
-            }
-            if (rawOrders(*head) != _replaceOrders)
-            {
-                continue;
-            }
-            found = head->id;
-            // Placed at all is the proof: placeDownVehicle at the old spot is the only way it
-            // gets placed. Its tile is no use here - by the check it has driven on.
-            placedThere = head->isPlaced();
-            running = !head->hasVehicleFlags(Vehicles::VehicleFlags::commandStop);
-            if (placedThere)
-            {
-                break;
-            }
-        }
-        result("replace-old-sold", oldGone, fmt::format("old vehicle {}", enumValue(_replaceOld)));
-        result("replace-new-has-orders", found != EntityId::null, fmt::format("new vehicle {} with {} orders", enumValue(found), _replaceOrders.size()));
-        result("replace-new-placed", placedThere, fmt::format("old vehicle stood at tile ({},{})", _replaceTile.x, _replaceTile.y));
-        result("replace-new-running", running, "the replacement drives on");
     }
 
     static void requestSave(const std::string& label)
@@ -1049,53 +852,15 @@ namespace OpenLoco::Network::SelfTest
             const auto crashes = Ui::WindowManager::getWindowCrashCount() - _windowCrashesBefore;
             result("sellcar-host-windows-survived", crashes == 0, fmt::format("{} window(s) threw", crashes));
             send("CHECK-SELLCAR");
-            checkActivityLine(false);
             takePingScreenshot();
         });
 
-        // A picture of the player balance window, which the players found hard to read.
-        // (A screenshot of the network menu does not work this way: a dropdown opened from
-        // code is closed again by the input handling, as no mouse is over the button.)
-        addStep("balance-shot", 120, []() {
-            Ui::Windows::PlayerBalance::open();
-            Ui::triggerScreenshotCountdown(8, Ui::ScreenshotType::regular);
-            Logging::info("SELFTEST-SHOT: host opened the player balance and takes a screenshot");
-        });
-        addStep("balance-close", kGap, []() { Ui::WindowManager::close(Ui::WindowType::playerBalance); });
-
-        addStep("orderscopy-start", kGap, []() {
-            findCopyPair();
-            if (_copySource == EntityId::null)
-            {
-                Logging::info("SELFTEST: no two vehicles of the same kind with different orders - copy case skipped");
-                return;
-            }
-            send(fmt::format("COPYORDERS {} {}", enumValue(_copyTarget), enumValue(_copySource)));
-        });
-        addStep("orderscopy-check", kGap, []() {
-            if (_copySource == EntityId::null)
-            {
-                return;
-            }
-            checkOrdersCopied();
-            send("CHECK-COPYORDERS");
-        });
-        // v4.9 route manager: the client clears the route the copy just gave the target (one
-        // vehicleOrdersCopy without a source); both must see it empty. The host has the route
-        // manager open meanwhile, so its list is drawn while the orders change.
-        addStep("ordersclear-start", kGap, []() {
-            if (_copySource == EntityId::null)
-            {
-                return;
-            }
-            Ui::Windows::RouteManager::open();
-            send(fmt::format("CLEARORDERS {}", enumValue(_copyTarget)));
-        });
         addStep("orderoffset-start", kGap, []() {
+            findOrderVehicle();
             auto* head = _copySource == EntityId::null ? nullptr : EntityManager::get<Vehicles::VehicleHead>(_copySource);
             if (head == nullptr || rawOrders(*head).size() < 2)
             {
-                Logging::info("SELFTEST: copy source has fewer than two orders - order offset case skipped");
+                Logging::info("SELFTEST: no vehicle with two orders or more - order offset case skipped");
                 _offsetBefore.clear();
                 return;
             }
@@ -1109,62 +874,6 @@ namespace OpenLoco::Network::SelfTest
             }
             checkOffsetCase();
             send("CHECK-ORDEROFFSET");
-        });
-        addStep("clone-start", kGap, []() {
-            if (_copySource == EntityId::null)
-            {
-                return;
-            }
-            _cloneBefore = countHeads();
-            send(fmt::format("CLONENOROUTE {}", enumValue(_copySource)));
-        });
-        addStep("clone-check", kGap, []() {
-            if (_copySource == EntityId::null)
-            {
-                return;
-            }
-            checkCloneWithoutOrders();
-            send("CHECK-CLONENOROUTE");
-        });
-        addStep("ordersclear-check", kGap, []() {
-            Ui::WindowManager::close(Ui::WindowType::routeManager);
-            if (_copySource == EntityId::null)
-            {
-                return;
-            }
-            checkOrdersCleared();
-            send("CHECK-CLEARORDERS");
-        });
-        // Selling - and so replacing - needs a vehicle that stands still, as in the game: the
-        // player stops it first (or catches it at a stop). The host stops it, the client
-        // replaces it once it has come to a halt.
-        addStep("replace-stop", 2 * kGap, []() {
-            findReplaceCandidate();
-            if (_replaceOld == EntityId::null)
-            {
-                Logging::info("SELFTEST: no placed road vehicle with orders - replace case skipped");
-                return;
-            }
-            GameCommands::VehicleChangeRunningModeArgs stopArgs{};
-            stopArgs.head = _replaceOld;
-            stopArgs.mode = GameCommands::VehicleChangeRunningModeArgs::Mode::stopVehicle;
-            issue(fmt::format("stop vehicle {} before replacing it", enumValue(_replaceOld)), stopArgs);
-        });
-        addStep("replace-start", kGap, []() {
-            if (_replaceOld == EntityId::null)
-            {
-                return;
-            }
-            rememberReplaceState();
-            send(fmt::format("REPLACE {} {}", enumValue(_replaceOld), _replaceObject));
-        });
-        addStep("replace-check", kGap, []() {
-            if (_replaceOld == EntityId::null)
-            {
-                return;
-            }
-            checkReplaced();
-            send("CHECK-REPLACE");
         });
 
         // A deliberate desync, to prove the whole chain works: the client draws one random
@@ -1194,7 +903,6 @@ namespace OpenLoco::Network::SelfTest
         {
             _started = true;
             findCandidates();
-            checkFoodBrands();
             buildPlan();
             _nextStepTick = currentTick();
         }
@@ -1241,7 +949,6 @@ namespace OpenLoco::Network::SelfTest
         if (verb == "CHECK-SELLCAR")
         {
             checkTrainShortened();
-            checkActivityLine(true);
             return;
         }
         if (verb == "PINGSHOT")
@@ -1249,35 +956,6 @@ namespace OpenLoco::Network::SelfTest
             Network::jumpToLastMapPing();
             Ui::triggerScreenshotCountdown(40, Ui::ScreenshotType::regular);
             Logging::info("SELFTEST-SHOT: client jumped to the ping and takes a screenshot");
-            return;
-        }
-        if (verb == "COPYORDERS" && args.size() >= 2)
-        {
-            _copyTarget = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
-            _copySource = EntityId(static_cast<uint16_t>(std::stoul(args[1])));
-            GameCommands::VehicleOrdersCopyArgs copyArgs{};
-            copyArgs.head = _copyTarget;
-            copyArgs.source = _copySource;
-            issue(fmt::format("vehicleOrdersCopy {} <- {}", args[0], args[1]), copyArgs);
-            return;
-        }
-        if (verb == "CHECK-COPYORDERS")
-        {
-            checkOrdersCopied();
-            return;
-        }
-        if (verb == "CLEARORDERS" && !args.empty())
-        {
-            _copyTarget = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
-            GameCommands::VehicleOrdersCopyArgs clearArgs{};
-            clearArgs.head = _copyTarget;
-            clearArgs.source = EntityId::null;
-            issue(fmt::format("vehicleOrdersCopy {} <- none (clear)", args[0]), clearArgs);
-            return;
-        }
-        if (verb == "CHECK-CLEARORDERS")
-        {
-            checkOrdersCleared();
             return;
         }
         if (verb == "ORDEROFFSET" && !args.empty())
@@ -1306,36 +984,6 @@ namespace OpenLoco::Network::SelfTest
         if (verb == "CHECK-ORDEROFFSET")
         {
             checkOffsetCase();
-            return;
-        }
-        if (verb == "CLONENOROUTE" && !args.empty())
-        {
-            _cloneBefore = countHeads();
-            GameCommands::VehicleCloneArgs cloneArgs{};
-            cloneArgs.vehicleHeadId = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
-            cloneArgs.withoutOrders = true;
-            issue(fmt::format("vehicleClone {} without route", args[0]), cloneArgs);
-            return;
-        }
-        if (verb == "CHECK-CLONENOROUTE")
-        {
-            checkCloneWithoutOrders();
-            return;
-        }
-        if (verb == "REPLACE" && args.size() >= 2)
-        {
-            _replaceOld = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
-            _replaceObject = static_cast<uint16_t>(std::stoul(args[1]));
-            rememberReplaceState();
-            GameCommands::VehicleReplaceArgs replaceArgs{};
-            replaceArgs.head = _replaceOld;
-            replaceArgs.objectId = _replaceObject;
-            issue(fmt::format("vehicleReplace {} with object {}", args[0], args[1]), replaceArgs);
-            return;
-        }
-        if (verb == "CHECK-REPLACE")
-        {
-            checkReplaced();
             return;
         }
         if (verb == "DESYNC-INJECT")
@@ -1576,8 +1224,7 @@ namespace OpenLoco::Network::SelfTest
             {
                 _started = true;
                 findCandidates();
-                checkFoodBrands();
-                send("READY");
+                    send("READY");
             }
             return;
         }

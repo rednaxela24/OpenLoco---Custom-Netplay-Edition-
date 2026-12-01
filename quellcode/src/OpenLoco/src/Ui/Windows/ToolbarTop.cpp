@@ -9,7 +9,6 @@
 #include "Graphics/DrawingContext.h"
 #include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
-#include "Graphics/RenderTarget.h"
 #include "Input.h"
 #include "Jukebox.h"
 #include "Localisation/StringIds.h"
@@ -19,17 +18,12 @@
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
-#include "Objects/ObjectUtils.h"
-#include "Objects/RoadStationObject.h"
 #include "Objects/TrackObject.h"
-#include "Objects/TrainStationObject.h"
-#include "Construction/Construction.h"
 #include "Objects/WaterObject.h"
 #include "S5/S5.h"
 #include "SceneManager.h"
 #include "ToolbarTopCommon.h"
 #include "Ui/Dropdown.h"
-#include "Ui/PixelIcons.h"
 #include "Ui/Screenshot.h"
 #include "Ui/ToolManager.h"
 #include "Ui/Widget.h"
@@ -55,12 +49,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
     {
         enum
         {
-            cheats_menu = Common::Widx::w2,
-            // Own button for stations, bus and tram stops: they used to be reachable only
-            // through the track/road menu and then the second tab of the construction window.
-            road_station_menu = Common::Widx::towns_menu + 1,
-            // v4.9: opens the route manager (RouteManager.cpp), left of the vehicles menu.
-            route_manager_button,
+            cheats_menu = Common::Widx::w2
         };
     }
 
@@ -81,95 +70,9 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
 
         Widgets::ToolbarButton({ 490, 0 }, { 30, 28 }, WindowColour::quaternary),
         Widgets::ToolbarButton({ 520, 0 }, { 30, 28 }, WindowColour::quaternary),
-        Widgets::ToolbarButton({ 460, 0 }, { 30, 28 }, WindowColour::quaternary),
-
-        // road_station_menu (all stations) - positioned in prepareDraw, left of build vehicles
-        Widgets::ToolbarButton({ 0, 0 }, { 30, 28 }, WindowColour::tertiary, Widget::kContentNull, StringIds::multiplayer_build_road_station),
-
-        // route_manager_button - positioned in prepareDraw
-        Widgets::ToolbarButton({ 0, 0 }, { 30, 28 }, WindowColour::quaternary, Widget::kContentNull, StringIds::tooltip_route_manager)
+        Widgets::ToolbarButton({ 460, 0 }, { 30, 28 }, WindowColour::quaternary)
 
     );
-
-    // Every track, road and tram type that currently has at least one station, bus stop or
-    // tram stop to build - decides whether the station button is shown at all.
-    static uint8_t _stationIconObject = 0xFF; // track/road whose station the button shows
-    static uint8_t _lastStationKind = 2; // dropdown highlight: the kind picked last, bus stop at first
-
-    static bool hasStations(uint8_t objIndex)
-    {
-        const bool isRoad = (objIndex & (1 << 7)) != 0;
-        return !getAvailableCompatibleStations(objIndex, isRoad ? TransportMode::road : TransportMode::rail).empty();
-    }
-
-    static AvailableTracksAndRoads stationCapableTracksAndRoads()
-    {
-        AvailableTracksAndRoads result;
-        const auto company = CompanyManager::getControllingId();
-        const auto addIfStations = [&result](uint8_t objIndex) {
-            if (std::find(result.begin(), result.end(), objIndex) == result.end() && hasStations(objIndex))
-            {
-                result.push_back(objIndex);
-            }
-        };
-        for (auto objIndex : companyGetAvailableRailTracks(company))
-        {
-            addIfStations(objIndex);
-        }
-        for (auto objIndex : companyGetAvailableRoads(company))
-        {
-            addIfStations(objIndex);
-        }
-        return result;
-    }
-
-    static void drawStationKindIcon(Gfx::DrawingContext& drawingCtx, size_t kind, int32_t left, int32_t top);
-
-    // One entry per kind of stop (StationPicker.cpp). The first version listed track and road
-    // types here, which read as "I click stops and get roads". Same row height as the
-    // build-vehicles menu; kinds not available yet are greyed out. The icons are hand drawn
-    // (drawStationKindIcon): the vehicle sprites used before showed a train, a tram, a bus and
-    // a lorry, which players read as "buy a vehicle", not "build a stop".
-    static void stationMenuMouseDown(Window* window, WidgetIndex_t widgetIndex)
-    {
-        static constexpr StringId kKindNames[StationPicker::kNumKinds] = {
-            StringIds::station_kind_rail,
-            StringIds::station_kind_tram,
-            StringIds::station_kind_bus,
-            StringIds::station_kind_truck,
-        };
-
-        for (size_t i = 0; i < StationPicker::kNumKinds; i++)
-        {
-            Dropdown::add(i, StringIds::menu_station_kind_stringid, { kKindNames[i] });
-        }
-        Dropdown::showBelow(window, widgetIndex, StationPicker::kNumKinds, 25, (1 << 6));
-        Dropdown::setItemPainter([](Gfx::DrawingContext& drawingCtx, size_t index, int32_t x, int32_t y) {
-            drawStationKindIcon(drawingCtx, index, x + 1, y + 1);
-        });
-        for (size_t i = 0; i < StationPicker::kNumKinds; i++)
-        {
-            if (!StationPicker::isAvailable(i))
-            {
-                Dropdown::setItemDisabled(i);
-            }
-        }
-        Dropdown::setHighlightedItem(_lastStationKind);
-    }
-
-    static void stationMenuDropdown(int16_t itemIndex)
-    {
-        if (itemIndex == -1)
-        {
-            itemIndex = Dropdown::getHighlightedItem();
-        }
-        if (itemIndex < 0 || itemIndex >= static_cast<int16_t>(StationPicker::kNumKinds) || !StationPicker::isAvailable(itemIndex))
-        {
-            return;
-        }
-        _lastStationKind = static_cast<uint8_t>(itemIndex);
-        StationPicker::build(itemIndex);
-    }
 
     enum class LoadSaveDropdownId
     {
@@ -441,9 +344,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         Dropdown::add(7, StringIds::dropdown_without_checkmark, StringIds::cheat_allow_manual_driving);
         Dropdown::showBelow(window, widgetIndex, 8, 0);
 
-        // Changing the loaded objects is local and would split the two worlds at once. Mods are
-        // added before the server is opened (scenario option "use mods" or this window in
-        // single player); a joining friend gets them with the world.
+        // Changing the loaded objects is local and would split the two worlds at once.
         if (SceneManager::isNetworked())
         {
             Dropdown::setItemDisabled(3);
@@ -870,14 +771,6 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
                 stationsMenuMouseDown(&window, widgetIndex);
                 break;
 
-            case Widx::road_station_menu:
-                stationMenuMouseDown(&window, widgetIndex);
-                break;
-
-            case Widx::route_manager_button:
-                RouteManager::open();
-                break;
-
             default:
                 Common::onMouseDown(&window, widgetIndex);
                 break;
@@ -888,10 +781,6 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
     {
         switch (widgetIndex)
         {
-            case Widx::road_station_menu:
-                stationMenuDropdown(itemIndex);
-                break;
-
             case Common::Widx::loadsave_menu:
                 loadsaveMenuDropdown(&window, widgetIndex, itemIndex);
                 break;
@@ -924,167 +813,10 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
                 stationsMenuDropdown(&window, widgetIndex, itemIndex);
                 break;
 
-                break;
-
             default:
                 Common::onDropdown(&window, widgetIndex, itemIndex);
                 break;
         }
-    }
-
-    // Pixel art for the station button, 26x23. Modelled on a German bus stop: yellow disc with
-    // a green "H" on a pole, a green bus next to it, pavement below.
-    // Multiplayer edition (v4.9): route manager button - a timetable on a clipboard and a
-    // route with two stops. Same size and palette as the station button icon.
-    static constexpr const char* kRouteManagerIcon[] = {
-        "......KKKKKK..............",
-        ".....KMMMMMMK.............",
-        "..KKKKCCCCCCKKKK..........",
-        "..KCCCCCCCCCCCCK..........",
-        "..KCHHHHHHHHHHCK..........",
-        "..KCHrrHKKKKKHCK..........",
-        "..KCHrrHHHHHHHCK..........",
-        "..KCHHHHHHHHHHCK..........",
-        "..KCHrrHKKKKKHCK..........",
-        "..KCHrrHHHHHHHCK..........",
-        "..KCHHHHHHHHHHCK...KKKK...",
-        "..KCHrrHKKKKHHCK..KrrrrK..",
-        "..KCHrrHHHHHHHCK..KrHHrK..",
-        "..KCHHHHHHHHHHCK..KrHHrK..",
-        "..KCCCCCCCCCCCCK..KrrrrK..",
-        "..KKKKKKKKKKKKKK...KYYK...",
-        "...................KYYK...",
-        "...KKKK..........KYYYK....",
-        "..KrrrrK......KYYYYK......",
-        "..KrHHrKYYYYYYYYYK........",
-        "..KrHHrKYYYYYYK...........",
-        "..KrrrrK..................",
-        "...KKKK...................",
-    };
-
-    static constexpr const char* kStationButtonIcon[] = {
-        "....KKKKK.................",
-        "..KKgggggKK...............",
-        ".KggYYYYYggK..............",
-        ".KgGGYYYGGgK..............",
-        "KgYGGYYYGGYgK.............",
-        "KgYGGYYYGGYgK.............",
-        "KgYGGGGGGGYgK.............",
-        "KgYGGYYYGGYgK.............",
-        "KgYGGYYYGGYgK.............",
-        ".KgGGYYYGGgK..............",
-        ".KggYYYYYggK..............",
-        "..KKgggggKK...KKKKKKKKKKKK",
-        "....KKKKK....KBBBBBBBBBBBK",
-        "....KPPpK....KWWBWWBWWBWWK",
-        "....KPPpK....KWWBWWBWWBWWK",
-        "....KPPpK....KWWBWWBWWBWWK",
-        "....KPPpK....KBBBBBBBBBBBK",
-        "....KPPpK....KBBBBBBBBBBLK",
-        "....KPPpK....KbbbbbbbbbbbK",
-        "....KPPpK....KbbKKbbbbKKbK",
-        "...KPPPppK....KKwwKKKKwwKK",
-        "SSSSSSSSSSSSSSSSSSSSSSSSSS",
-        "ssssssssssssssssssssssssss",
-    };
-
-    // One hand drawn icon per kind of stop for the dropdown, same size, palette and two pixel
-    // strokes as the button icon above (thin lines blur at a non-integer UI scale). The bus stop
-    // uses the button icon itself.
-    static constexpr const char* kRailStationIcon[] = {
-        "..........................",
-        "..........KKKKKK..........",
-        "........KKRRRRRRKK........",
-        "......KKRRRRRRRRRRKK......",
-        "....KKRRRRRRRRRRRRRRKK....",
-        "..KKRRRRRRRRRRRRRRRRRRKK..",
-        "KKKKKKKKKKKKKKKKKKKKKKKKKK",
-        ".KEEEEEEEEEKKKKEEEEEEEEEK.",
-        ".KEEEEEEEEKWWWWKEEEEEEEEK.",
-        ".KEKKKKEEEKWKKWKEEEKKKKEK.",
-        ".KEKWWKEEEKWWKWKEEEKWWKEK.",
-        ".KEKWWKEEEEKKKKEEEEKWWKEK.",
-        ".KEKKKKEEEEKKKKEEEEKKKKEK.",
-        ".KEEEEEEEEEKDDKEEEEEEEEEK.",
-        ".KEEEEEEEEEKDDKEEEEEEEEEK.",
-        "KKKKKKKKKKKKKKKKKKKKKKKKKK",
-        "PPPPPPPPPPPPPPPPPPPPPPPPPP",
-        "pppppppppppppppppppppppppp",
-        "..........................",
-        "MMMMMMMMMMMMMMMMMMMMMMMMMM",
-        "mmmmmmmmmmmmmmmmmmmmmmmmmm",
-        "tt..tt..tt..tt..tt..tt..tt",
-        "tt..tt..tt..tt..tt..tt..tt",
-    };
-
-    static constexpr const char* kTramStopIcon[] = {
-        "..........................",
-        "........VVVVVVVVVVVVVVVVVV",
-        "........VVVVVVVVVVVVVVVVVV",
-        ".KKKKKK.........KK........",
-        "KGGYYGGK.......K..K.......",
-        "KGGYYGGK......K....K......",
-        "KGGGGGGK.......K..K.......",
-        "KGGYYGGK........KK........",
-        "KGGYYGGKKKKKKKKKKKKKKKKKKK",
-        ".KKKKKK.KRRRRRRRRRRRRRRRRK",
-        "..KPPK..KRWWWRWWWRWWWRWWRK",
-        "..KPPK..KRWWWRWWWRWWWRWWRK",
-        "..KPPK..KRWWWRWWWRWWWRWWRK",
-        "..KPPK..KRRRRRRRRRRRRRRRRK",
-        "..KPPK..KYYYYYYYYYYYYYYYYK",
-        "..KPPK..KRRRRRRRRRRRRRRRRK",
-        "..KPPK..KRRRRRRRRRRRRRRRRK",
-        "..KPPK..KKKKKKKKKKKKKKKKKK",
-        "..KPPK....KK.KK....KK.KK..",
-        "MMMMMMMMMMMMMMMMMMMMMMMMMM",
-        "mmmmmmmmmmmmmmmmmmmmmmmmmm",
-        "SSSSSSSSSSSSSSSSSSSSSSSSSS",
-        "ssssssssssssssssssssssssss",
-    };
-
-    static constexpr const char* kTruckStopIcon[] = {
-        "..........................",
-        "..........................",
-        "..........................",
-        "..........................",
-        ".......KKKKKKKKKKKKK......",
-        ".......KOOOOOOOOOOOK......",
-        ".......KOOooOOooOOOK......",
-        ".......KOOooOOooOOOK......",
-        "..KKKKKKOOooOOooOOOK.KKKKK",
-        ".KWWWUKKOOooOOooOOOK.KCCCK",
-        "KWWWWUKKOOooOOooOOOK.KCcCK",
-        "KWWWWUKKOOooOOooOOOK.KCCCK",
-        "KUUUUUKKOOooOOooOOOK.KKKKK",
-        "KUUUUUKKOOooOOooOOOK.KCCCK",
-        "KUULUUKKOOOOOOOOOOOK.KCcCK",
-        "KUUUUUKKOOOOOOOOOOOK.KCCCK",
-        "KKKKKKKKKKKKKKKKKKKK.KKKKK",
-        "KKKKKKKKKKKKKKKKKKKK.ppppp",
-        "..KKK.........KKK.KKK.....",
-        "..KwK.........KwK.KwK.....",
-        "..KKK.........KKK.KKK.....",
-        "SSSSSSSSSSSSSSSSSSSSSSSSSS",
-        "ssssssssssssssssssssssssss",
-    };
-
-    // Order as StationPicker's kinds: rail, tram, bus, truck.
-    static void drawStationKindIcon(Gfx::DrawingContext& drawingCtx, size_t kind, int32_t left, int32_t top)
-    {
-        switch (kind)
-        {
-            case 0: PixelIcons::draw(drawingCtx, kRailStationIcon, left, top); break;
-            case 1: PixelIcons::draw(drawingCtx, kTramStopIcon, left, top); break;
-            case 2: PixelIcons::draw(drawingCtx, kStationButtonIcon, left, top); break;
-            case 3: PixelIcons::draw(drawingCtx, kTruckStopIcon, left, top); break;
-            default: break;
-        }
-    }
-
-    static void drawStationButtonIcon(Gfx::DrawingContext& drawingCtx, int32_t left, int32_t top)
-    {
-        PixelIcons::draw(drawingCtx, kStationButtonIcon, left, top);
     }
 
     // 0x00439DE4
@@ -1093,20 +825,6 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         Common::draw(window, drawingCtx);
 
         const auto companyColour = CompanyManager::getPlayerCompanyColour();
-
-        if (!window.widgets[Widx::route_manager_button].hidden)
-        {
-            const auto& widget = window.widgets[Widx::route_manager_button];
-            PixelIcons::draw(drawingCtx, kRouteManagerIcon, window.x + widget.left + 1, window.y + widget.top + 2);
-        }
-
-        if (!window.widgets[Widx::road_station_menu].hidden)
-        {
-            // A hand drawn stop sign ("H" on a pole) with a bus. Players did not recognise the
-            // half size station sprite used before as "build a stop" - see StationPicker.cpp.
-            const auto& widget = window.widgets[Widx::road_station_menu];
-            drawStationButtonIcon(drawingCtx, window.x + widget.left + 1, window.y + widget.top + 2);
-        }
 
         if (!window.widgets[Common::Widx::railroad_menu].hidden)
         {
@@ -1268,41 +986,13 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         window.widgets[Common::Widx::port_menu].hidden = !(getGameState().lastAirport != 0xFF || getGameState().lastShipPort != 0xFF);
 
         uint32_t x = std::max(640, Ui::width()) - 1;
-        window.widgets[Widx::route_manager_button].image = Gfx::recolour(interface->img + InterfaceSkin::ImageIds::toolbar_empty_opaque);
-        Common::rightAlignTabs(&window, x, { Common::Widx::towns_menu, Common::Widx::stations_menu, Common::Widx::vehicles_menu, Widx::route_manager_button });
+        Common::rightAlignTabs(&window, x, { Common::Widx::towns_menu, Common::Widx::stations_menu, Common::Widx::vehicles_menu });
         x -= 11;
         Common::rightAlignTabs(&window, x, { Common::Widx::build_vehicles_menu });
 
         if (!window.widgets[Common::Widx::port_menu].hidden)
         {
             Common::rightAlignTabs(&window, x, { Common::Widx::port_menu });
-        }
-
-        // Station button: shown as soon as any track, road or tram type has a station to build.
-        // Its face shows a bus stop when there is one, otherwise a train station.
-        {
-            const auto capable = stationCapableTracksAndRoads();
-            _stationIconObject = 0xFF;
-            for (auto objIndex : capable)
-            {
-                if ((objIndex & (1 << 7)) != 0)
-                {
-                    _stationIconObject = objIndex;
-                    break;
-                }
-            }
-            if (_stationIconObject == 0xFF && !capable.empty())
-            {
-                _stationIconObject = capable[0];
-            }
-        }
-        window.widgets[Widx::road_station_menu].hidden = _stationIconObject == 0xFF;
-        window.widgets[Widx::road_station_menu].image = Gfx::recolour(interface->img + InterfaceSkin::ImageIds::toolbar_empty_opaque);
-
-        // Between the vehicle/port buttons and the construction buttons it belongs to.
-        if (!window.widgets[Widx::road_station_menu].hidden)
-        {
-            Common::rightAlignTabs(&window, x, { Widx::road_station_menu });
         }
 
         if (!window.widgets[Common::Widx::road_menu].hidden)
@@ -1318,21 +1008,9 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         Common::rightAlignTabs(&window, x, { Common::Widx::terraform_menu });
     }
 
-    // Sliding along the toolbar with a menu open opens the neighbouring menu - now also the
-    // station menu, which is a normal dropdown since v3.7.
-    static void onMouseHover(Window& window, WidgetIndex_t widgetIndex, const WidgetId id)
-    {
-        // The route manager is a window, not a menu: sliding over it must not open it.
-        if (widgetIndex == Widx::route_manager_button)
-        {
-            return;
-        }
-        onMouseDown(window, widgetIndex, id);
-    }
-
     static constexpr WindowEventList kEvents = {
         .onResize = Common::onResize,
-        .onMouseHover = onMouseHover,
+        .onMouseHover = onMouseDown,
         .onMouseDown = onMouseDown,
         .onDropdown = onDropdown,
         .onUpdate = Common::onUpdate,

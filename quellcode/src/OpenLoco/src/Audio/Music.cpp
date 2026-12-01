@@ -41,8 +41,7 @@ namespace OpenLoco::Audio
                 return;
 
             case MusicPlaylistType::custom:
-                // Own songs have no slot in the saved selection - they always apply.
-                if (!Jukebox::isCustomTrack(currentTrack) && !cfg.audio.customJukebox[currentTrack])
+                if (!cfg.audio.customJukebox[currentTrack])
                 {
                     trackStillApplies = false;
                 }
@@ -68,14 +67,7 @@ namespace OpenLoco::Audio
         if (!musicPlaying)
         {
             const auto& mi = Jukebox::changeTrack();
-            if (mi.customIndex >= 0)
-            {
-                playMusicFile(Jukebox::getCustomTrackPath(mi.customIndex), cfg.audio.mainVolume);
-            }
-            else
-            {
-                playMusic(mi.pathId, cfg.audio.mainVolume, false);
-            }
+            playMusic(mi.pathId, cfg.audio.mainVolume, false);
             Ui::WindowManager::invalidate(Ui::WindowType::musicJukebox);
         }
     }
@@ -99,32 +91,6 @@ namespace OpenLoco::Audio
             AudioAttributes attribs{};
             attribs.volume = volume;
             attribs.loop = loop;
-            _musicHandle = create(*musicSample, ChannelId::music, attribs);
-            Audio::play(_musicHandle);
-        }
-    }
-
-    void playMusicFile(const std::string& path, int32_t volume)
-    {
-        if (!isAudioEnabled())
-        {
-            return;
-        }
-
-        // Stop first: the previous own song's buffer is released while loading the next,
-        // and must not be attached to a playing source at that moment.
-        if (_musicHandle != AudioHandle::null)
-        {
-            destroy(_musicHandle);
-            _musicHandle = AudioHandle::null;
-        }
-
-        auto musicSample = loadMusicFile(path);
-        if (musicSample.has_value())
-        {
-            AudioAttributes attribs{};
-            attribs.volume = volume;
-            attribs.loop = false;
             _musicHandle = create(*musicSample, ChannelId::music, attribs);
             Audio::play(_musicHandle);
         }

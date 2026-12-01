@@ -16,31 +16,19 @@
 #include "SceneManager.h"
 #include "Ui/ScrollView.h"
 #include "Ui/Widget.h"
-#include "Ui/Widgets/ButtonWidget.h"
 #include "Ui/Widgets/CaptionWidget.h"
-#include "Ui/Widgets/CheckboxWidget.h"
-#include "Ui/Widgets/DropdownWidget.h"
 #include "Ui/Widgets/FrameWidget.h"
 #include "Ui/Widgets/ImageButtonWidget.h"
-#include "Ui/Widgets/LabelWidget.h"
 #include "Ui/Widgets/ScrollViewWidget.h"
 #include "Ui/Widgets/TabWidget.h"
 #include "Ui/Widgets/Wt3Widget.h"
 #include "Ui/WindowManager.h"
-#include "Objects/ModSupport.h"
-#include "Ui.h"
-#include "Ui/Dropdown.h"
-#include "World/TownNameLists.h"
-#include <string>
-#include <vector>
 
 using namespace OpenLoco::Diagnostics;
 
 namespace OpenLoco::Ui::Windows::ScenarioSelect
 {
-    // 36 px taller than the original: the strip below the list holds the town name list and
-    // the mod options (see applyScenarioSelectOptions in Scenario.cpp).
-    static constexpr Ui::Size kWindowSize = { 610, 448 };
+    static constexpr Ui::Size kWindowSize = { 610, 412 };
 
     namespace widx
     {
@@ -56,29 +44,20 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
             tab3,
             tab4,
             list,
-            town_names_label,
-            town_names,
-            town_names_btn,
-            use_mods,
-            import_mods,
         };
     }
 
     static constexpr auto _widgets = makeWidgets(
-        Widgets::Frame({ 0, 0 }, kWindowSize, WindowColour::primary),
+        Widgets::Frame({ 0, 0 }, { 610, 412 }, WindowColour::primary),
         Widgets::Caption({ 1, 1 }, { 608, 34 }, Widgets::Caption::Style::whiteText, WindowColour::primary, StringIds::select_scenario_for_new_game),
         Widgets::ImageButton({ 595, 2 }, { 13, 13 }, WindowColour::primary, ImageIds::close_button, StringIds::tooltip_close_window),
-        Widgets::Wt3Widget({ 0, 48 }, { 610, 400 }, WindowColour::secondary),
+        Widgets::Wt3Widget({ 0, 48 }, { 610, 364 }, WindowColour::secondary),
         Widgets::Tab({ 3, 15 }, { 91, 34 }, WindowColour::secondary, ImageIds::wide_tab),
         Widgets::Tab({ 94, 15 }, { 91, 34 }, WindowColour::secondary, ImageIds::wide_tab),
         Widgets::Tab({ 185, 15 }, { 91, 34 }, WindowColour::secondary, ImageIds::wide_tab),
         Widgets::Tab({ 276, 15 }, { 91, 34 }, WindowColour::secondary, ImageIds::wide_tab),
         Widgets::Tab({ 367, 15 }, { 91, 34 }, WindowColour::secondary, ImageIds::wide_tab),
-        Widgets::ScrollView({ 3, 52 }, { 431, 356 }, WindowColour::secondary, Scrollbars::vertical),
-        Widgets::Label({ 6, 414 }, { 90, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::town_names_label),
-        Widgets::dropdownWidgets({ 100, 414 }, { 200, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::scenario_town_names_tip),
-        Widgets::Checkbox({ 6, 430 }, { 294, 12 }, WindowColour::secondary, StringIds::scenario_use_mods, StringIds::scenario_use_mods_tip),
-        Widgets::Button({ 306, 430 }, { 128, 12 }, WindowColour::secondary, StringIds::mods_import_button, StringIds::mods_import_tip)
+        Widgets::ScrollView({ 3, 52 }, { 431, 356 }, WindowColour::secondary, Scrollbars::vertical)
 
     );
 
@@ -128,10 +107,6 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
 
     static const WindowEventList& getEvents();
 
-    // Installed mod vehicles, counted when the window opens and after an import (the index
-    // walk is too slow for every frame).
-    static size_t _installedModCount = 0;
-
     // 0x00443868
     Window* open()
     {
@@ -150,7 +125,6 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
 
         self->setWidgets(_widgets);
         self->initScrollWidgets();
-        _installedModCount = ModSupport::countInstalledVehicleMods();
 
         self->setColour(WindowColour::primary, Colour::black);
         self->setColour(WindowColour::secondary, Colour::mutedSeaGreen);
@@ -183,52 +157,10 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
     }
 
     // 0x00443995
-    // Filled when the dropdown opens; the dropdown keeps pointers into the names.
-    static std::vector<TownNameLists::Entry> _townNameLists;
-
     static void prepareDraw(Window& self)
     {
         self.activatedWidgets &= ~((1 << widx::tab0) | (1 << widx::tab1) | (1 << widx::tab2) | (1 << widx::tab3) | (1 << widx::tab4));
         self.activatedWidgets |= (1ULL << (self.currentTab + static_cast<uint8_t>(widx::tab0)));
-
-        const auto& config = Config::get();
-        self.activatedWidgets &= ~(1ULL << widx::use_mods);
-        if (config.scenarioUseMods)
-        {
-            self.activatedWidgets |= 1ULL << widx::use_mods;
-        }
-
-        if (config.scenarioTownNameList.empty())
-        {
-            self.widgets[widx::town_names].text = StringIds::scenario_town_names_original;
-        }
-        else
-        {
-            static std::string displayName;
-            displayName.clear();
-            for (const auto& entry : TownNameLists::list())
-            {
-                if (entry.id == config.scenarioTownNameList)
-                {
-                    displayName = entry.displayName;
-                }
-            }
-            if (displayName.empty())
-            {
-                displayName = config.scenarioTownNameList; // file gone; still show what is set
-            }
-            self.widgets[widx::town_names].text = StringIds::stringptr;
-            auto args = FormatArguments(self.widgets[widx::town_names].textArgs);
-            args.push(displayName.c_str());
-        }
-
-        // In a network game the scenario is loaded on both machines; local options would split
-        // the worlds, so they are not applied there (Scenario.cpp) and greyed out here.
-        self.disabledWidgets &= ~((1ULL << widx::town_names) | (1ULL << widx::town_names_btn) | (1ULL << widx::use_mods) | (1ULL << widx::import_mods));
-        if (SceneManager::isNetworked())
-        {
-            self.disabledWidgets |= (1ULL << widx::town_names) | (1ULL << widx::town_names_btn) | (1ULL << widx::use_mods) | (1ULL << widx::import_mods);
-        }
     }
 
     // 0x004439AF
@@ -245,13 +177,6 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
 
         // Draw widgets.
         self.draw(drawingCtx);
-
-        {
-            FormatArguments args{};
-            args.push<uint16_t>(static_cast<uint16_t>(_installedModCount));
-            const auto& importWidget = self.widgets[widx::import_mods];
-            tr.drawStringLeft(Point(self.x + importWidget.right + 6, self.y + importWidget.top + 1), Colour::black, StringIds::mods_installed_count, args);
-        }
 
         static const StringId scenarioGroupIds[] = {
             StringIds::scenario_group_beginner,
@@ -531,29 +456,6 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
             case widx::close:
                 WindowManager::close(&self);
                 break;
-
-            case widx::use_mods:
-            {
-                auto& config = Config::get();
-                config.scenarioUseMods = !config.scenarioUseMods;
-                Config::write();
-                self.invalidate();
-                break;
-            }
-
-            case widx::import_mods:
-            {
-                const auto result = ModSupport::importWithDialog();
-                Ui::bringToFront();
-                if (result.cancelled)
-                {
-                    break;
-                }
-                _installedModCount = ModSupport::countInstalledVehicleMods();
-                self.invalidate();
-                Windows::Error::open(result.newObjects > 0 ? StringIds::mods_imported : StringIds::mods_import_failed, StringIds::mods_import_hint);
-                break;
-            }
         }
     }
 
@@ -562,33 +464,6 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
     {
         switch (widgetIndex)
         {
-            case widx::town_names_btn:
-            {
-                // Same lists as in the landscape generator; the first entry ("random") stands
-                // for "keep the scenario's own names" here.
-                _townNameLists = TownNameLists::list();
-                const Widget& target = self.widgets[widx::town_names];
-                Dropdown::show(self.x + target.left, self.y + target.top, target.width() - 4, target.height(), self.getColour(WindowColour::secondary), _townNameLists.size(), 0x80);
-                int16_t selected = 0;
-                for (size_t i = 0; i < _townNameLists.size(); i++)
-                {
-                    if (_townNameLists[i].id.empty())
-                    {
-                        Dropdown::add(i, StringIds::scenario_town_names_original);
-                    }
-                    else
-                    {
-                        Dropdown::add(i, StringIds::dropdown_stringptr, _townNameLists[i].displayName.c_str());
-                    }
-                    if (_townNameLists[i].id == Config::get().scenarioTownNameList)
-                    {
-                        selected = static_cast<int16_t>(i);
-                    }
-                }
-                Dropdown::setHighlightedItem(selected);
-                break;
-            }
-
             case widx::tab0:
             case widx::tab1:
             case widx::tab2:
@@ -682,23 +557,8 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
     }
 
     // 0x00444001
-    static void onDropdown(Window& self, WidgetIndex_t widgetIndex, [[maybe_unused]] const WidgetId id, int16_t itemIndex)
-    {
-        if (widgetIndex != widx::town_names_btn || itemIndex < 0 || static_cast<size_t>(itemIndex) >= _townNameLists.size())
-        {
-            return;
-        }
-        Config::get().scenarioTownNameList = _townNameLists[itemIndex].id;
-        Config::write();
-        self.invalidate();
-    }
-
     static std::optional<FormatArguments> tooltip([[maybe_unused]] Window& self, [[maybe_unused]] WidgetIndex_t widgetIndex, [[maybe_unused]] const WidgetId id)
     {
-        if (widgetIndex >= widx::town_names_label)
-        {
-            return FormatArguments(); // the widget's own tooltip
-        }
         FormatArguments args{};
         args.push(StringIds::tooltip_scroll_scenario_list);
         return args;
@@ -707,7 +567,6 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
-        .onDropdown = onDropdown,
         .getScrollSize = getScrollSize,
         .scrollMouseDown = onScrollMouseDown,
         .scrollMouseOver = onScrollMouseOver,

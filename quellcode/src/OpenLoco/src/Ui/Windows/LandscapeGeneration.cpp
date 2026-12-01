@@ -17,7 +17,6 @@
 #include "Objects/WaterObject.h"
 #include "Scenario/Scenario.h"
 #include "Scenario/ScenarioOptions.h"
-#include "Ui.h"
 #include "Ui/Dropdown.h"
 #include "Ui/ToolManager.h"
 #include "Ui/Widget.h"
@@ -36,7 +35,6 @@
 #include "Ui/WindowManager.h"
 #include "World/IndustryManager.h"
 #include "World/TownManager.h"
-#include "World/TownNameLists.h"
 #include <OpenLoco/Diagnostics/Logging.h>
 
 using namespace OpenLoco::Diagnostics;
@@ -1366,10 +1364,6 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             max_town_size_label,
             max_town_size,
             max_town_size_btn,
-            town_names_label,
-            town_names,
-            town_names_btn,
-            town_names_import,
         };
 
         const uint64_t holdable_widgets = (1 << widx::number_of_towns_up) | (1 << widx::number_of_towns_down);
@@ -1379,33 +1373,9 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             Widgets::Label({ 10, 52 }, { 240, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::number_of_towns),
             Widgets::stepperWidgets({ 256, 52 }, { 100, 12 }, WindowColour::secondary, StringIds::number_of_towns_value),
             Widgets::Label({ 10, 67 }, { 160, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::max_town_size),
-            Widgets::dropdownWidgets({ 176, 67 }, { 180, 12 }, WindowColour::secondary),
-            // Real place names instead of generated ones (TownNameLists.h).
-            Widgets::Label({ 10, 85 }, { 160, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::town_names_label),
-            Widgets::dropdownWidgets({ 176, 85 }, { 180, 12 }, WindowColour::secondary, StringIds::stringptr),
-            Widgets::Button({ 176, 101 }, { 180, 12 }, WindowColour::secondary, StringIds::town_names_import_button, StringIds::town_names_import_tip)
+            Widgets::dropdownWidgets({ 176, 67 }, { 180, 12 }, WindowColour::secondary)
 
         );
-
-        // Filled when the dropdown opens; the dropdown keeps pointers into the names.
-        static std::vector<TownNameLists::Entry> _townNameLists;
-
-        static void onMouseUp(Window& window, WidgetIndex_t widgetIndex, const WidgetId id)
-        {
-            if (widgetIndex != widx::town_names_import)
-            {
-                Common::onMouseUp(window, widgetIndex, id);
-                return;
-            }
-            const auto result = TownNameLists::importWithDialog();
-            Ui::bringToFront();
-            if (result.cancelled)
-            {
-                return;
-            }
-            window.invalidate();
-            Windows::Error::open(result.ok ? StringIds::town_names_imported : StringIds::town_names_import_failed, StringIds::town_names_import_hint);
-        }
 
         static constexpr StringId townSizeLabels[] = {
             StringIds::town_size_1,
@@ -1421,15 +1391,6 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
         // 0x0043EA28
         static void onDropdown(Window& window, WidgetIndex_t widgetIndex, [[maybe_unused]] const WidgetId id, int16_t itemIndex)
         {
-            if (widgetIndex == widx::town_names_btn)
-            {
-                if (itemIndex >= 0 && static_cast<size_t>(itemIndex) < _townNameLists.size())
-                {
-                    TownNameLists::select(_townNameLists[itemIndex].id);
-                    window.invalidate();
-                }
-                return;
-            }
             if (widgetIndex != widx::max_town_size_btn || itemIndex == -1)
             {
                 return;
@@ -1469,31 +1430,6 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
                     break;
                 }
 
-                case widx::town_names_btn:
-                {
-                    _townNameLists = TownNameLists::list();
-                    Widget& target = window.widgets[widx::town_names];
-                    Dropdown::show(window.x + target.left, window.y + target.top, target.width() - 4, target.height(), window.getColour(WindowColour::secondary), _townNameLists.size(), 0x80);
-                    int16_t selected = 0;
-                    for (size_t i = 0; i < _townNameLists.size(); i++)
-                    {
-                        if (i == 0)
-                        {
-                            Dropdown::add(i, StringIds::town_names_random);
-                        }
-                        else
-                        {
-                            Dropdown::add(i, StringIds::dropdown_stringptr, _townNameLists[i].displayName.c_str());
-                        }
-                        if (_townNameLists[i].id == TownNameLists::selectedId())
-                        {
-                            selected = static_cast<int16_t>(i);
-                        }
-                    }
-                    Dropdown::setHighlightedItem(selected);
-                    break;
-                }
-
                 case widx::max_town_size_btn:
                 {
                     Widget& target = window.widgets[widx::max_town_size];
@@ -1519,23 +1455,10 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             args.push<uint16_t>(Scenario::getOptions().numberOfTowns);
 
             window.widgets[widx::max_town_size].text = townSizeLabels[Scenario::getOptions().maxTownSize - 1];
-
-            if (TownNameLists::selectedId().empty())
-            {
-                window.widgets[widx::town_names].text = StringIds::town_names_random;
-            }
-            else
-            {
-                static std::string displayName;
-                displayName = TownNameLists::selectedDisplayName();
-                window.widgets[widx::town_names].text = StringIds::stringptr;
-                auto namesArgs = FormatArguments(window.widgets[widx::town_names].textArgs);
-                namesArgs.push(displayName.c_str());
-            }
         }
 
         static constexpr WindowEventList kEvents = {
-            .onMouseUp = onMouseUp,
+            .onMouseUp = Common::onMouseUp,
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
             .onUpdate = Common::update,

@@ -129,9 +129,6 @@ namespace OpenLoco::GameCommands
         setGameSpeed = 82,
         vehicleOrderReverse = 83,
         vehicleRepaint = 84,
-        // Multiplayer edition (network version 5): whole order table copy and "replace with".
-        vehicleOrdersCopy = 85,
-        vehicleReplace = 86,
     };
 
     constexpr int32_t kDefaultRegValue = 0xCCCCCCCC;

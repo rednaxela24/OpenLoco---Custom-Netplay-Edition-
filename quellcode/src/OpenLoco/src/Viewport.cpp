@@ -1,10 +1,8 @@
 #include "Viewport.hpp"
 #include "Config.h"
 #include "Graphics/Gfx.h"
-#include "Graphics/Lights.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
-#include "Graphics/SoftwareDrawingContext.h"
 #include "Graphics/SoftwareDrawingEngine.h"
 #include "Graphics/TextRenderer.h"
 #include "Input.h"
@@ -20,7 +18,6 @@
 #include "Ui/WindowManager.h"
 #include "Vehicles/OrderManager.h"
 #include "Vehicles/Orders.h"
-#include <exception>
 #include "Vehicles/VehicleManager.h"
 #include "World/CompanyManager.h"
 #include "World/StationManager.h"
@@ -134,45 +131,28 @@ namespace OpenLoco::Ui
         auto orderNum = 0;
         for (auto& orderFrame : Vehicles::OrderManager::displayFrames())
         {
-            // These offsets were cached when the labels were built and the order table can
-            // have moved since. Walking a ring view from a stale offset lands mid-order,
-            // reads a nonsense order type and throws out of the middle of the renderer -
-            // which ends the process, because nothing up here is prepared to catch it.
-            if (orderFrame.orderOffset >= Vehicles::OrderManager::orderTableLength())
+            auto orderRing = Vehicles::OrderRingView(orderFrame.orderOffset);
+            auto* order = orderRing.atIndex(0);
+            if (!order || !order->hasFlags(Vehicles::OrderFlags::HasNumber))
+            {
+                continue;
+            }
+            orderNum++;
+            if (!orderFrame.frame.contains(rt.getDrawableRect(), rt.zoomLevel))
+            {
+                continue;
+            }
+            auto res = Vehicles::OrderManager::generateOrderUiStringAndLoc(orderFrame.orderOffset, orderNum);
+            auto& orderString = res.second;
+            if (orderString.empty())
             {
                 continue;
             }
 
-            try
-            {
-                auto orderRing = Vehicles::OrderRingView(orderFrame.orderOffset);
-                auto* order = orderRing.atIndex(0);
-                if (!order || !order->hasFlags(Vehicles::OrderFlags::HasNumber))
-                {
-                    continue;
-                }
-                orderNum++;
-                if (!orderFrame.frame.contains(rt.getDrawableRect(), rt.zoomLevel))
-                {
-                    continue;
-                }
-                auto res = Vehicles::OrderManager::generateOrderUiStringAndLoc(orderFrame.orderOffset, orderNum);
-                auto& orderString = res.second;
-                if (orderString.empty())
-                {
-                    continue;
-                }
+            tr.setCurrentFont(Gfx::Font::medium_normal);
 
-                tr.setCurrentFont(Gfx::Font::medium_normal);
-
-                auto point = Point(orderFrame.frame.left[rt.zoomLevel] + 1, orderFrame.frame.top[rt.zoomLevel]);
-                tr.drawString(point, AdvancedColour(Colour::white).outline(), const_cast<char*>(orderString.c_str()));
-            }
-            catch (const std::exception&)
-            {
-                // A label we cannot read is worth skipping, never worth taking the game down for.
-                continue;
-            }
+            auto point = Point(orderFrame.frame.left[rt.zoomLevel] + 1, orderFrame.frame.top[rt.zoomLevel]);
+            tr.drawString(point, AdvancedColour(Colour::white).outline(), const_cast<char*>(orderString.c_str()));
         }
 
         drawingCtx.popRenderTarget();
@@ -263,16 +243,7 @@ namespace OpenLoco::Ui
             auto sess = Paint::PaintSession(columnRt, options);
             sess.generate();
             sess.arrangeStructs();
-            // Night lighting needs to know what is ground and what stands on it (Lights.h).
-            Gfx::SoftwareDrawingContext tagDrawingCtx;
-            Gfx::RenderTarget tagRt{};
-            const bool tagging = Lights::tagTarget(columnRt, tagRt);
-            if (tagging)
-            {
-                tagDrawingCtx.pushRenderTarget(tagRt);
-                tagDrawingCtx.clearSingle(0);
-            }
-            sess.drawStructs(columnDrawingCtx, tagging ? &tagDrawingCtx : nullptr);
+            sess.drawStructs(columnDrawingCtx);
             // Climate code used to draw here.
 
             if (!SceneManager::isTitleMode())

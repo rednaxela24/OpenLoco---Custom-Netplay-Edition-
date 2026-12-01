@@ -9,8 +9,6 @@
 #include "Objects/ObjectManager.h"
 #include "Objects/TrainSignalObject.h"
 #include "Paint.h"
-#include "Graphics/Lights.h"
-#include "Graphics/Gfx.h"
 #include "PaintTileDecorations.h"
 #include "Ui.h"
 #include "Ui/ViewportInteraction.h"
@@ -166,18 +164,7 @@ namespace OpenLoco::Paint
             World::Pos3 offset(offsetAndBBoffset.offset.x, offsetAndBBoffset.offset.y, getSignalHeightOffset(isRight, trackId) + height);
             World::Pos3 bbOffset(offsetAndBBoffset.boundingOffset.x, offsetAndBBoffset.boundingOffset.y, offset.z + 4);
             World::Pos3 bbSize(1, 1, 14);
-            auto* ps = session.addToPlotListAsParent(imageId, offset, bbOffset, bbSize);
-
-            // Multiplayer edition: the signal head shines red or green at night, in the state
-            // the light sprites below show (Graphics/Lights.h).
-            if (ps != nullptr && !isGhost && Lights::isCapturing() && (side.hasRedLight() || side.hasGreenLight()))
-            {
-                if (const auto* g1 = Gfx::getG1Element(imageOffset); g1 != nullptr)
-                {
-                    Lights::addAtViewport(Ui::viewport_pos(ps->vpPos.x + g1->xOffset + g1->width / 2, ps->vpPos.y + g1->yOffset + 3),
-                        side.hasGreenLight() ? Lights::Kind::signalGreen : Lights::Kind::signalRed);
-                }
-            }
+            session.addToPlotListAsParent(imageId, offset, bbOffset, bbSize);
 
             if (signalObj->hasFlags(TrainSignalObjectFlags::hasLights))
             {

@@ -9,8 +9,6 @@
 #include "Objects/RoadObject.h"
 #include "Objects/StreetLightObject.h"
 #include "Paint.h"
-#include "Graphics/Lights.h"
-#include "Graphics/Gfx.h"
 #include "PaintRoadAdditionsData.h"
 #include "PaintRoadCommonData.h"
 #include "PaintRoadStyle0Data.h"
@@ -120,25 +118,6 @@ namespace OpenLoco::Paint
 
         uint32_t imageIndex0 = crossingObj->image + ((rotation & 1) * 4) + (frame * 8);
 
-        // Multiplayer edition: a closing or closed crossing flashes red at night, the posts in
-        // pairs taking turns (Graphics/Lights.h). The four posts stand in the tile corners.
-        if (elRoad.unk6l() != 0 && Lights::isCapturing() && !elRoad.isGhost())
-        {
-            const auto tile = session.getUnkPosition(); // the tile being painted (getSpritePosition is only set for entities)
-            const bool firstPair = ((ScenarioManager::getScenarioTicks() >> 4) & 1) == 0;
-            const coord_t z = elRoad.baseHeight() + 9;
-            if (firstPair)
-            {
-                Lights::addAtWorld(World::Pos3(tile.x + 2, tile.y + 2, z), session.getRotation(), Lights::Kind::crossingRed);
-                Lights::addAtWorld(World::Pos3(tile.x + 30, tile.y + 30, z), session.getRotation(), Lights::Kind::crossingRed);
-            }
-            else
-            {
-                Lights::addAtWorld(World::Pos3(tile.x + 2, tile.y + 30, z), session.getRotation(), Lights::Kind::crossingRed);
-                Lights::addAtWorld(World::Pos3(tile.x + 30, tile.y + 2, z), session.getRotation(), Lights::Kind::crossingRed);
-            }
-        }
-
         const auto height = elRoad.baseHeight();
         const auto heightOffset = World::Pos3{ 0,
                                                0,
@@ -234,20 +213,11 @@ namespace OpenLoco::Paint
                                                0,
                                                height };
 
-        const auto lampImage = ImageId(streetlightObj->image).withIndexOffset(imageIndexOffset);
-        auto* ps = session.addToPlotListAsParent(
-            lampImage,
+        session.addToPlotListAsParent(
+            ImageId(streetlightObj->image).withIndexOffset(imageIndexOffset),
             heightOffset + kStreetlightOffsets[rotation],
             heightOffset + kStreetlightBoundingBoxOffsets[rotation],
             kStreetlightBoundingBoxSizes);
-        // Multiplayer edition: the lamp head (top of the sprite) shines at night.
-        if (ps != nullptr && Lights::isCapturing())
-        {
-            if (const auto* g1 = Gfx::getG1Element(lampImage.getIndex()); g1 != nullptr)
-            {
-                Lights::addAtViewport(Ui::viewport_pos(ps->vpPos.x + g1->xOffset + g1->width / 2, ps->vpPos.y + g1->yOffset + 2), Lights::Kind::lamp);
-            }
-        }
     }
 
     static void paintRoadStreetlights(PaintSession& session, const World::RoadElement& elRoad, const std::array<int16_t, 4>& streetlightHeights)

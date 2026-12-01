@@ -1,12 +1,10 @@
 #include "Audio/Audio.h"
-#include "Audio/MusicImport.h"
 #include "Config.h"
 #include "Jukebox.h"
 #include "Localisation/StringIds.h"
 #include "Objects/InterfaceSkinObject.h"
 #include "Objects/ObjectManager.h"
 #include "SceneManager.h"
-#include "Ui.h"
 #include "Ui/Dropdown.h"
 #include "Ui/Widgets/ButtonWidget.h"
 #include "Ui/Widgets/CaptionWidget.h"
@@ -22,7 +20,7 @@
 
 namespace OpenLoco::Ui::Windows::MusicJukebox
 {
-    static constexpr Ui::Size kWindowSize = { 366, 124 };
+    static constexpr Ui::Size kWindowSize = { 366, 109 };
 
     namespace Widx
     {
@@ -40,9 +38,7 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
             music_controls_next,
             music_playlist,
             music_playlist_btn,
-            edit_selection,
-            import_music,
-            own_songs
+            edit_selection
         };
     }
 
@@ -50,17 +46,14 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         Widgets::Frame({ 0, 0 }, kWindowSize, WindowColour::primary),
         Widgets::Caption({ 1, 1 }, { (uint16_t)(kWindowSize.width - 2), 13 }, Widgets::Caption::Style::whiteText, WindowColour::primary, StringIds::jukebox_window_title),
         Widgets::ImageButton({ (int16_t)(kWindowSize.width - 15), 2 }, { 13, 13 }, WindowColour::primary, ImageIds::close_button, StringIds::tooltip_close_window),
-        Widgets::Panel({ 0, 15 }, { kWindowSize.width, 117 }, WindowColour::secondary),
+        Widgets::Panel({ 0, 15 }, { kWindowSize.width, 102 }, WindowColour::secondary),
         Widgets::Label({ 10, 27 }, { 145, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::currently_playing),
         Widgets::dropdownWidgets({ 160, 27 }, { 196, 12 }, WindowColour::secondary, StringIds::stringid),
         Widgets::ImageButton({ 10, 42 }, { 24, 24 }, WindowColour::secondary, ImageIds::music_controls_stop, StringIds::music_controls_stop_tip),
         Widgets::ImageButton({ 34, 42 }, { 24, 24 }, WindowColour::secondary, ImageIds::music_controls_play, StringIds::music_controls_play_tip),
         Widgets::ImageButton({ 58, 42 }, { 24, 24 }, WindowColour::secondary, ImageIds::music_controls_next, StringIds::music_controls_next_tip),
         Widgets::dropdownWidgets({ 10, 69 }, { 346, 12 }, WindowColour::secondary, StringIds::stringid),
-        Widgets::Button({ 183, 86 }, { 173, 12 }, WindowColour::secondary, StringIds::edit_music_selection, StringIds::edit_music_selection_tip),
-        Widgets::Button({ 10, 86 }, { 170, 12 }, WindowColour::secondary, StringIds::music_import_button, StringIds::music_import_tip),
-        // v4.11: own songs - list, play, delete (OwnSongs.cpp).
-        Widgets::Button({ 10, 101 }, { 346, 12 }, WindowColour::secondary, StringIds::own_songs_button, StringIds::own_songs_button_tip)
+        Widgets::Button({ 183, 86 }, { 173, 12 }, WindowColour::secondary, StringIds::edit_music_selection, StringIds::edit_music_selection_tip)
 
     );
 
@@ -71,46 +64,6 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
     static void playNextSong(Window& self);
     static void musicPlaylistMouseDown(const Window& self);
     static void musicPlaylistDropdown(Window& self, int16_t itemIndex);
-
-    // Players found "put WAV files into a folder" too fiddly (and had MP3s). Pick files in
-    // the normal Windows dialog instead; they are converted and show up straight away.
-    // The dialog runs on its own thread (see MusicImport.h); pollImport() picks up the result.
-    void importSongs()
-    {
-        if (!Audio::MusicImport::startImport(Jukebox::getCustomMusicFolder()))
-        {
-            return; // one is already open - the buttons are greyed out meanwhile anyway
-        }
-        WindowManager::invalidate(WindowType::musicJukebox);
-        WindowManager::invalidate(WindowType::options);
-    }
-
-    void pollImport()
-    {
-        auto finished = Audio::MusicImport::takeFinishedImport();
-        if (!finished)
-        {
-            return;
-        }
-        const auto& result = *finished;
-        WindowManager::invalidate(WindowType::musicJukebox);
-        WindowManager::invalidate(WindowType::options);
-        // In exclusive fullscreen the game minimised when the dialog took the focus.
-        Ui::bringToFront();
-        if (result.cancelled)
-        {
-            return;
-        }
-        Jukebox::loadCustomMusic();
-        // The selection window sized its list when it opened.
-        if (WindowManager::find(WindowType::musicSelection) != nullptr)
-        {
-            WindowManager::close(WindowType::musicSelection);
-            MusicSelection::open();
-        }
-        WindowManager::invalidate(WindowType::musicJukebox);
-        Error::open(result.failed == 0 ? StringIds::music_import_done : StringIds::music_import_partial, StringIds::music_import_hint);
-    }
 
     // 0x004C0217, 0x004C0217
     static void prepareDraw(Window& self)
@@ -180,11 +133,6 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         {
             self.disabledWidgets |= (1ULL << Widx::edit_selection);
         }
-
-        if (Audio::MusicImport::isImportRunning())
-        {
-            self.disabledWidgets |= (1ULL << Widx::import_music);
-        }
     }
 
     static void draw(Window& self, Gfx::DrawingContext& drawingCtx)
@@ -214,14 +162,6 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
 
             case Widx::edit_selection:
                 MusicSelection::open();
-                return;
-
-            case Widx::import_music:
-                importSongs();
-                return;
-
-            case Widx::own_songs:
-                OwnSongs::open();
                 return;
         }
     }
@@ -256,14 +196,6 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
     static void currentlyPlayingMouseDown(const Window& self)
     {
         auto tracks = Jukebox::makeSelectedPlaylist();
-        // The dropdown holds at most 40 items (fixed buffers in Dropdown.cpp). 30 original
-        // tracks plus the player's own songs can exceed that. The selection handler below
-        // builds the same playlist, so the indexes still match. All songs still play.
-        constexpr size_t kMaxDropdownTracks = 40;
-        if (tracks.size() > kMaxDropdownTracks)
-        {
-            tracks.resize(kMaxDropdownTracks);
-        }
 
         auto& dropdown = self.widgets[Widx::currently_playing];
         Dropdown::show(self.x + dropdown.left, self.y + dropdown.top, dropdown.width() - 4, dropdown.height(), self.getColour(WindowColour::secondary), tracks.size(), 0x80);

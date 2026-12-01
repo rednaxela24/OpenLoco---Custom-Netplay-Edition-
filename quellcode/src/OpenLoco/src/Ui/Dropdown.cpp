@@ -107,12 +107,6 @@ namespace OpenLoco::Ui::Dropdown
 
     static std::vector<std::optional<DropdownItemId>> _dropdownIds;
     static bool _dropdownUseDefault;
-    static ItemPainter _itemPainter;
-
-    void setItemPainter(ItemPainter painter)
-    {
-        _itemPainter = std::move(painter);
-    }
 
     void addSeparator(size_t index)
     {
@@ -202,11 +196,6 @@ namespace OpenLoco::Ui::Dropdown
         assert(index < std::numeric_limits<uint8_t>::max());
 
         _dropdownDisabledItems |= (1U << static_cast<uint8_t>(index));
-    }
-
-    bool isItemDisabled(size_t index)
-    {
-        return index < 32 && (_dropdownDisabledItems & (1U << index)) != 0;
     }
 
     void setHighlightedItem(size_t index)
@@ -316,13 +305,6 @@ namespace OpenLoco::Ui::Dropdown
                                 if (itemCount < 32)
                                 {
                                     colour = self.getColour(WindowColour::primary).opaque().inset();
-                                    // Multiplayer edition: on a translucent dropdown (the network
-                                    // menu of the time panel) the embossed text is all but
-                                    // invisible. Plain grey there, still clearly "not now".
-                                    if (self.getColour(WindowColour::primary).isTranslucent())
-                                    {
-                                        colour = AdvancedColour(Colour::grey);
-                                    }
                                 }
                             }
 
@@ -331,13 +313,6 @@ namespace OpenLoco::Ui::Dropdown
                             auto width = self.width - 5;
                             sub_494BF6(&self, drawingCtx, dropdownItemFormat, x, y, width, colour, args);
                         }
-                    }
-
-                    if (_itemPainter)
-                    {
-                        auto x = _windowDropdownOnpaintCellX * _dropdownItemWidth + self.x + 2;
-                        auto y = _windowDropdownOnpaintCellY * _dropdownItemHeight + self.y + 1;
-                        _itemPainter(drawingCtx, static_cast<size_t>(itemCount), x, y);
                     }
 
                     if (dropdownItemFormat == (StringId)-2 || dropdownItemFormat == StringIds::null)
@@ -391,7 +366,6 @@ namespace OpenLoco::Ui::Dropdown
         // 0x004CCF1E
         static void open(Ui::Point origin, Ui::Size size, AdvancedColour colour)
         {
-            _itemPainter = nullptr;
             auto window = WindowManager::createWindow(WindowType::dropdown, origin, size, WindowFlags::stickToFront, common::events);
 
             window->setWidgets(common::widgets);

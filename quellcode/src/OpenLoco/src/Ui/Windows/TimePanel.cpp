@@ -18,8 +18,6 @@
 #include "SceneManager.h"
 #include "Ui.h"
 #include "Ui/Dropdown.h"
-#include "Ui/PixelIcons.h"
-#include "Graphics/DrawingContext.h"
 #include "Ui/ToolTip.h"
 #include "Ui/Widget.h"
 #include "Ui/Widgets/ImageButtonWidget.h"
@@ -270,12 +268,10 @@ namespace OpenLoco::Ui::Windows::TimePanel
             chat,
             map,
             chatHistory,
-            playerBalance,
             jumpToPartner,
             jumpToPing,
             desyncReport,
             resync,
-            upnp,
             count,
         };
     }
@@ -290,50 +286,16 @@ namespace OpenLoco::Ui::Windows::TimePanel
             // rather than left away, so the positions stay where the hand expects them.
             Dropdown::add(NetworkMenuItem::chat, StringIds::menu_sprite_stringid, { (uint32_t)skin->img + InterfaceSkin::ImageIds::phone, StringIds::chat_send_message });
             Dropdown::add(NetworkMenuItem::map, StringIds::menu_sprite_stringid, { (uint32_t)skin->img + map_sprites_by_rotation[WindowManager::getCurrentRotation()], StringIds::menu_map });
-            // The entries without a sprite in the game data get a hand drawn icon
-            // (Ui/PixelIcons.cpp) and the text indented like the two sprite entries above;
-            // plain text next to the map and phone sprites looked unfinished.
+            // The entries without a sprite in the game data are indented like the two sprite
+            // entries above, so all texts start in one column.
             Dropdown::add(NetworkMenuItem::chatHistory, StringIds::menu_icon_stringid, { StringIds::menu_chat_history });
-            Dropdown::add(NetworkMenuItem::playerBalance, StringIds::menu_icon_stringid, { StringIds::menu_player_balance });
             Dropdown::add(NetworkMenuItem::jumpToPartner, StringIds::menu_icon_stringid, { StringIds::menu_jump_to_partner });
             Dropdown::add(NetworkMenuItem::jumpToPing, StringIds::menu_icon_stringid, { StringIds::menu_jump_to_ping });
             Dropdown::add(NetworkMenuItem::desyncReport, StringIds::menu_icon_stringid, { StringIds::menu_desync_report });
             // Only a client has something to resynchronise against - the host is the authority
             // and its own world is the one everybody else is corrected towards.
             Dropdown::add(NetworkMenuItem::resync, StringIds::menu_icon_stringid, { StringIds::multiplayer_resync });
-            // A selected entry is drawn with the format id + 1, so the UPnP switch needs the
-            // pair menu_icon_stringid / menu_icon_stringid_selected (with the tick). Until the
-            // icons it used menu_upnp itself as the format, and +1 is upnp_opened - a switched
-            // on entry read "Router port opened (UPnP)" instead of carrying a tick.
-            Dropdown::add(NetworkMenuItem::upnp, StringIds::menu_icon_stringid, { StringIds::menu_upnp });
             Dropdown::showBelow(self, widgetIndex, NetworkMenuItem::count, 25, (1 << 6));
-            Dropdown::setItemPainter([](Gfx::DrawingContext& drawingCtx, size_t index, int32_t x, int32_t y) {
-                std::optional<PixelIcons::NetworkIcon> icon;
-                switch (index)
-                {
-                    case NetworkMenuItem::chatHistory: icon = PixelIcons::NetworkIcon::chatHistory; break;
-                    case NetworkMenuItem::playerBalance: icon = PixelIcons::NetworkIcon::playerBalance; break;
-                    case NetworkMenuItem::jumpToPartner: icon = PixelIcons::NetworkIcon::jumpToPartner; break;
-                    case NetworkMenuItem::jumpToPing: icon = PixelIcons::NetworkIcon::jumpToPing; break;
-                    case NetworkMenuItem::desyncReport: icon = PixelIcons::NetworkIcon::desyncReport; break;
-                    case NetworkMenuItem::resync: icon = PixelIcons::NetworkIcon::resync; break;
-                    case NetworkMenuItem::upnp: icon = PixelIcons::NetworkIcon::upnp; break;
-                    default: break; // chat and map have their sprites
-                }
-                if (icon)
-                {
-                    PixelIcons::draw(drawingCtx, *icon, x + 1, y + 1, Dropdown::isItemDisabled(index));
-                }
-            });
-            if (Network::isUpnpEnabled())
-            {
-                Dropdown::setItemSelected(NetworkMenuItem::upnp);
-            }
-            // Port forwarding is the host's business; the client connects outwards.
-            if (!SceneManager::isNetworkHost())
-            {
-                Dropdown::setItemDisabled(NetworkMenuItem::upnp);
-            }
             if (!Network::hasPartnerCamera())
             {
                 Dropdown::setItemDisabled(NetworkMenuItem::jumpToPartner);
@@ -355,12 +317,6 @@ namespace OpenLoco::Ui::Windows::TimePanel
             // exactly when the logs are wanted.
             Dropdown::add(1, StringIds::menu_icon_stringid, { StringIds::menu_desync_report });
             Dropdown::showBelow(self, widgetIndex, 2, 25, (1 << 6));
-            Dropdown::setItemPainter([](Gfx::DrawingContext& drawingCtx, size_t index, int32_t x, int32_t y) {
-                if (index == 1)
-                {
-                    PixelIcons::draw(drawingCtx, PixelIcons::NetworkIcon::desyncReport, x + 1, y + 1);
-                }
-            });
             Dropdown::setHighlightedItem(0);
         }
     }
@@ -406,9 +362,6 @@ namespace OpenLoco::Ui::Windows::TimePanel
                 case NetworkMenuItem::chatHistory:
                     ChatWindow::open();
                     break;
-                case NetworkMenuItem::playerBalance:
-                    PlayerBalance::open();
-                    break;
                 case NetworkMenuItem::jumpToPartner:
                     Network::jumpToPartnerCamera();
                     break;
@@ -422,12 +375,6 @@ namespace OpenLoco::Ui::Windows::TimePanel
                     if (Network::canRequestResync())
                     {
                         Network::requestResync();
-                    }
-                    break;
-                case NetworkMenuItem::upnp:
-                    if (SceneManager::isNetworkHost())
-                    {
-                        Network::toggleUpnp();
                     }
                     break;
             }

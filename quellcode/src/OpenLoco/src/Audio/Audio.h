@@ -108,11 +108,6 @@ namespace OpenLoco::Audio
 
     std::optional<BufferId> loadMusicSample(Environment::PathId asset);
 
-    // The player's own songs (Jukebox::loadCustomMusic). Only one is held in memory at a
-    // time: a few minutes of uncompressed stereo are tens of megabytes.
-    std::optional<BufferId> loadMusicFile(const std::string& path);
-    void playMusicFile(const std::string& path, int32_t volume);
-
     int32_t calculatePan(const coord_t coord, const int32_t screenSize);
 
     constexpr int32_t kVolumeDbMin = -6000;

@@ -311,9 +311,7 @@ namespace OpenLoco
                           .registerOption("--log_levels", 1)
                           .registerOption("--all", "-a")
                           .registerOption("--locomotion_path", 1)
-                          .registerOption("--selftest", 1)
-                          .registerOption("--showcase", 1)
-                          .registerOption("--lightshot", 1);
+                          .registerOption("--selftest", 1);
 
         if (!parser.parse())
         {
@@ -388,14 +386,6 @@ namespace OpenLoco
         }
         options.outputPath = parser.getArg("-o");
         options.selftest = parser.getArg<int32_t>("--selftest");
-        if (parser.hasOption("--lightshot"))
-        {
-            options.lightshot = std::atoi(std::string(parser.getArg("--lightshot")).c_str());
-        }
-        if (parser.hasOption("--showcase"))
-        {
-            options.showcase = std::string(parser.getArg("--showcase"));
-        }
 
         if (parser.hasOption("--log_levels"))
         {
@@ -444,8 +434,6 @@ namespace OpenLoco
         std::cout << "--all                -a     For compare, print out all divergences" << std::endl;
         std::cout << "--locomotion_path           Overrides the path to Locomotion install." << std::endl;
         std::cout << "--selftest <ticks>          Multiplayer self test, on host and client. Ticks = soak length (host)." << std::endl;
-        std::cout << "--showcase <object>         With a save: add this building object, build all variations, screenshot." << std::endl;
-        std::cout << "--lightshot <frames>        With a save: follow the fastest train, write frames to %AppData%\\OpenLoco\\lightshot." << std::endl;
     }
 
     std::optional<int> runCommandLineOnlyCommand(const CommandLineOptions& options)

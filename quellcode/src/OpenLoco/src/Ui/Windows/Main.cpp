@@ -1,8 +1,6 @@
 #include "Config.h"
 #include "Entities/EntityManager.h"
 #include "Graphics/Colour.h"
-#include "Graphics/DayNight.h"
-#include "Graphics/Lights.h"
 #include "Graphics/Gfx.h"
 #include "Graphics/TextRenderer.h"
 #include "Localisation/StringIds.h"
@@ -181,32 +179,12 @@ namespace OpenLoco::Ui::Windows::Main
     // 0x0043B2E4
     static void draw(Ui::Window& window, Gfx::DrawingContext& drawingCtx)
     {
-        // The paint code reports lamps, platforms etc. while the world is drawn (Lights.h).
-        Lights::beginCapture();
         window.draw(drawingCtx);
-        Lights::endCapture();
-        // Night, lifted where lights fall; then what shines in the dark: lamps, the ping marker.
-        const auto step = DayNight::currentStep();
-        const auto& rt = drawingCtx.currentRenderTarget();
-        const uint8_t* lightMap = window.viewports[0] != nullptr ? Lights::buildLightMap(rt, *window.viewports[0], step) : nullptr;
-        DayNight::apply(rt, lightMap);
-        if (window.viewports[0] != nullptr)
-        {
-            Lights::drawSources(drawingCtx, *window.viewports[0], step);
-        }
         PingMarker::draw(window, drawingCtx);
     }
 
     static void onUpdate(Ui::Window& window)
     {
-        DayNight::update();
-        // v4.10: with lights on, redraw the whole view every frame. The game only redraws what
-        // moved; a lamp just outside such a patch was not reported there, so its glow was
-        // missing inside it - dark holes and edges behind every moving train ("looks shabby").
-        if (Lights::lightsOn(DayNight::currentStep()))
-        {
-            window.invalidate();
-        }
         PingMarker::invalidate(window);
     }
 

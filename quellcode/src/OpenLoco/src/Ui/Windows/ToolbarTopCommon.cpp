@@ -159,14 +159,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         Dropdown::add(11, 0);
         Dropdown::add(12, StringIds::dropdown_without_checkmark, StringIds::menu_town_names_displayed);
         Dropdown::add(13, StringIds::dropdown_without_checkmark, StringIds::menu_station_names_displayed);
-        // Multiplayer edition: day and night (Graphics/DayNight.cpp), a setting, not a viewport flag.
-        Dropdown::add(14, 0);
-        Dropdown::add(15, StringIds::dropdown_without_checkmark, StringIds::menu_day_night);
-        Dropdown::showBelow(window, widgetIndex, 16, 0);
-        if (Config::get().dayNight)
-        {
-            Dropdown::setItemSelected(15);
-        }
+        Dropdown::showBelow(window, widgetIndex, 14, 0);
 
         ViewportFlags current_viewport_flags = WindowManager::getMainWindow()->viewports[0]->flags;
 
@@ -419,13 +412,6 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         else if (itemIndex == 13)
         {
             viewport->flags ^= ViewportFlags::hideStationNames;
-        }
-        else if (itemIndex == 15)
-        {
-            auto& config = Config::get();
-            config.dayNight = !config.dayNight;
-            Config::write();
-            Gfx::invalidateScreen();
         }
 
         window->invalidate();

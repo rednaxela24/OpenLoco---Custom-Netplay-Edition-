@@ -29,7 +29,6 @@
 #include "Ui/ProgressBar.h"
 #include "Ui/WindowManager.h"
 #include "Vehicles/OrderManager.h"
-#include "World/FoodBrands.h"
 #include "World/CompanyManager.h"
 #include "World/IndustryManager.h"
 #include "World/StationManager.h"
@@ -725,13 +724,6 @@ namespace OpenLoco::S5
             ObjectManager::updateTerraformObjects();
             TileManager::resetSurfaceClearance();
             IndustryManager::createAllMapAnimations();
-            // Multiplayer edition: worlds from before v4.0 get their grocery brands here. Runs
-            // identically wherever the same world is loaded; on the world a client receives
-            // from the host there is nothing left to do.
-            if (!hasLoadFlags(flags, LoadFlags::titleSequence))
-            {
-                FoodBrands::applyToExistingIndustries();
-            }
 
             Ui::ProgressBar::setProgress(225);
 

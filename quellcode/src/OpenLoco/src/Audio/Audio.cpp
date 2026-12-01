@@ -12,10 +12,7 @@
 #include <OpenLoco/Audio/AudioEngine.h>
 #include <OpenLoco/Core/Exception.hpp>
 #include <OpenLoco/Core/FileStream.h>
-#include <OpenLoco/Core/FileSystem.hpp>
-#include <algorithm>
 #include <array>
-#include <fmt/format.h>
 #include <cassert>
 #include <numeric>
 #include <unordered_map>
@@ -168,92 +165,8 @@ namespace OpenLoco::Audio
         }
     }
 
-    static std::optional<BufferId> _customMusicBuffer;
-
-    // A WAV file from the player's music folder. Unlike loadMusicSample, which only has to
-    // read the game's own files, this walks the RIFF chunks: files from converters and
-    // editors usually carry extra chunks (LIST/INFO with title and artist, fact, ...) and a
-    // fmt chunk longer than 16 bytes, and the strict reader rejected all of those.
-    std::optional<BufferId> loadMusicFile(const std::string& path)
-    {
-        if (_customMusicBuffer.has_value())
-        {
-            unloadBuffer(*_customMusicBuffer);
-            _customMusicBuffer.reset();
-        }
-
-        try
-        {
-            FileStream file(fs::u8path(path), StreamMode::read);
-            if (file.readValue<uint32_t>() != 0x46464952) // "RIFF"
-            {
-                throw Exception::RuntimeError("not a WAV file (no RIFF header)");
-            }
-            file.readValue<uint32_t>();
-            if (file.readValue<uint32_t>() != 0x45564157) // "WAVE"
-            {
-                throw Exception::RuntimeError("not a WAV file (no WAVE marker)");
-            }
-
-            const auto fileLength = file.getLength();
-            std::optional<AudioFormat> format;
-            while (file.getPosition() + 8 <= fileLength)
-            {
-                const auto chunkId = file.readValue<uint32_t>();
-                const auto chunkSize = file.readValue<uint32_t>();
-                const auto chunkStart = file.getPosition();
-
-                if (chunkId == 0x20746d66) // "fmt "
-                {
-                    const auto typeFormat = file.readValue<uint16_t>();
-                    AudioFormat wav{};
-                    wav.channels = file.readValue<uint16_t>();
-                    wav.sampleRate = file.readValue<uint32_t>();
-                    file.readValue<uint32_t>();
-                    file.readValue<uint16_t>();
-                    wav.bitsPerSample = file.readValue<uint16_t>();
-                    if (typeFormat != 1 || (wav.bitsPerSample != 8 && wav.bitsPerSample != 16) || wav.channels < 1 || wav.channels > 2)
-                    {
-                        throw Exception::RuntimeError(fmt::format(
-                            "unsupported format (type {}, {} bit, {} channels) - needs uncompressed PCM, 8 or 16 bit, mono or stereo",
-                            typeFormat, wav.bitsPerSample, wav.channels));
-                    }
-                    format = wav;
-                }
-                else if (chunkId == 0x61746164) // "data"
-                {
-                    if (!format.has_value())
-                    {
-                        throw Exception::RuntimeError("data before fmt chunk");
-                    }
-                    const auto length = std::min<uint64_t>(chunkSize, fileLength - chunkStart);
-                    std::vector<uint8_t> pcm(static_cast<size_t>(length));
-                    file.read(pcm.data(), pcm.size());
-                    _customMusicBuffer = loadBuffer(std::span<const uint8_t>(pcm.data(), pcm.size()), *format);
-                    Logging::info("MUSIC: playing own song '{}' ({} Hz, {} bit, {} ch)", path, format->sampleRate,
-                        format->bitsPerSample, format->channels);
-                    return _customMusicBuffer;
-                }
-
-                // Chunks are padded to an even length.
-                file.setPosition(chunkStart + chunkSize + (chunkSize & 1));
-            }
-            throw Exception::RuntimeError("no audio data found");
-        }
-        catch (const std::exception& ex)
-        {
-            Logging::error("MUSIC: cannot play '{}': {}", path, ex.what());
-            return std::nullopt;
-        }
-    }
-
     static void disposeSamples()
     {
-        if (_customMusicBuffer.has_value())
-        {
-            unloadBuffer(*_customMusicBuffer);
-            _customMusicBuffer.reset();
-        }
         for (auto& buf : _samples)
         {
             unloadBuffer(buf);

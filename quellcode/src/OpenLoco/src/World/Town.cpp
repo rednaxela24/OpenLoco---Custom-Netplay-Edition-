@@ -28,7 +28,6 @@
 #include "Objects/StreetLightObject.h"
 #include "Random.h"
 #include "TownManager.h"
-#include "World/Headquarters.h"
 #include "Ui/WindowManager.h"
 #include "Vehicles/Vehicle.h"
 #include "ViewportManager.h"
@@ -219,9 +218,6 @@ namespace OpenLoco
 
         // Reset all monthlyCargoDelivered intermediaries to zero.
         memset(&monthlyCargoDelivered, 0, sizeof(monthlyCargoDelivered));
-
-        // Multiplayer edition: rating and growth bonus of a headquarters in this town.
-        Headquarters::applyMonthlyTownBonus(*this);
     }
 
     void Town::adjustCompanyRating(CompanyId cid, int amount)

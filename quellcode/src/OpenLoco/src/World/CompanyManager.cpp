@@ -757,7 +757,7 @@ namespace OpenLoco::CompanyManager
         company->unlockedVehicles.reset();
         company->availableVehicles = 0;
         company->currentLoan = getInflationAdjustedStartingLoan();
-        company->cash = getStartingCash(isPlayer);
+        company->cash = company->currentLoan;
         VehicleManager::determineAvailableVehicles(*company);
         company->cargoUnitsTotalDelivered = 0;
         company->cargoUnitsTotalDistance = 0;
@@ -1444,59 +1444,6 @@ namespace OpenLoco::CompanyManager
     currency32_t getInflationAdjustedStartingLoan()
     {
         return Economy::getInflationAdjustedCost(getStartingLoanSize(), 0, 8) / 100 * 100;
-    }
-
-    // Two players share one purse and build twice as fast, so the opening minutes of a
-    // multiplayer game pinch far harder than in single player. The bonus is granted as cash
-    // rather than as extra loan, so it does not quietly come back as interest later.
-    static constexpr int64_t kMultiplayerStartingCashNumerator = 3;
-    static constexpr int64_t kMultiplayerStartingCashDenominator = 2;
-
-    currency32_t getStartingCash(bool forPlayerCompany)
-    {
-        const auto loan = getInflationAdjustedStartingLoan();
-        if (!forPlayerCompany || !SceneManager::isNetworked())
-        {
-            return loan;
-        }
-        return static_cast<currency32_t>(
-            static_cast<int64_t>(loan) * kMultiplayerStartingCashNumerator / kMultiplayerStartingCashDenominator);
-    }
-
-    void applyMultiplayerStartingBonus()
-    {
-        if (!SceneManager::isNetworked())
-        {
-            return;
-        }
-
-        const auto loan = getInflationAdjustedStartingLoan();
-        const auto bonusCash = getStartingCash(true);
-        if (bonusCash == loan)
-        {
-            return;
-        }
-
-        for (auto& company : companies())
-        {
-            if (!isPlayerCompany(company.id()))
-            {
-                continue;
-            }
-
-            // Only top up a company that is still untouched. Once a single pound has been
-            // spent or earned the cash no longer matches the starting loan, and handing out
-            // the bonus mid-game would be a gift out of nowhere - and would stack every time
-            // the server was reopened.
-            if (company.cash.asInt64() != static_cast<int64_t>(loan))
-            {
-                continue;
-            }
-
-            company.cash = currency48_t(static_cast<int64_t>(bonusCash));
-            Diagnostics::Logging::info("Multiplayer starting bonus: company {} topped up from {} to {}",
-                static_cast<int>(company.id()), loan, bonusCash);
-        }
     }
 }
 

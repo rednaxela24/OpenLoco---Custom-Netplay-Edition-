@@ -70,19 +70,8 @@ namespace OpenLoco::Ui
         objectLoadError = 60,
 
         debug = 61,
-        stationPicker = 62,
-        // Multiplayer edition: installed mods, opened from the title screen (ModManager.cpp).
-        modManager = 63,
         // Multiplayer edition: chat history (ChatWindow.cpp).
-        chat = 64,
-        // Multiplayer edition: what the other player bought or sold, and the balance per player
-        // (ActivityWindow.cpp).
-        activityTicker = 65,
-        playerBalance = 66,
-        // Multiplayer edition (v4.9): routes of all own vehicles (RouteManager.cpp).
-        routeManager = 67,
-        // Multiplayer edition (v4.11): list and delete own songs (OwnSongs.cpp).
-        ownSongs = 68,
+        chat = 62,
 
         undefined = 255
     };

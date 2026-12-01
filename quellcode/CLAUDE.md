@@ -54,7 +54,11 @@ rekonstruieren kann.
   `gitlab\selbsttest.ps1 -Spielstand <SV5>`. Startet Host und Client, spielt die
   bekannten Desync-Fälle durch und vergleicht am Ende beide Welten. Details im
   Abschnitt „Selbsttest" von MULTIPLAYER-STAND.md.
-- **Versionen** zählen die Releases weiter: `v3.4` → `v3.5` → … Seit v3.5 hängen
+- **Seit der öffentlichen V1.0** ist dies das normale OpenLoco plus
+  Mehrspieler, **ohne** die Extras der v4.x-Reihe (Abschnitt 34 in
+  MULTIPLAYER-STAND.md). Neue Spielfunktionen nur auf ausdrücklichen Wunsch;
+  die Versionen zählen ab `v1.0` neu.
+- **Versionen** zählen die Releases weiter: `v1.0` → `v1.1` → … Seit v3.5 hängen
   sie **nicht** mehr an der Netzwerkversion (Wunsch des Nutzers). Ob zwei Builds
   zusammen spielen können, entscheidet allein `kNetworkVersion`; der
   Titelbildschirm zeigt sie als „(Netz N)" neben der Version. Eine neue
@@ -83,7 +87,7 @@ rekonstruieren kann.
   (`GameCommands::WorldSimulationScope`). Nur echte Spielereingaben werden
   repliziert. Wer das verletzt, baut einen Desync.
 - **Protokolländerungen** erfordern eine Erhöhung von `kNetworkVersion` in
-  `Network.h`. Aktuell **15** (seit v4.11). Die Versionsnummer bleibt davon
+  `Network.h`. Aktuell **16** (seit V1.0). Die Versionsnummer bleibt davon
   unberührt.
 - Neue Diagnoseausgaben bekommen ein eindeutiges Präfix im Stil der
   vorhandenen (`CMD-MISMATCH`, `GHOST-SWEEP`, `TICK-SLOW`, …) und werden in

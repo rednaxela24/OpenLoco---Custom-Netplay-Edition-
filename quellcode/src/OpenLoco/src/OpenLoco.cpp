@@ -74,7 +74,6 @@
 #include "Scenario/ScenarioManager.h"
 #include "Scenario/ScenarioOptions.h"
 #include "SceneManager.h"
-#include "Showcase.h"
 #include "Title.h"
 #include "Tutorial.h"
 #include "Ui.h"
@@ -557,8 +556,6 @@ namespace OpenLoco
         Environment::resolvePaths();
         Localisation::enumerateLanguages();
         Localisation::loadLanguageFile();
-        // After the language file: the song titles are registered in the string table.
-        Jukebox::loadCustomMusic();
         startupChecks();
 
         Gfx::loadG1();
@@ -650,7 +647,6 @@ namespace OpenLoco
 
         Input::processKeyboardInput();
         WindowManager::update();
-        Ui::Windows::MusicJukebox::pollImport();
         Ui::handleInput();
         CompanyManager::updateOwnerStatus();
     }
@@ -883,7 +879,6 @@ namespace OpenLoco
                     // After the input handling on purpose: the self test acts like a player,
                     // so its commands have to come from where a player's commands come from.
                     Network::SelfTest::update();
-                    Showcase::update();
                     Network::DesyncGuard::update();
                     multiplayerAutosaveCheck();
                 }

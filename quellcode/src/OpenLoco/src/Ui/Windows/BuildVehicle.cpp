@@ -5,7 +5,6 @@
 #include "Entities/EntityManager.h"
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Vehicles/CreateVehicle.h"
-#include "GameCommands/Vehicles/VehicleReplace.h"
 #include "GameState.h"
 #include "Graphics/Colour.h"
 #include "Graphics/ImageIds.h"
@@ -307,10 +306,6 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
 
     static int32_t _buildTargetVehicle; // 0x011364E8; -1 for no target VehicleHead
 
-    // Multiplayer edition: set while the window was opened by "replace with..." in a vehicle
-    // window. A click on a model then replaces that vehicle instead of buying one more.
-    static EntityId _replaceTarget = EntityId::null;
-
     static constexpr std::array<uint16_t, 6> kScrollRowHeight = { { 22, 22, 22, 22, 42, 30 } };
 
     static Ui::TextInput::InputSession inputSession;
@@ -344,7 +339,6 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
     // 0x004C1AF7
     static Window* open(uint32_t vehicleId, bool isTabId)
     {
-        _replaceTarget = EntityId::null;
         auto window = WindowManager::bringToFront(WindowType::buildVehicle, enumValue(CompanyManager::getControllingId()));
         if (window)
         {
@@ -458,24 +452,6 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
     Window* openByType(VehicleType vehicleType)
     {
         return open(enumValue(vehicleType), true);
-    }
-
-    Window* openForReplace(EntityId vehicleId)
-    {
-        // Opened like "add to this vehicle" so the right type and road/track tab are chosen,
-        // then switched to the plain list: the vehicle window on its details tab would
-        // otherwise make sub_4B92A5 filter for cars that can be coupled to the old vehicle.
-        auto* window = open(enumValue(vehicleId), false);
-        if (window == nullptr)
-        {
-            return nullptr;
-        }
-        _replaceTarget = vehicleId;
-        _buildTargetVehicle = -1;
-        window->rowCount = 0;
-        sub_4B92A5(window);
-        window->invalidate();
-        return window;
     }
 
     Window* openByVehicleObjectId(uint16_t vehicleObjectId)
@@ -762,7 +738,7 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
     {
         auto w = getTopEditingVehicleWindow();
         int32_t vehicleId = -1;
-        if (w != nullptr && _replaceTarget == EntityId::null)
+        if (w != nullptr)
         {
             vehicleId = w->number;
         }
@@ -841,7 +817,6 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
                 setDisabledTransportTabs(window);
                 window.invalidate();
                 _buildTargetVehicle = -1;
-                _replaceTarget = EntityId::null; // another kind of vehicle: plain buying again
                 setTrackTypeTabs(&window);
                 resetTrackTypeTabSelection(&window);
                 window.rowCount = 0;
@@ -1217,22 +1192,6 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
             }
         }
 
-        if (_replaceTarget != EntityId::null)
-        {
-            GameCommands::setErrorTitle(StringIds::cant_replace_vehicle);
-            GameCommands::VehicleReplaceArgs replaceArgs{};
-            replaceArgs.head = _replaceTarget;
-            replaceArgs.objectId = item;
-            if (GameCommands::doCommand(replaceArgs, GameCommands::Flags::apply) != GameCommands::kFailure)
-            {
-                // In a network game the replacement arrives a moment later; the old vehicle's
-                // window closes by itself when the old vehicle is sold.
-                _replaceTarget = EntityId::null;
-                WindowManager::close(&window);
-            }
-            return;
-        }
-
         GameCommands::VehicleCreateArgs gcArgs{};
         gcArgs.vehicleId = EntityId(_buildTargetVehicle);
         gcArgs.vehicleType = item;
@@ -1365,17 +1324,6 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
         window.activatedWidgets = activeWidgets;
 
         window.widgets[widx::caption].text = window.currentTab + StringIds::build_trains;
-        if (_replaceTarget != EntityId::null)
-        {
-            if (EntityManager::get<Vehicles::VehicleHead>(_replaceTarget) == nullptr)
-            {
-                _replaceTarget = EntityId::null; // sold or replaced meanwhile
-            }
-            else
-            {
-                window.widgets[widx::caption].text = StringIds::build_vehicle_replace_caption;
-            }
-        }
 
         auto width = window.width;
         auto height = window.height;
@@ -2038,13 +1986,7 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
         return true;
     }
 
-    static void onClose([[maybe_unused]] Ui::Window& window)
-    {
-        _replaceTarget = EntityId::null;
-    }
-
     static constexpr WindowEventList kEvents = {
-        .onClose = onClose,
         .onMouseUp = onMouseUp,
         .onResize = onResize,
         .onMouseDown = onMouseDown,

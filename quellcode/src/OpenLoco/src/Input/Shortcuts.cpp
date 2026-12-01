@@ -732,8 +732,8 @@ namespace OpenLoco::Input::Shortcuts
         ShortcutManager::add(Shortcut::constructionNextTrackPiece,      StringIds::shortcut_construction_next_track_piece,      constructionNextTrackPiece,     "constructionNextTrackPiece",       "");
         ShortcutManager::add(Shortcut::constructionPreviousSlope,       StringIds::shortcut_construction_previous_slope,        constructionPreviousSlope,      "constructionPreviousSlope",        "");
         ShortcutManager::add(Shortcut::constructionNextSlope,           StringIds::shortcut_construction_next_slope,            constructionNextSlope,          "constructionNextSlope",            "");
-        ShortcutManager::add(Shortcut::constructionBuildAtCurrentPos,   StringIds::shortcut_construction_build_at_current_pos,  constructionBuildAtCurrentPos,  "constructionBuildAtCurrentPos",    "Insert");
-        ShortcutManager::add(Shortcut::constructionRemoveAtCurrentPos,  StringIds::shortcut_construction_remove_at_current_pos, constructionRemoveAtCurrentPos, "constructionRemoveAtCurrentPos",   "Delete");
+        ShortcutManager::add(Shortcut::constructionBuildAtCurrentPos,   StringIds::shortcut_construction_build_at_current_pos,  constructionBuildAtCurrentPos,  "constructionBuildAtCurrentPos",    "");
+        ShortcutManager::add(Shortcut::constructionRemoveAtCurrentPos,  StringIds::shortcut_construction_remove_at_current_pos, constructionRemoveAtCurrentPos, "constructionRemoveAtCurrentPos",   "");
         ShortcutManager::add(Shortcut::constructionSelectPosition,      StringIds::shortcut_construction_select_position,       constructionSelectPosition,     "constructionSelectPosition",       "");
         ShortcutManager::add(Shortcut::gameSpeedNormal,                 StringIds::shortcut_game_speed_normal,                  gameSpeedNormal,                "gameSpeedNormal",                  "");
         ShortcutManager::add(Shortcut::gameSpeedFastForward,            StringIds::shortcut_game_speed_fast_forward,            gameSpeedFastForward,           "gameSpeedFastForward",             "");

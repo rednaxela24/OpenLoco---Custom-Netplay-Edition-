@@ -200,19 +200,7 @@ scenarioSelectedTab: 0
 # spuerbar und blaeht die Logs auf hunderttausende Zeilen auf.
 networkDesyncTrace: false
 # --- Mehrspieler-Komfort (gilt nur im Netzwerkspiel) ---
-# Rueckfrage vor grossen Ausgaben - ihr zahlt beide aus derselben Kasse.
-# Einzelner Befehl ab diesem Betrag, bzw. eigene Ausgaben im Spielmonat ab
-# diesem Betrag (die Monatsgrenze fragt nur einmal pro Monat). 0 = aus.
-mpExpenseWarningSingle: 30000
-mpExpenseWarningMonthly: 50000
 # Nach einem erkannten Desync holt sich der Mitspieler selbst die Welt neu.
 mpAutoResync: true
-# Nur Host: den Router per UPnP bitten, UDP 11754 weiterzuleiten. Ueber ein VPN
-# (Radmin) unnoetig. Auch im Spiel: Kartenmenue -> "Router-Port oeffnen (UPnP)".
-mpUpnp: false
-# Tag und Nacht (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
-dayNight: false
-# Laenge eines Tag-Nacht-Zyklus in Spieltagen.
-dayNightCycleDays: 30
 # Automatisch speichern alle so viele Minuten Echtzeit (statt jeden Spielmonat).
 mpAutosaveMinutes: 5

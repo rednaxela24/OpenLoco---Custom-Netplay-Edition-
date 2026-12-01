@@ -4,7 +4,6 @@
 #include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "Localisation/StringIds.h"
-#include "Activity.h"
 #include "Logging.h"
 #include "Map/TileManager.h"
 #include "Objects/ObjectIndex.h"
@@ -734,8 +733,6 @@ void NetworkClient::runGameCommandsForTick(uint32_t tick)
                 return std::to_string(company->cash.asInt64()) + "/" + std::to_string(static_cast<int32_t>(company->currentLoan));
             };
             const auto moneyBefore = describeMoney(nextPacket.company);
-            const auto* companyBefore = CompanyManager::get(nextPacket.company);
-            const int64_t loanBefore = companyBefore != nullptr ? static_cast<int64_t>(companyBefore->currentLoan) : 0;
 
             const auto orderTableBefore = Vehicles::OrderManager::orderTableLength();
             // Both players run company 0, so a failing command of the host would open an error
@@ -759,9 +756,7 @@ void NetworkClient::runGameCommandsForTick(uint32_t tick)
             const auto executedCommand = static_cast<GameCommands::GameCommand>(nextPacket.regs.esi);
             const bool ordersReshuffled = executedCommand == GameCommands::GameCommand::vehicleOrderUp
                 || executedCommand == GameCommands::GameCommand::vehicleOrderDown
-                || executedCommand == GameCommands::GameCommand::vehicleOrderReverse
-            || executedCommand == GameCommands::GameCommand::vehicleOrdersCopy
-            || executedCommand == GameCommands::GameCommand::vehicleReplace;
+                || executedCommand == GameCommands::GameCommand::vehicleOrderReverse;
             if (ordersReshuffled || Vehicles::OrderManager::orderTableLength() != orderTableBefore)
             {
                 // The vehicle order windows build their map labels from raw offsets into the global
@@ -789,12 +784,6 @@ void NetworkClient::runGameCommandsForTick(uint32_t tick)
                 World::TileManager::countUsedElements(), GameCommands::getCommandName(nextPacket.regs.esi),
                 nextPacket.sender == 0 ? std::string("host") : "client#" + std::to_string(nextPacket.sender));
 
-            {
-                // With two players everything that is not the host's is this client's own.
-                const auto* companyAfter = CompanyManager::get(nextPacket.company);
-                const int64_t loanAfter = companyAfter != nullptr ? static_cast<int64_t>(companyAfter->currentLoan) : 0;
-                Activity::onCommandExecuted(nextPacket.regs.esi, nextPacket.sender != 0, result, loanBefore, loanAfter);
-            }
 
             // The same command on the same tick has to cost the same on both machines. When it
             // does not, the worlds have already parted ways - the rng only notices later, once

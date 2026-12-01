@@ -3,7 +3,6 @@
 #include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "Localisation/StringIds.h"
-#include "Activity.h"
 #include "Logging.h"
 #include "Map/TileManager.h"
 #include "Message.h"
@@ -694,8 +693,6 @@ void NetworkServer::runGameCommands(uint32_t completedTick)
             return std::to_string(company->cash.asInt64()) + "/" + std::to_string(static_cast<int32_t>(company->currentLoan));
         };
         const auto moneyBefore = describeMoney(gc.company);
-        const auto* companyBefore = CompanyManager::get(gc.company);
-        const int64_t loanBefore = companyBefore != nullptr ? static_cast<int64_t>(companyBefore->currentLoan) : 0;
 
         const auto orderTableBefore = Vehicles::OrderManager::orderTableLength();
         // Same reason as on the client: company 0 is shared, so a failing client command
@@ -718,9 +715,7 @@ void NetworkServer::runGameCommands(uint32_t completedTick)
         const auto executedCommand = static_cast<GameCommands::GameCommand>(gc.regs.esi);
         const bool ordersReshuffled = executedCommand == GameCommands::GameCommand::vehicleOrderUp
             || executedCommand == GameCommands::GameCommand::vehicleOrderDown
-            || executedCommand == GameCommands::GameCommand::vehicleOrderReverse
-            || executedCommand == GameCommands::GameCommand::vehicleOrdersCopy
-            || executedCommand == GameCommands::GameCommand::vehicleReplace;
+            || executedCommand == GameCommands::GameCommand::vehicleOrderReverse;
         if (ordersReshuffled || Vehicles::OrderManager::orderTableLength() != orderTableBefore)
         {
             // The vehicle order windows build their map labels from raw offsets into the global
@@ -751,11 +746,6 @@ void NetworkServer::runGameCommands(uint32_t completedTick)
             GameCommands::getCommandName(gc.regs.esi),
             describeOrigin(origin));
 
-        {
-            const auto* companyAfter = CompanyManager::get(gc.company);
-            const int64_t loanAfter = companyAfter != nullptr ? static_cast<int64_t>(companyAfter->currentLoan) : 0;
-            Activity::onCommandExecuted(gc.regs.esi, origin == 0, result, loanBefore, loanAfter);
-        }
 
         _executedGameCommandIndex = gc.index;
 

@@ -1,5 +1,4 @@
 #include "TownManager.h"
-#include "TownNameLists.h"
 #include "CompanyManager.h"
 #include "Game.h"
 #include "GameCommands/GameCommands.h"
@@ -136,101 +135,9 @@ namespace OpenLoco::TownManager
         return locationFlags;
     }
 
-    static bool isTownNameInUse(const char* name)
-    {
-        for (auto& candidateTown : towns())
-        {
-            char candidateTownName[256]{};
-            StringManager::formatString(candidateTownName, candidateTown.name);
-            if (strcmp(name, candidateTownName) == 0)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // Names from a town name list (TownNameLists.h) instead of the syllable generator. Only
-    // while not networked: a list is a local file, and a client creating a town from a file
-    // the host does not have would name it differently - in practice towns are only created
-    // while generating a map, long before anybody joins.
-    static bool nameTownFromNames(Town* town, const std::vector<std::string>& names)
-    {
-        if (names.empty())
-        {
-            return false;
-        }
-
-        std::vector<const std::string*> unused;
-        for (const auto& name : names)
-        {
-            if (!isTownNameInUse(name.c_str()) && Gfx::TextRenderer::getStringWidth(Gfx::Font::medium_bold, name.c_str()) <= 200)
-            {
-                unused.push_back(&name);
-            }
-        }
-        if (unused.empty())
-        {
-            // More towns than names: the rest get generated ones.
-            return false;
-        }
-
-        // The town's own prng, like the generator: same map seed, same names.
-        const auto& pick = *unused[town->prng.randNext() % unused.size()];
-        const StringId newNameId = StringManager::userStringAllocate(const_cast<char*>(pick.c_str()), true);
-        if (newNameId == StringIds::empty)
-        {
-            return false;
-        }
-        town->name = newNameId;
-        town->updateLabel();
-        return true;
-    }
-
-    static bool nameTownFromList(Town* town)
-    {
-        if (SceneManager::isNetworked())
-        {
-            return false;
-        }
-        return nameTownFromNames(town, TownNameLists::selectedNames());
-    }
-
-    // Scenario selection option "town names": the towns of a scenario get names from a list
-    // instead of their own. Runs right after loading, before the game starts - so never in a
-    // network game (the host starts the scenario alone, the friend joins later and gets the
-    // names with the world). Towns beyond the length of the list keep their scenario names.
-    size_t renameTownsFromList(const std::vector<std::string>& names)
-    {
-        if (names.empty() || SceneManager::isNetworked())
-        {
-            return 0;
-        }
-        size_t renamed = 0;
-        for (auto& town : towns())
-        {
-            const auto oldName = town.name;
-            if (!nameTownFromNames(&town, names))
-            {
-                break; // list used up
-            }
-            if (StringManager::isUserString(oldName))
-            {
-                StringManager::emptyUserString(oldName);
-            }
-            renamed++;
-        }
-        return renamed;
-    }
-
     // 0x004978B7
     static bool generateTownName(Town* town)
     {
-        if (nameTownFromList(town))
-        {
-            return true;
-        }
-
         for (auto attemptsLeft = 400U; attemptsLeft > 0; attemptsLeft--)
         {
             char buffer[256]{};

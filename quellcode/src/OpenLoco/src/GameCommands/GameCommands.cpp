@@ -35,7 +35,6 @@
 #include "Map/Tile.h"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
-#include "Network/ExpenseGuard.h"
 #include "Network/Network.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
@@ -91,15 +90,12 @@
 #include "Vehicles/VehiclePlaceWater.h"
 #include "Vehicles/VehicleRearrange.h"
 #include "Vehicles/VehicleRefit.h"
-#include "Vehicles/VehicleOrdersCopy.h"
 #include "Vehicles/VehicleRepaint.h"
-#include "Vehicles/VehicleReplace.h"
 #include "Vehicles/VehicleReverse.h"
 #include "Vehicles/VehicleSell.h"
 #include "Vehicles/VehicleSpeedControl.h"
 #include "World/Company.h"
 #include "World/CompanyManager.h"
-#include "World/Headquarters.h"
 #include "World/StationManager.h"
 #include <cassert>
 
@@ -112,12 +108,6 @@ namespace OpenLoco::GameCommands
 
     static CompanyId _updatingCompanyId;                                                      // 0x009C68EB
     static const World::TileElement* _errorTileElementPtr = World::TileManager::kInvalidTile; // 0x009C68D0
-    // Multiplayer edition: neither the position nor the expenditure type is ever reset, so a
-    // command that does not set them sees whatever the previous command left - possibly a
-    // preview that ran on this machine only. Counting the writes lets the headquarters discount
-    // tell whether the command at hand set them itself (see loc_4313C6).
-    static uint32_t _positionWrites = 0;
-    static uint32_t _expenditureTypeWrites = 0;
     static World::Pos3 _gGameCommandPosition;                                                 // 0x009C68E0
     static StringId _gGameCommandErrorText;                                                   // 0x009C68E6
     static StringId _gGameCommandErrorTitle;                                                  // 0x009C68E8
@@ -138,7 +128,7 @@ namespace OpenLoco::GameCommands
     };
 
     // clang-format off
-    static constexpr GameCommandInfo kGameCommandDefinitions[87] = {
+    static constexpr GameCommandInfo kGameCommandDefinitions[85] = {
         { GameCommand::vehicleRearrange,             vehicleRearrange,          0x004AF1DF, true  },
         { GameCommand::vehiclePlace,                 vehiclePlace,              0x004B01B6, true  },
         { GameCommand::vehiclePickup,                vehiclePickup,             0x004B0826, true  },
@@ -224,8 +214,6 @@ namespace OpenLoco::GameCommands
         { GameCommand::setGameSpeed,                 setGameSpeed,              0,          true  },
         { GameCommand::vehicleOrderReverse,          vehicleOrderReverse,       0,          false },
         { GameCommand::vehicleRepaint,               vehicleRepaint,            0,          false },
-        { GameCommand::vehicleOrdersCopy,            vehicleOrdersCopy,         0,          false },
-        { GameCommand::vehicleReplace,               vehicleReplace,            0,          true  },
     };
     // clang-format on
 
@@ -318,15 +306,6 @@ namespace OpenLoco::GameCommands
             {
                 Diagnostics::Logging::error("RNG-LEAK: local query pass of command {} advanced the shared rng ({:#x} -> {:#x})",
                     static_cast<uint32_t>(command), rngBefore, rngAfter);
-            }
-
-            // The query pass used to run after the command was already queued. It now runs
-            // first, so that a player can still be asked about a large expense - both players
-            // share one bank account - before anything leaves this machine. A declined
-            // command is simply never sent; neither world changes.
-            if (!Network::ExpenseGuard::confirm(static_cast<uint32_t>(command), queryResult))
-            {
-                return kFailure;
             }
             Network::queueGameCommand(_updatingCompanyId, commandToSend);
             return queryResult;
@@ -427,21 +406,6 @@ namespace OpenLoco::GameCommands
         regs.ebx = 0;
     }
 
-    // Multiplayer edition: the headquarters discount on construction in its town. Only for
-    // the top level command (a nested one is part of its parent's price), only when that
-    // command itself set the position and the expenditure type during this run - otherwise
-    // they are left over from an earlier command and may differ between the two machines.
-    static int32_t applyHeadquartersDiscount(int32_t cost, uint32_t positionWritesBefore, uint32_t expenditureWritesBefore)
-    {
-        if (_gameCommandNestLevel != 1 || cost == static_cast<int32_t>(GameCommands::kFailure)
-            || _positionWrites == positionWritesBefore || _expenditureTypeWrites == expenditureWritesBefore
-            || _gGameCommandExpenditureType != ExpenditureType::Construction)
-        {
-            return cost;
-        }
-        return Headquarters::adjustConstructionCost(getUpdatingCompanyId(), cost, _gGameCommandPosition);
-    }
-
     static uint32_t loc_4313C6(int esi, const registers& regs)
     {
         uint16_t flags = regs.bx;
@@ -451,10 +415,8 @@ namespace OpenLoco::GameCommands
         uint16_t flagsBackup = _gameCommandFlags;
         registers fnRegs1 = regs;
         fnRegs1.bl &= ~Flags::apply;
-        const auto positionWrites1 = _positionWrites;
-        const auto expenditureWrites1 = _expenditureTypeWrites;
         callGameCommandFunction(esi, fnRegs1);
-        int32_t ebx = applyHeadquartersDiscount(fnRegs1.ebx, positionWrites1, expenditureWrites1);
+        int32_t ebx = fnRegs1.ebx;
         _gameCommandFlags = flagsBackup;
 
         if (ebx != static_cast<int32_t>(GameCommands::kFailure))
@@ -502,10 +464,8 @@ namespace OpenLoco::GameCommands
 
         uint16_t flagsBackup2 = _gameCommandFlags;
         registers fnRegs2 = regs;
-        const auto positionWrites2 = _positionWrites;
-        const auto expenditureWrites2 = _expenditureTypeWrites;
         callGameCommandFunction(esi, fnRegs2);
-        int32_t ebx2 = applyHeadquartersDiscount(fnRegs2.ebx, positionWrites2, expenditureWrites2);
+        int32_t ebx2 = fnRegs2.ebx;
         _gameCommandFlags = flagsBackup2;
 
         if (ebx2 == static_cast<int32_t>(GameCommands::kFailure))
@@ -696,7 +656,6 @@ namespace OpenLoco::GameCommands
 
     void setPosition(const World::Pos3& pos)
     {
-        _positionWrites++;
         _gGameCommandPosition = pos;
     }
 
@@ -730,7 +689,7 @@ namespace OpenLoco::GameCommands
             "loadMultiplayerMap", "gc_unk_68", "gc_unk_69", "gc_unk_70", "sendChatMessage", "multiplayerSave",
             "updateOwnerStatus", "vehicleSpeedControl", "vehicleOrderUp", "vehicleOrderDown", "vehicleApplyShuntCheat",
             "applyFreeCashCheat", "renameIndustry", "vehicleClone", "cheat", "setGameSpeed", "vehicleOrderReverse",
-            "vehicleRepaint", "vehicleOrdersCopy", "vehicleReplace",
+            "vehicleRepaint",
         };
         return command < std::size(kNames) ? kNames[command] : "unknown";
     }
@@ -752,7 +711,6 @@ namespace OpenLoco::GameCommands
 
     void setExpenditureType(const ExpenditureType type)
     {
-        _expenditureTypeWrites++;
         _gGameCommandExpenditureType = type;
     }
 

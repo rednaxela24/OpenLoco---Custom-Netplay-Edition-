@@ -11,8 +11,6 @@
 #include "NetworkServer.h"
 #include "Scenario/ScenarioManager.h"
 #include "SceneManager.h"
-#include "Activity.h"
-#include "Upnp.h"
 #include "DesyncGuard.h"
 #include "SelfTest.h"
 #include "Socket.h"
@@ -58,7 +56,6 @@ namespace OpenLoco::Network
         _mapPingMarkerSinceMs = Platform::getTime();
     }
     static std::optional<World::Pos2> _partnerCamera;
-    static port_t _serverPort = kDefaultPort;
 
     static void addChatLine(bool own, std::string_view text)
     {
@@ -101,31 +98,6 @@ namespace OpenLoco::Network
         setMapPingMarker(World::Pos2(static_cast<coord_t>(x), static_cast<coord_t>(y)), true);
         sendChatMessage(fmt::format("SYS MAPPING {} {}", x, y));
         Ui::Windows::Error::openChatMessage("", StringIds::map_ping_sent);
-    }
-
-    bool isUpnpEnabled()
-    {
-        return Config::get().mpUpnp;
-    }
-
-    void toggleUpnp()
-    {
-        auto& config = Config::get();
-        config.mpUpnp = !config.mpUpnp;
-        Config::write();
-        Logging::info("UPNP: switched {} in the network menu", config.mpUpnp ? "on" : "off");
-        if (_mode != NetworkMode::server)
-        {
-            return;
-        }
-        if (config.mpUpnp)
-        {
-            Upnp::open(_serverPort);
-        }
-        else
-        {
-            Upnp::close();
-        }
     }
 
     bool hasMapPing()
@@ -215,24 +187,12 @@ namespace OpenLoco::Network
             auto& bind = cmdlineOptions.bind;
             auto port = cmdlineOptions.port.value_or(kDefaultPort);
 
-            Activity::reset();
             _server = std::make_unique<NetworkServer>();
             _server->listen(bind, port);
-            _serverPort = port;
-            if (Config::get().mpUpnp)
-            {
-                Upnp::open(port);
-            }
 
             _mode = NetworkMode::server;
             SceneManager::addSceneFlags(SceneManager::Flags::networked);
             SceneManager::addSceneFlags(SceneManager::Flags::networkHost);
-
-            // A server can be opened straight from the command line, before the scenario is
-            // even loaded, or from the toolbar once it is already running. In the first case
-            // the companies get the multiplayer starting cash when they are created; in the
-            // second they already exist by now and have to be topped up here.
-            CompanyManager::applyMultiplayerStartingBonus();
 
             Gfx::invalidateScreen();
         }
@@ -254,7 +214,6 @@ namespace OpenLoco::Network
 
         try
         {
-            Activity::reset();
             _client = std::make_unique<NetworkClient>();
             _client->connect(host, port);
             _mode = NetworkMode::client;
@@ -269,7 +228,6 @@ namespace OpenLoco::Network
 
     void close()
     {
-        Upnp::close();
         _server = nullptr;
         _client = nullptr;
         _mode = NetworkMode::none;
@@ -302,8 +260,6 @@ namespace OpenLoco::Network
 
     void update()
     {
-        Activity::update();
-        Upnp::update();
         auto serverOrClient = getServerOrClient();
         if (serverOrClient != nullptr)
         {

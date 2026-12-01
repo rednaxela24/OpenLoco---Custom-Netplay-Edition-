@@ -1,7 +1,6 @@
 #include "Config.h"
 #include "ConfigConvert.hpp"
 #include "Environment.h"
-#include "Input/Shortcuts.h"
 #include <Message.h>
 #include <OpenLoco/Core/FileSystem.hpp>
 #include <OpenLoco/Engine/Input/ShortcutManager.h>
@@ -113,9 +112,6 @@ namespace OpenLoco::Config
         _config.locoInstallPath = config["loco_install_path"].as<std::string>("");
         _config.lastSavePath = config["last_save_path"].as<std::string>("");
         _config.lastLandscapePath = config["last_landscape_path"].as<std::string>("");
-        _config.townNameList = config["town_name_list"].as<std::string>("");
-        _config.scenarioTownNameList = config["scenario_town_name_list"].as<std::string>("");
-        _config.scenarioUseMods = config["scenario_use_mods"].as<bool>(false);
 
         // Regional
         _config.language = config["language"].as<std::string>("en-GB");
@@ -179,17 +175,11 @@ namespace OpenLoco::Config
         _config.cheatsMenuEnabled = config["cheats_menu_enabled"].as<bool>(false);
         _config.companyAIDisabled = config["companyAIDisabled"].as<bool>(false);
         _config.networkDesyncTrace = config["networkDesyncTrace"].as<bool>(false);
-        _config.mpExpenseWarningSingle = config["mpExpenseWarningSingle"].as<int32_t>(30000);
-        _config.mpExpenseWarningMonthly = config["mpExpenseWarningMonthly"].as<int32_t>(50000);
         _config.mpAutoResync = config["mpAutoResync"].as<bool>(true);
-        _config.mpUpnp = config["mpUpnp"].as<bool>(false);
-        _config.dayNight = config["dayNight"].as<bool>(false);
-        _config.dayNightCycleDays = config["dayNightCycleDays"].as<int32_t>(30);
         _config.mpAutosaveMinutes = config["mpAutosaveMinutes"].as<int32_t>(5);
         _config.disableVehicleLoadPenaltyCheat = config["disableVehicleLoadPenaltyCheat"].as<bool>(false);
         _config.displayLockedVehicles = config["displayLockedVehicles"].as<bool>(false);
         _config.invertRightMouseViewPan = config["invertRightMouseViewPan"].as<bool>(false);
-        _config.wasdScrolling = config["wasdScrolling"].as<bool>(false);
         _config.townGrowthDisabled = config["townGrowthDisabled"].as<bool>(false);
         _config.trainsReverseAtSignals = config["trainsReverseAtSignals"].as<bool>(false);
         _config.disableStationSizeLimit = config["disableStationSizeLimit"].as<bool>(false);
@@ -211,26 +201,6 @@ namespace OpenLoco::Config
         // Protect from empty shortcuts
         readShortcutConfig(scNode ? scNode : YAML::Node{});
 
-        // Defaults only apply to shortcuts missing from the file, and every existing
-        // openloco.yml already lists "build/remove at current position" as unbound. Hand them
-        // Insert/Delete once - but only if the player has not bound them to anything.
-        _config.mpShortcutDefaultsApplied = config["mpShortcutDefaultsApplied"].as<int32_t>(0);
-        if (_config.mpShortcutDefaultsApplied < 1)
-        {
-            for (const auto& def : Input::ShortcutManager::getList())
-            {
-                if (def.id != Input::Shortcut::constructionBuildAtCurrentPos && def.id != Input::Shortcut::constructionRemoveAtCurrentPos)
-                {
-                    continue;
-                }
-                auto& binding = _config.shortcuts[def.id];
-                if (binding.keyCode == YAML::Node("").as<KeyboardShortcut>().keyCode)
-                {
-                    binding = YAML::Node(def.defaultBinding).as<KeyboardShortcut>();
-                }
-            }
-            _config.mpShortcutDefaultsApplied = 1;
-        }
 
         return _config;
     }
@@ -293,9 +263,6 @@ namespace OpenLoco::Config
         node["loco_install_path"] = _config.locoInstallPath;
         node["last_save_path"] = _config.lastSavePath;
         node["last_landscape_path"] = _config.lastLandscapePath;
-        node["town_name_list"] = _config.townNameList;
-        node["scenario_town_name_list"] = _config.scenarioTownNameList;
-        node["scenario_use_mods"] = _config.scenarioUseMods;
 
         // Regional
         node["language"] = _config.language;
@@ -348,18 +315,11 @@ namespace OpenLoco::Config
         node["cheats_menu_enabled"] = _config.cheatsMenuEnabled;
         node["companyAIDisabled"] = _config.companyAIDisabled;
         node["networkDesyncTrace"] = _config.networkDesyncTrace;
-        node["mpExpenseWarningSingle"] = _config.mpExpenseWarningSingle;
-        node["mpExpenseWarningMonthly"] = _config.mpExpenseWarningMonthly;
         node["mpAutoResync"] = _config.mpAutoResync;
-        node["mpUpnp"] = _config.mpUpnp;
-        node["dayNight"] = _config.dayNight;
-        node["dayNightCycleDays"] = _config.dayNightCycleDays;
         node["mpAutosaveMinutes"] = _config.mpAutosaveMinutes;
-        node["mpShortcutDefaultsApplied"] = _config.mpShortcutDefaultsApplied;
         node["disableVehicleLoadPenaltyCheat"] = _config.disableVehicleLoadPenaltyCheat;
         node["displayLockedVehicles"] = _config.displayLockedVehicles;
         node["invertRightMouseViewPan"] = _config.invertRightMouseViewPan;
-        node["wasdScrolling"] = _config.wasdScrolling;
         node["townGrowthDisabled"] = _config.townGrowthDisabled;
         node["trainsReverseAtSignals"] = _config.trainsReverseAtSignals;
         node["disableStationSizeLimit"] = _config.disableStationSizeLimit;

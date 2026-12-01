@@ -37,8 +37,7 @@ namespace OpenLoco::Ui::Windows::TitleMenu
     static constexpr uint8_t kBtnMainSize = 74;
     static constexpr uint8_t kBtnSubHeight = 18;
     static constexpr uint16_t kWW = kBtnMainSize * 4;
-    // Two sub bars below the globes: multiplayer, and the mod manager (multiplayer edition).
-    static constexpr uint16_t kWH = kBtnMainSize + kBtnSubHeight * 2;
+    static constexpr uint16_t kWH = kBtnMainSize + kBtnSubHeight;
 
     static constexpr std::array<uint32_t, 32> kGlobeSpin = {
         ImageIds::title_menu_globe_spin_0,
@@ -120,7 +119,6 @@ namespace OpenLoco::Ui::Windows::TitleMenu
             scenario_editor_btn,
             chat_btn,
             multiplayer_toggle_btn,
-            mods_btn,
         };
     }
 
@@ -130,8 +128,7 @@ namespace OpenLoco::Ui::Windows::TitleMenu
         Widgets::ImageButton({ kBtnMainSize * 2, 0 }, { kBtnMainSize, kBtnMainSize }, WindowColour::secondary, Widget::kContentNull, StringIds::title_menu_show_tutorial),
         Widgets::ImageButton({ kBtnMainSize * 3, 0 }, { kBtnMainSize, kBtnMainSize }, WindowColour::secondary, Widget::kContentNull, StringIds::title_menu_scenario_editor),
         Widgets::ImageButton({ kBtnMainSize * 4 - 31, kBtnMainSize - 27 }, { 31, 27 }, WindowColour::secondary, Widget::kContentNull, StringIds::title_menu_chat_tooltip),
-        Widgets::ImageButton({ 0, kBtnMainSize }, { kWW, kBtnSubHeight }, WindowColour::secondary, Widget::kContentNull, StringIds::title_multiplayer_toggle_tooltip),
-        Widgets::ImageButton({ 0, kBtnMainSize + kBtnSubHeight }, { kWW, kBtnSubHeight }, WindowColour::secondary, Widget::kContentNull, StringIds::title_menu_mods)
+        Widgets::ImageButton({ 0, kBtnMainSize }, { kWW, kBtnSubHeight }, WindowColour::secondary, Widget::kContentNull, StringIds::title_multiplayer_toggle_tooltip)
 
     );
 
@@ -184,9 +181,6 @@ namespace OpenLoco::Ui::Windows::TitleMenu
 
         auto& config = Config::get();
         window.widgets[Widx::multiplayer_toggle_btn].hidden = config.network.enabled ? false : true;
-        // Deleting a mod is only safe while no world is running; the title menu also shows in
-        // a network game (chat button), so hide it there.
-        window.widgets[Widx::mods_btn].hidden = SceneManager::isNetworked();
 
         if (SceneManager::isNetworked())
         {
@@ -300,13 +294,6 @@ namespace OpenLoco::Ui::Windows::TitleMenu
 
             tr.drawStringCentredClipped(point, kWW - 4, Colour::black, string, args);
         }
-
-        if (!window.widgets[Widx::mods_btn].hidden)
-        {
-            auto& widget = window.widgets[Widx::mods_btn];
-            auto point = Point(window.width / 2 + window.x, widget.top + 3 + window.y);
-            tr.drawStringCentredClipped(point, kWW - 4, Colour::black, StringIds::title_menu_mods);
-        }
     }
 
     // 0x00439094
@@ -334,9 +321,6 @@ namespace OpenLoco::Ui::Windows::TitleMenu
                 break;
             case Widx::multiplayer_toggle_btn:
                 showMultiplayer(&window);
-                break;
-            case Widx::mods_btn:
-                ModManager::open();
                 break;
         }
     }

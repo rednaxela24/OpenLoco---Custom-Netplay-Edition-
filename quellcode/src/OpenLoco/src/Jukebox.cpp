@@ -1,14 +1,9 @@
 #include "Jukebox.h"
-#include <OpenLoco/Platform/Platform.h>
 #include "Audio/Audio.h"
 #include "Config.h"
 #include "Date.h"
 #include "Environment.h"
 #include "Localisation/StringIds.h"
-#include "Localisation/StringManager.h"
-#include "Logging.h"
-#include <algorithm>
-#include <cctype>
 #include <numeric>
 
 using namespace OpenLoco::Environment;
@@ -53,94 +48,8 @@ namespace OpenLoco::Jukebox
         { PathId::css5, StringIds::music_locomotion_title, kEndOfTime, kBeginningOfTime }
     };
 
-    // --- The player's own songs ---------------------------------------------------------
-    // Titles need a StringId to be shown like the original tracks. Ids from 8100 up are not
-    // used by the language files; each custom title gets one, pointing at our own storage.
-    static constexpr StringId kFirstCustomTitleId = 8100;
-    static constexpr size_t kMaxCustomTracks = 64;
-    static std::vector<MusicInfo> _customTracks;
-    static std::vector<std::string> _customPaths;
-    static std::vector<std::string> _customTitles;
-
-    fs::path getCustomMusicFolder()
-    {
-        return Platform::getUserDirectory() / "music";
-    }
-
-    void loadCustomMusic()
-    {
-        _customTracks.clear();
-        _customPaths.clear();
-        _customTitles.clear();
-        try
-        {
-            // %AppData%\OpenLoco\music. Not derived from PathId::save: that is the folder the
-            // player last saved into (config lastSavePath) and can be anywhere - on one
-            // machine it put the music folder at C:\Users\music (access denied).
-            const auto folder = getCustomMusicFolder();
-            Environment::autoCreateDirectory(folder);
-
-            std::vector<fs::path> files;
-            for (const auto& entry : fs::directory_iterator(folder))
-            {
-                auto extension = entry.path().extension().u8string();
-                std::transform(extension.begin(), extension.end(), extension.begin(), ::tolower);
-                if (entry.is_regular_file() && extension == ".wav")
-                {
-                    files.push_back(entry.path());
-                }
-            }
-            std::sort(files.begin(), files.end());
-            if (files.size() > kMaxCustomTracks)
-            {
-                Diagnostics::Logging::warn("MUSIC: {} songs found, only the first {} are used", files.size(), kMaxCustomTracks);
-                files.resize(kMaxCustomTracks);
-            }
-
-            // Reserve first: the title pointers handed to the string table must not move.
-            _customTitles.reserve(files.size());
-            for (const auto& file : files)
-            {
-                const auto index = static_cast<int16_t>(_customTracks.size());
-                _customPaths.push_back(file.u8string());
-                _customTitles.push_back(file.stem().u8string());
-                const StringId titleId = kFirstCustomTitleId + index;
-                StringManager::swapString(titleId, _customTitles.back().c_str());
-                _customTracks.push_back(MusicInfo{ PathId::css5, titleId, kBeginningOfTime, kEndOfTime, index });
-            }
-            Diagnostics::Logging::info("MUSIC: {} own song(s) in {}", _customTracks.size(), folder.u8string());
-        }
-        catch (const std::exception& e)
-        {
-            Diagnostics::Logging::error("MUSIC: could not read the music folder: {}", e.what());
-        }
-    }
-
-    uint8_t getNumTracks()
-    {
-        return static_cast<uint8_t>(kNumMusicTracks + _customTracks.size());
-    }
-
-    bool isCustomTrack(MusicId track)
-    {
-        return track != kNoSong && track >= kNumMusicTracks;
-    }
-
-    const std::string& getCustomTrackPath(int16_t customIndex)
-    {
-        return _customPaths[customIndex];
-    }
-
     const MusicInfo& getMusicInfo(MusicId track)
     {
-        if (track >= kNumMusicTracks && static_cast<size_t>(track - kNumMusicTracks) < _customTracks.size())
-        {
-            const auto index = track - kNumMusicTracks;
-            // Re-point the title every time: switching the language reloads the string
-            // table, and our ids would then point nowhere.
-            StringManager::swapString(_customTracks[index].titleId, _customTitles[index].c_str());
-            return _customTracks[index];
-        }
         return kMusicInfo[track];
     }
 
@@ -158,11 +67,11 @@ namespace OpenLoco::Jukebox
     {
         if (requestedNextTrack != kNoSong)
         {
-            return getMusicInfo(requestedNextTrack).titleId;
+            return kMusicInfo[requestedNextTrack].titleId;
         }
         if (currentTrack != kNoSong)
         {
-            return getMusicInfo(currentTrack).titleId;
+            return kMusicInfo[currentTrack].titleId;
         }
         return StringIds::music_none;
     }
@@ -171,8 +80,8 @@ namespace OpenLoco::Jukebox
     {
         // Sort alphabetically using lambda expression that compares localised music titles
         std::sort(playlist.begin(), playlist.end(), [reversed](int a, int b) {
-            const char* aTitle = StringManager::getString(getMusicInfo(a).titleId);
-            const char* bTitle = StringManager::getString(getMusicInfo(b).titleId);
+            const char* aTitle = StringManager::getString(kMusicInfo[a].titleId);
+            const char* bTitle = StringManager::getString(kMusicInfo[b].titleId);
 
             return !(strcoll(aTitle, bTitle) < 0) != !reversed;
         });
@@ -181,14 +90,14 @@ namespace OpenLoco::Jukebox
     static void sortPlaylistByYear(std::vector<uint8_t>& playlist, bool reversed = false)
     {
         std::sort(playlist.begin(), playlist.end(), [reversed](int a, int b) {
-            auto aStartYear = getMusicInfo(a).startYear;
-            auto bStartYear = getMusicInfo(b).startYear;
+            auto aStartYear = kMusicInfo[a].startYear;
+            auto bStartYear = kMusicInfo[b].startYear;
             if (aStartYear != bStartYear)
             {
                 return (aStartYear < bStartYear) != reversed;
             }
-            auto aEndYear = getMusicInfo(a).endYear;
-            auto bEndYear = getMusicInfo(b).endYear;
+            auto aEndYear = kMusicInfo[a].endYear;
+            auto bEndYear = kMusicInfo[b].endYear;
             return (aEndYear < bEndYear) != reversed;
         });
     }
@@ -225,7 +134,7 @@ namespace OpenLoco::Jukebox
 
     std::vector<MusicId> makeAllMusicPlaylist(MusicSortMode ordering)
     {
-        std::vector<MusicId> playlist(getNumTracks());
+        std::vector<MusicId> playlist(kNumMusicTracks);
         std::iota(playlist.begin(), playlist.end(), 0);
         sortPlaylist(playlist, ordering);
         return playlist;
@@ -236,9 +145,9 @@ namespace OpenLoco::Jukebox
         auto playlist = std::vector<MusicId>();
         auto currentYear = getCurrentYear();
 
-        for (auto i = 0; i < getNumTracks(); i++)
+        for (auto i = 0; i < kNumMusicTracks; i++)
         {
-            const auto& mi = getMusicInfo(i);
+            const auto& mi = kMusicInfo[i];
             if (currentYear >= mi.startYear && currentYear <= mi.endYear)
             {
                 playlist.push_back(i);
@@ -259,11 +168,6 @@ namespace OpenLoco::Jukebox
             {
                 playlist.push_back(i);
             }
-        }
-        // The player's own songs have no entry in the saved selection; they are always in.
-        for (auto i = kNumMusicTracks; i < getNumTracks(); i++)
-        {
-            playlist.push_back(static_cast<MusicId>(i));
         }
 
         return playlist;
@@ -333,7 +237,7 @@ namespace OpenLoco::Jukebox
         }
 
         // Return the information for this track so that Audio.cpp can get its PathId to play.
-        return getMusicInfo(currentTrack);
+        return kMusicInfo[currentTrack];
     }
 
     // The player manually selects a song from the drop-down in the music options.

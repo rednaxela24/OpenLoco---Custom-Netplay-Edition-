@@ -136,9 +136,6 @@ namespace OpenLoco::Ui::Windows
         Window* openByVehicleId(EntityId vehicleId);
         Window* openByType(VehicleType vehicleType);
         Window* openByVehicleObjectId(uint16_t vehicleObjectId);
-        // Multiplayer edition: the list of the vehicle's kind; a click replaces the vehicle
-        // (GameCommands::VehicleReplace) instead of buying an extra one.
-        Window* openForReplace(EntityId vehicleId);
         void sub_4B92A5(Ui::Window* window);
     }
 
@@ -197,35 +194,11 @@ namespace OpenLoco::Ui::Windows
         Window* open(uint8_t shortcutIndex);
     }
 
-    namespace ModManager
-    {
-        Window* open();
-    }
-
     namespace ChatWindow
     {
         Window* open();
     }
 
-    namespace ActivityTicker
-    {
-        void show();
-    }
-
-    namespace PlayerBalance
-    {
-        Window* open();
-    }
-
-    namespace RouteManager
-    {
-        Window* open();
-    }
-
-    namespace OwnSongs
-    {
-        Window* open();
-    }
 
     namespace Error
     {
@@ -295,21 +268,6 @@ namespace OpenLoco::Ui::Windows
     namespace MusicJukebox
     {
         Window* open();
-        // File dialog, conversion, reload and a result message - shared by the jukebox and
-        // the audio options, where players looked for it first.
-        void importSongs();
-        // Main loop, every frame: finishes an import whose dialog has been closed.
-        void pollImport();
-    }
-
-    namespace StationPicker
-    {
-        // Kinds of stop, in dropdown order: 0 train station, 1 tram stop, 2 bus stop, 3 truck stop.
-        constexpr size_t kNumKinds = 4;
-        // False while no track/road type of the player offers this kind of stop yet.
-        bool isAvailable(size_t kindIndex);
-        // Opens the construction window on the station tab with a stop of that kind selected.
-        void build(size_t kindIndex);
     }
 
     namespace MusicSelection

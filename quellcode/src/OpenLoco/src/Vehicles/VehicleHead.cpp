@@ -49,7 +49,6 @@
 #include "VehicleTail.h"
 #include "ViewportManager.h"
 #include "World/CompanyManager.h"
-#include "World/Headquarters.h"
 #include "World/CompanyRecords.h"
 #include "World/IndustryManager.h"
 #include "World/StationManager.h"
@@ -3132,8 +3131,6 @@ namespace OpenLoco::Vehicles
             company->cargoUnitsTotalDistance += cargoDist;
 
             auto cargoPayment = CompanyManager::calculateDeliveredCargoPayment(cargo.type, cargo.qty, tilesDistance, cargo.numDays);
-            // Multiplayer edition: bonus for deliveries into the town of the company's headquarters.
-            cargoPayment = Headquarters::adjustCargoPayment(owner, station->town, cargoPayment);
             company->cargoDelivered[cargo.type] = Math::Bound::add(company->cargoDelivered[cargo.type], cargo.qty);
 
             updateLastIncomeStats(cargo.type, cargo.qty, tilesDistance, cargo.numDays, cargoPayment);
@@ -3816,7 +3813,7 @@ namespace OpenLoco::Vehicles
     // The original search above is greedy and looks at most 7 tiles ahead. A boat whose route
     // first leads away from the target (around a headland, through a strait) never finds it and
     // turns circles between two tiles forever. Seen in the third internet game, with all three
-    // boats stuck (MULTIPLAYER-STAND.md, Offen 0c). This search walks back from the target over
+    // boats stuck. This search walks back from the target over
     // the boat's water (same passability rules as the original: same water level, nothing built
     // on it) and returns the boat's first step on a shortest route. It only reads world state,
     // so host and client compute the same step; changing it changes the simulation, which is

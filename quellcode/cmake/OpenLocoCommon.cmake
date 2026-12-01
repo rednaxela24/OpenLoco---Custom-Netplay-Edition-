@@ -25,7 +25,7 @@ set(COMMON_COMPILE_OPTIONS_MSVC
     /Zc:__cplusplus          # Enable correct reporting for __cplusplus
     /utf-8
     # Multiplayer edition: keep the build machine's folder out of __FILE__ (asserts embed it),
-    # so a shared exe does not carry C:/OL/... paths. The same flag is set directly in the
+    # so a shared exe does not carry the build machine's paths. The same flag is set directly in the
     # generated build/windows/src/*/*.vcxproj files.
     "/d1trimfile:${OPENLOCO_NATIVE_SOURCE_DIR}"
 )

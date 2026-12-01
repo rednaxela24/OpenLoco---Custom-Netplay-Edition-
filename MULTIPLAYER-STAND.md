@@ -982,9 +982,74 @@ an Ort und Stelle zum echten Fahrzeug werden, dort bleibt das Original).
 32) passen ins Bild – dort fehlen die Client-Spielstände, belegt ist es
 nicht.
 
+### 34. Öffentliche V1.0: Original-OpenLoco plus Mehrspieler (01.12.2026, Netzwerkversion 16)
+
+Wunsch des Nutzers nach v4.11: eine öffentliche Version „wie das alte Spiel,
+nur mit Mehrspieler", Versionsnummer ab **V1.0**, mit offenem Quellcode. Die
+Reihe v4.x mit den Extras wird **nicht** weitergepflegt. Vorgehen: jede der
+115 gegenüber dem Original (`C:\OL\OpenLoco-master\OpenLoco-master`, Stand
+15.05.2026) geänderten Dateien einzeln eingeordnet. Mehrspieler-Code und
+Fehlerbehebungen bleiben, Extras sind entfernt, ganze Dateien auf das
+Original zurückgesetzt, wo sie nur Extras trugen (danach die Mehrspieler-Fixes
+darin wieder eingesetzt).
+
+**Entfernt** (die Quelldateien liegen in `C:\OL\backup\v1.0-entfernt\`, der
+ganze v4.11-Quellcode in `C:\OL\backup\v4.11-quellcode-2026-12-01.7z` und
+im privaten Repository unter `quellcode\` bis zum Tag v4.11):
+Tag und Nacht, Lichter, Hausfenster (`Graphics/DayNight`, `Lights`, alle
+`Paint*`-Änderungen, `Viewport.cpp`), Routen-Manager, Kredit-Eingabe und
+Höchstkredit-Anzeige, Klonen ohne Route, Fahrplan übernehmen und Fahrzeug
+ersetzen (Befehle 85/86 gestrichen, Befehlstabelle wieder 85 Einträge),
+eigene Songs samt Import und Verwaltung, W A S D, Entf/Einfg-Kürzel,
+Städtelisten und Szenario-Optionen (Städtenamen, Mods verwenden, Züge
+importieren), Lebensmittel-Marken, Hauptquartier-Vorteile (Preis, Unterhalt,
+Rabatt, Frachtbonus, Stadtwachstum), Startgeld ×1,5, Ausgaben-Hinweis,
+Aktivitäts-Ticker und Bilanz pro Spieler, UPnP, Mod-Verwaltung, Haltestellen-
+Knopf und alle handgezeichneten Symbole (`PixelIcons`, Dropdown-Zeichner),
+Werkzeuge `--showcase` und `--lightshot`. Die 137 Texte dazu sind aus
+`StringIds.h`, `en-GB.yml` und `de-DE.yml` gestrichen.
+
+**Geblieben:** das ganze Netzwerk (Tick-Abgleich, Resync, Weltprüfsumme,
+Desync-Schnappschüsse, Logs exportieren), alle Vorschau-/Geister-Fixes, KI auf
+beiden Seiten, Absturz-Fixes (auch die aus dem Original), Schiffs-Wegsuche
+(Abschnitt 17, inkl. Meldungstyp `shipNoWaterRoute`), Chat mit Verlauf,
+Karten-Ping mit Markierung, Zum Mitspieler springen, Meldung „Mitspieler
+weg", Vorspulen im Netzwerk, Autosave nach Echtzeit, letzte Server-Adresse,
+„Kredit automatisch tilgen" als Befehl (Abschnitt 30), Auftrags-Offsets
+(Abschnitt 31), Fenster-Absturzschutz, Hang-Watchdog, Selbsttest,
+`OpenLoco-Konsole.exe`. **Mods reisen mit der Welt** bleibt ebenfalls, obwohl
+die Mod-Verwaltung ging: Es ist Teil des Beitrittsprotokolls (Netz 6) und für
+Spieler unsichtbar; ohne es scheitert ein Beitritt, sobald der Host eine Mod
+im Spiel hat.
+
+Nebenwirkungen: `WindowType::chat` ist jetzt 62 (die Nummern 62–68 der
+entfernten Fenster sind frei). Selbsttest ohne die Fälle `orderscopy`,
+`ordersclear`, `clone-without-route`, `replace`, Marken, Aktivität und
+Bilanz-Screenshot; der Fall `orderoffset` sucht sich sein Fahrzeug jetzt
+selbst (`findOrderVehicle`). **Netzwerkversion 16**, damit V1.0 nie mit
+einem v4.x-Build spielt, der anders simuliert. Spielstände aus v4.x mit
+Hauptquartier oder Marken lassen sich laden; die Marken-Namen bleiben als
+normale Namen stehen, das HQ ist danach ein gewöhnliches HQ.
+
+**Öffentliches Repository (MIT):** lokal `C:\OL\OpenLoco-Multiplayer` (eigenes
+Git-Repository, Zweig `main`). `gitlab\oeffentlich-spiegeln.ps1` spiegelt
+`src`, `data`, `cmake`, `thirdparty`, `scripts`, `distribution` und die
+Projektdateien dorthin, dazu `selbsttest.ps1` nach `scripts\`. README.md,
+CHANGELOG.md, LICENSE und `docs\ENTWICKLER.md` werden **nur dort** gepflegt
+(menschlicher Text für Fremde, Wunsch des Nutzers) und nie überschrieben.
+Interne Unterlagen (dieses Dokument, CLAUDE.md, Namen der Tester) gehen nicht
+hinaus; das Skript bricht ab, wenn `MULTIPLAYER-STAND.md`, `CLAUDE.md`,
+`RECHTE.txt`, `*.pdb` oder `*.bak*` dort auftauchen. Die Lizenz ist jetzt
+MIT für alles (`LICENSE` mit zweiter Copyright-Zeile „OpenLoco Multiplayer
+contributors"); `RECHTE.txt` („Alle Rechte vorbehalten") ist entfernt.
+
 ---
 
 ## Funktionen, die dazugekommen sind
+
+> **Seit V1.0 (Abschnitt 34) ist ein großer Teil der folgenden Liste wieder
+> entfernt.** Die Einträge bleiben als Geschichte stehen; was davon noch im
+> Code ist, steht in Abschnitt 34 unter „Geblieben".
 
 - **Erleuchtete Hausfenster** (v4.5, `Paint/PaintBuilding.cpp`, Lichtart
   `houseWindow`). Fertig gebaute Stadtgebäude (keine Sonderbauten) leuchten
@@ -2027,7 +2092,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **15** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **16** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -2060,22 +2125,28 @@ OpenAL32.dll und LIZENZEN\). Zweitkopien der Textdateien, die ein Clean
 
 ## Versionen und Releases
 
-Versionen zählen die Releases: `v3.4` → `v3.5` → … Bis v3.4 war die erste
+**Seit der öffentlichen V1.0 (Abschnitt 34) beginnt die Zählung neu:**
+`v1.0` → `v1.1` → … Die alten Tags v3.x/v4.x bleiben im privaten Repository
+stehen; `release.ps1` darf sie beim Hochzählen nicht mehr als „höchsten Tag"
+nehmen.
+
+Bis v4.11: Versionen zählen die Releases: `v3.4` → `v3.5` → … Bis v3.4 war die erste
 Zahl die Netzwerkversion. Seit v3.5 ist sie davon entkoppelt, auf Wunsch des
 Nutzers: Ein Sprung auf v4.0, nur weil sich das Protokoll ändert, ergab für
 die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 15). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 16). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
 v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
 9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; v4.7 Netz 11,
 KI am Kartenrand; v4.8 Netz 12, Autotilgung als Befehl; v4.9 Netz 13, Route
-löschen per vehicleOrdersCopy; v4.10 Netz 14, Auftrags-Offsets geprüft; ab v4.11 Netz 15, Vorschauen
-ohne Wirkung auf Straße/Zäune, Klonen ohne Route) spielen jeweils
+löschen per vehicleOrdersCopy; v4.10 Netz 14, Auftrags-Offsets geprüft; v4.11 Netz 15, Vorschauen
+ohne Wirkung auf Straße/Zäune, Klonen ohne Route; ab V1.0 Netz 16, Extras
+entfernt) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im

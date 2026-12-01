@@ -1,6 +1,5 @@
 #include "Company.h"
 #include "CompanyManager.h"
-#include "Headquarters.h"
 #include "Date.h"
 #include "Economy/Economy.h"
 #include "Entities/EntityManager.h"
@@ -526,12 +525,7 @@ namespace OpenLoco
     // 0x0042F220
     void Company::updateMonthlyHeadquarters()
     {
-        // Multiplayer edition: the headquarters has to climb its levels one month at a time
-        // and needs more performance for each (World/Headquarters.cpp), since the look is now
-        // also the level its benefits are paid at.
-        setHeadquartersVariation(Headquarters::nextVariation(*this));
-        // Upkeep for the levels that pay off most (from v4.6).
-        Headquarters::chargeMonthlyUpkeep(id());
+        setHeadquartersVariation(getHeadquarterPerformanceVariation());
     }
 
     // 0x00437C8C

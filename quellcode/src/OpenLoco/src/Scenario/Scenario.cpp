@@ -23,11 +23,9 @@
 #include "Map/WaveManager.h"
 #include "MessageManager.h"
 #include "MultiPlayer.h"
-#include "Logging.h"
 #include "Objects/CargoObject.h"
 #include "Objects/ClimateObject.h"
 #include "Objects/LandObject.h"
-#include "Objects/ModSupport.h"
 #include "Objects/ObjectIndex.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ScenarioTextObject.h"
@@ -49,14 +47,12 @@
 #include "World/IndustryManager.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
-#include "World/TownNameLists.h"
 
 #include <OpenLoco/Platform/Platform.h>
 
 using namespace OpenLoco::World;
 using namespace OpenLoco::Ui;
 using namespace OpenLoco::Literals;
-using namespace OpenLoco::Diagnostics;
 
 namespace OpenLoco::Scenario
 {
@@ -377,30 +373,6 @@ namespace OpenLoco::Scenario
         throw GameException::Interrupt;
     }
 
-    // Options of the scenario selection window (ScenarioSelect.cpp): add the installed mod
-    // vehicles and/or give the towns names from a list. Runs after loading and before start(),
-    // which then works out the available vehicles for the start year as usual. Never in a
-    // network game: there the scenario is loaded on both machines and a local setting would
-    // split the worlds - the host starts alone and the friend joins afterwards.
-    static void applyScenarioSelectOptions()
-    {
-        if (SceneManager::isNetworked())
-        {
-            return;
-        }
-        const auto& config = Config::get();
-        if (config.scenarioUseMods)
-        {
-            ModSupport::addInstalledVehicleMods();
-        }
-        if (!config.scenarioTownNameList.empty())
-        {
-            const auto names = TownNameLists::loadNames(config.scenarioTownNameList);
-            const auto renamed = TownManager::renameTownsFromList(names);
-            Logging::info("TOWN-LIST: {} scenario town(s) renamed with '{}'", renamed, config.scenarioTownNameList);
-        }
-    }
-
     // 0x0044400C
     bool loadAndStart(const fs::path& path)
     {
@@ -416,7 +388,6 @@ namespace OpenLoco::Scenario
 
         gameState.rng = Core::Prng(Platform::getTime() ^ oldRng.srand_0(), oldRng.srand_1());
         std::strncpy(gameState.scenarioFileName, path.u8string().c_str(), std::size(gameState.scenarioFileName) - 1);
-        applyScenarioSelectOptions();
         start();
     }
 

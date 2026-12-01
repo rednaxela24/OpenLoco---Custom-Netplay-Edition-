@@ -1,6 +1,5 @@
 #include "Config.h"
 #include "Date.h"
-#include "Economy/Economy.h"
 #include "Economy/Expenditures.h"
 #include "Entities/EntityManager.h"
 #include "GameCommands/Company/BuildCompanyHeadquarters.h"
@@ -34,10 +33,6 @@
 #include "Ui/ViewportInteraction.h"
 #include "Ui/Widget.h"
 #include "Ui/Widgets/CaptionWidget.h"
-#include <string>
-#include <cctype>
-#include "Objects/CurrencyObject.h"
-#include "Ui/Widgets/ButtonWidget.h"
 #include "Ui/Widgets/CheckboxWidget.h"
 #include "Ui/Widgets/ColourButtonWidget.h"
 #include "Ui/Widgets/FrameWidget.h"
@@ -54,8 +49,6 @@
 #include "ViewportManager.h"
 #include "World/Company.h"
 #include "World/CompanyManager.h"
-#include "World/Headquarters.h"
-#include "World/TownManager.h"
 #include <OpenLoco/Math/Bound.hpp>
 
 #include <cmath>
@@ -684,8 +677,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
 
     namespace Details
     {
-        // Multiplayer edition: 40 pixels taller for the headquarters lines.
-        static constexpr Ui::Size kWindowSize = { 340, 234 };
+        static constexpr Ui::Size kWindowSize = { 340, 194 };
 
         static std::optional<GameCommands::HeadquarterPlacementArgs> _headquarterGhost;
 
@@ -701,7 +693,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
         };
 
         static constexpr auto widgets = makeWidgets(
-            Common::makeCommonWidgets(340, 234, StringIds::title_company_details),
+            Common::makeCommonWidgets(340, 194, StringIds::title_company_details),
             Widgets::Viewport({ 219, 54 }, { 96, 120 }, WindowColour::secondary, Widget::kContentUnk),
             Widgets::ImageButton({ 315, 92 }, { 24, 24 }, WindowColour::secondary, Widget::kContentNull, StringIds::tooltip_build_or_move_headquarters),
             Widgets::ImageButton({ 315, 92 + 26 }, { 24, 24 }, WindowColour::secondary, ImageIds::rotate_object, StringIds::rotate_object_90),
@@ -871,54 +863,6 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
                         tr.drawStringLeft(point, Colour::black, transportTypeCountString[i], args);
                         y += 10;
                     }
-                }
-            }
-
-            // Multiplayer edition: what the headquarters is worth (World/Headquarters.cpp).
-            if (CompanyManager::isPlayerCompany(CompanyId(self.number)))
-            {
-                y += 3;
-                if (const auto hq = Headquarters::getBenefits(CompanyId(self.number)))
-                {
-                    {
-                        FormatArguments args{};
-                        args.push<uint16_t>(hq->level);
-                        args.push(TownManager::get(hq->town)->name);
-                        tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_level_in_town, args);
-                        y += 10;
-                    }
-                    {
-                        FormatArguments args{};
-                        args.push<uint16_t>(hq->constructionDiscountPercent);
-                        args.push<uint16_t>(hq->cargoBonusPercent);
-                        args.push<uint16_t>(hq->ratingPerMonth);
-                        tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_benefits, args);
-                        y += 10;
-                    }
-                    if (hq->fasterGrowth)
-                    {
-                        tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_benefits_growth);
-                        y += 10;
-                    }
-                    if (hq->upkeepPerMonth > 0)
-                    {
-                        FormatArguments args{};
-                        args.push(hq->upkeepPerMonth);
-                        tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_upkeep, args);
-                        y += 10;
-                    }
-                    if (hq->nextLevelPerformance)
-                    {
-                        FormatArguments args{};
-                        args.push<uint16_t>(static_cast<uint16_t>(*hq->nextLevelPerformance / 10));
-                        tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_next_level, args);
-                        y += 10;
-                    }
-                }
-                else
-                {
-                    tr.drawStringLeftClipped(Point(x, y), 213, Colour::black, StringIds::hq_build_hint);
-                    y += 10;
                 }
             }
 
@@ -1765,8 +1709,6 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             loan_decrease,
             loan_increase,
             loan_autopay,
-            loan_enter,
-            loan_repay,
         };
 
         constexpr uint16_t expenditureColumnWidth = 128;
@@ -1775,109 +1717,11 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             Common::makeCommonWidgets(636, 319, StringIds::title_company_finances),
             Widgets::ScrollView({ 133, 45 }, { 499, 215 }, WindowColour::secondary, Scrollbars::horizontal),
             Widgets::stepperWidgets({ 87, 264 }, { 100, 12 }, WindowColour::secondary, StringIds::company_current_loan_value),
-            Widgets::Checkbox({ 320, 264 }, { 204, 12 }, WindowColour::secondary, StringIds::loan_autopay, StringIds::tooltip_loan_autopay), // loan_autopay
-            // Multiplayer edition (v4.8): type the loan in instead of clicking + a hundred times
-            // (in the sixth internet game one loan took 370 commands).
-            Widgets::Button({ 320, 278 }, { 120, 12 }, WindowColour::secondary, StringIds::loan_enter, StringIds::tooltip_loan_enter), // loan_enter
-            Widgets::Button({ 444, 278 }, { 120, 12 }, WindowColour::secondary, StringIds::loan_repay, StringIds::tooltip_loan_repay) // loan_repay
+            Widgets::Checkbox({ 320, 264 }, { 204, 12 }, WindowColour::secondary, StringIds::loan_autopay, StringIds::tooltip_loan_autopay) // loan_autopay
 
         );
 
         const uint64_t holdableWidgets = (1 << widx::loan_decrease) | (1 << widx::loan_increase);
-
-        // The currency shows internal amounts times 2^factor (Formatting.cpp formatCurrency).
-        static uint8_t currencyFactor()
-        {
-            const auto* currency = ObjectManager::get<CurrencyObject>();
-            return currency != nullptr ? currency->factor : 0;
-        }
-
-        // Same limit as ChangeLoan.cpp checks.
-        static currency32_t maxLoanNow()
-        {
-            return Economy::getInflationAdjustedCost(CompanyManager::getMaxLoanSize(), 0, 8);
-        }
-
-        // Error window with an amount in the message ({CURRENCY32}, Error.cpp formats the
-        // message with the common arguments).
-        static void loanError(StringId title, StringId message, currency32_t amount)
-        {
-            auto args = FormatArguments::common();
-            args.push(std::max<currency32_t>(0, amount));
-            Error::open(title, message);
-        }
-
-        // Borrow (or pay back) the typed amount on top of the current loan. Digits only, in the
-        // currency as shown ("250000", "250.000 €"); "max" borrows all the bank still gives,
-        // "all"/"alles" pays back as much as the cash allows. Too much -> the bank says no and
-        // tells how much is possible, nothing is sent.
-        static void changeLoanFromText(Window& self, const char* input, bool borrow)
-        {
-            auto* company = CompanyManager::get(CompanyId(self.number));
-            const auto maxLoan = maxLoanNow();
-            const currency32_t available = std::max<currency32_t>(0, maxLoan - company->currentLoan);
-            const int64_t cash = std::max<int64_t>(0, company->cash.asInt64());
-
-            std::string lower;
-            int64_t shown = 0;
-            bool anyDigit = false;
-            for (const char c : std::string(input != nullptr ? input : ""))
-            {
-                lower += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                if (c >= '0' && c <= '9')
-                {
-                    anyDigit = true;
-                    shown = std::min<int64_t>(shown * 10 + (c - '0'), int64_t{ 1 } << 40);
-                }
-            }
-            const bool everything = lower.find("max") != std::string::npos || lower.find("all") != std::string::npos;
-            if (!everything && !anyDigit)
-            {
-                return;
-            }
-            int64_t amount = shown >> currencyFactor();
-
-            currency32_t newLoan = company->currentLoan;
-            if (borrow)
-            {
-                if (everything)
-                {
-                    amount = available;
-                }
-                if (amount > available)
-                {
-                    loanError(StringIds::cant_borrow_any_more_money, StringIds::loan_too_much, available);
-                    return;
-                }
-                newLoan = static_cast<currency32_t>(company->currentLoan + amount);
-            }
-            else
-            {
-                if (everything)
-                {
-                    amount = std::min<int64_t>(company->currentLoan, cash);
-                }
-                if (amount > company->currentLoan)
-                {
-                    loanError(StringIds::cant_pay_back_loan, StringIds::loan_repay_too_much, company->currentLoan);
-                    return;
-                }
-                if (amount > cash)
-                {
-                    loanError(StringIds::cant_pay_back_loan, StringIds::loan_repay_no_cash, static_cast<currency32_t>(std::min<int64_t>(cash, INT32_MAX)));
-                    return;
-                }
-                newLoan = static_cast<currency32_t>(company->currentLoan - amount);
-            }
-            if (newLoan == company->currentLoan)
-            {
-                return;
-            }
-            GameCommands::ChangeLoanArgs args{};
-            args.newLoan = newLoan;
-            GameCommands::setErrorTitle(borrow ? StringIds::cant_borrow_any_more_money : StringIds::cant_pay_back_loan);
-            GameCommands::doCommand(args, GameCommands::Flags::apply);
-        }
 
         // 0x004332E4
         static void prepareDraw(Window& self)
@@ -1917,8 +1761,6 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             self.widgets[widx::loan_decrease].hidden = !isControllingCompany;
             self.widgets[widx::loan_increase].hidden = !isControllingCompany;
             self.widgets[widx::loan_autopay].hidden = !isControllingCompany;
-            self.widgets[widx::loan_enter].hidden = !isControllingCompany;
-            self.widgets[widx::loan_repay].hidden = !isControllingCompany;
 
             if (isControllingCompany)
             {
@@ -2072,19 +1914,6 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
                     StringIds::profit_from_vehicles,
                     args);
             }
-
-            // Multiplayer edition (v4.8): how much the bank lends at most, and how much is left.
-            if (CompanyId(self.number) == CompanyManager::getControllingId())
-            {
-                const auto maxLoan = maxLoanNow();
-                FormatArguments maxArgs{};
-                maxArgs.push(maxLoan);
-                tr.drawStringLeft(Point(self.x + 320, self.y + self.widgets[widx::currentLoan].top + 29), Colour::black, StringIds::loan_max_value, maxArgs);
-
-                FormatArguments leftArgs{};
-                leftArgs.push(std::max<currency32_t>(0, maxLoan - company->currentLoan));
-                tr.drawStringLeft(Point(self.x + 320, self.y + self.widgets[widx::currentLoan].top + 41), Colour::black, StringIds::loan_available_value, leftArgs);
-            }
         }
 
         static void drawFinanceYear(Gfx::DrawingContext& drawingCtx, int16_t x, int16_t& y, uint16_t columnYear, uint16_t currentYear)
@@ -2225,7 +2054,8 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
 
                 case widx::loan_autopay:
                 {
-                    // Through the game command, so both machines see it (ChangeLoan.h).
+                    // Through the game command, so both machines see it (ChangeLoan.h). Toggling
+                    // the flag here only changed it on the clicking machine (network version 12).
                     auto company = CompanyManager::get(CompanyId(self.number));
                     GameCommands::ChangeLoanArgs args{};
                     args.newLoan = company->currentLoan;
@@ -2234,17 +2064,6 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
                     GameCommands::doCommand(args, GameCommands::Flags::apply);
                     break;
                 }
-
-                case widx::loan_enter:
-                    // v4.10: an empty field for the amount to borrow on top - the player's
-                    // suggestion after v4.8, where the field held the whole loan and had to be
-                    // worked out and overwritten.
-                    TextInput::openTextInput(&self, StringIds::loan_enter_title, StringIds::loan_enter_prompt, StringIds::empty, widgetIndex, {});
-                    break;
-
-                case widx::loan_repay:
-                    TextInput::openTextInput(&self, StringIds::loan_repay_title, StringIds::loan_repay_prompt, StringIds::empty, widgetIndex, {});
-                    break;
             }
         }
 
@@ -2293,14 +2112,6 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             if (callingWidget == Common::widx::caption)
             {
                 Common::renameCompany(&self, input);
-            }
-            else if (callingWidget == widx::loan_enter)
-            {
-                changeLoanFromText(self, input, true);
-            }
-            else if (callingWidget == widx::loan_repay)
-            {
-                changeLoanFromText(self, input, false);
             }
         }
 

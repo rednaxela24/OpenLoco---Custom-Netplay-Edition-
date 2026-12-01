@@ -4,9 +4,6 @@
 #include "Objects/ObjectManager.h"
 #include "Objects/VehicleObject.h"
 #include "Paint.h"
-#include "Graphics/Lights.h"
-#include "Objects/CargoObject.h"
-#include "Vehicles/VehicleHead.h"
 #include "Ui/ViewportInteraction.h"
 #include "Vehicles/Vehicle.h"
 #include "Vehicles/Vehicle2.h"
@@ -302,43 +299,6 @@ namespace OpenLoco::Paint
             imageId = ImageId(bodyImageIndex, body->colourScheme);
         }
         session.addToPlotList4FD200(imageId, offsets, boundBoxOffsets, boundBoxSize);
-
-        // Multiplayer edition: vehicle lights at night (Graphics/Lights.h): lit windows on
-        // passenger and mail cars, a headlight at the front of the train (front bogie of the
-        // leading car), a white light on aircraft.
-        if (Lights::isCapturing() && !body->has38Flags(Flags38::isGhost))
-        {
-            const auto rotation = session.getRotation();
-            if (body->primaryCargo.type != 0xFF)
-            {
-                const auto* cargoObj = ObjectManager::get<CargoObject>(body->primaryCargo.type);
-                if (cargoObj != nullptr
-                    && (cargoObj->cargoCategory == CargoCategory::passengers || cargoObj->cargoCategory == CargoCategory::mail))
-                {
-                    Lights::addAtWorld(body->position + World::Pos3(0, 0, 10), rotation, Lights::Kind::vehicleWindow, Lights::ownerOfEntity(enumValue(body->id)));
-                }
-            }
-            try
-            {
-                Vehicle train(body->head);
-                if (train.cars.firstCar.body == body)
-                {
-                    const bool air = body->getTransportMode() == TransportMode::air;
-                    // v4.7: at the front bogie of the leading car. v4.3-v4.6 used the head
-                    // entity's position, which is not where the locomotive is drawn - on the
-                    // players' night screenshot the cars were lit and the locomotive was not.
-                    const auto* front = train.cars.firstCar.front;
-                    const auto lightPos = front != nullptr ? front->position : body->position;
-                    // Owner: the bulb sits on this car, so it may show on its own pixels.
-                    Lights::addAtWorld(lightPos + World::Pos3(0, 0, air ? 4 : 6), rotation, air ? Lights::Kind::airfield : Lights::Kind::headlight,
-                        Lights::ownerOfEntity(enumValue(body->id)));
-                }
-            }
-            catch (const std::exception&)
-            {
-                // A malformed car chain is somebody else's problem; no light then.
-            }
-        }
 
         if (brakingImageIndex)
         {

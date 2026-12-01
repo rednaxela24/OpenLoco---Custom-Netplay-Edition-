@@ -160,13 +160,6 @@ namespace OpenLoco::Config
         std::string locoInstallPath;
         std::string lastSavePath;
         std::string lastLandscapePath;
-        // Town name list for landscape generation: "" = names from the town names object,
-        // "builtin:<id>" or the file name of an imported list in <user dir>	ownlists.
-        std::string townNameList;
-        // Scenario selection: rename the towns of a scenario with this list on start ("" keeps
-        // the scenario's own names) and add all installed mod vehicles.
-        std::string scenarioTownNameList;
-        bool scenarioUseMods = false;
 
         std::string language = "en-GB";
         MeasurementFormat measurementFormat;
@@ -210,6 +203,9 @@ namespace OpenLoco::Config
         bool buildLockedVehicles = false;
         bool cheatsMenuEnabled = false;
         bool companyAIDisabled = false;
+        bool disableVehicleLoadPenaltyCheat = false;
+        bool displayLockedVehicles = false;
+        bool invertRightMouseViewPan = false;
         // Per tick desync tracing (TICK-TRACE, TILE-RNG, PAY). Invaluable for hunting a
         // desync and far too heavy for normal play: it writes a line per tick to both the
         // console and the log file, which at fast forward is hundreds per second and stalls
@@ -217,29 +213,11 @@ namespace OpenLoco::Config
         // connection timeout. Off unless someone is actually debugging.
         bool networkDesyncTrace = false;
 
-        // Multiplayer comfort and safety (all only active in a networked game).
-        // Both players share one company and one bank account: ask before a single command
-        // costs at least this much, or before this game month's spending of this player
-        // passes the monthly amount. 0 switches the respective check off.
-        int32_t mpExpenseWarningSingle = 30000;
-        int32_t mpExpenseWarningMonthly = 50000;
         // After a detected desync the client pulls a fresh world from the host by itself.
         bool mpAutoResync = true;
-        // Host only: ask the router to forward the game port (UPnP). Pointless over a VPN.
-        bool mpUpnp = false;
-        // Day and night (Graphics/DayNight.cpp): purely visual, each player for themselves.
-        bool dayNight = false;
-        int32_t dayNightCycleDays = 30;
         // Autosave by wall clock instead of by game month: on fast forward the monthly
         // autosave fired every few seconds on both machines.
         int32_t mpAutosaveMinutes = 5;
-        // One-time migration of new default shortcuts into existing config files.
-        int32_t mpShortcutDefaultsApplied = 0;
-        bool disableVehicleLoadPenaltyCheat = false;
-        bool displayLockedVehicles = false;
-        bool invertRightMouseViewPan = false;
-        // Multiplayer edition (v4.11): W A S D scroll the main view like the arrow keys.
-        bool wasdScrolling = false;
         bool townGrowthDisabled = false;
         bool trainsReverseAtSignals = true;
         bool disableStationSizeLimit = false;

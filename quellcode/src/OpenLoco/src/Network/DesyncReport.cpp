@@ -2,7 +2,7 @@
 //
 // Every desync so far was found by comparing the logs of both machines and the two desync
 // snapshots. Collecting them meant explaining to a friend where %AppData% is and which of a
-// dozen files to send (and a Telegram transfer once renamed a snapshot to .txt). This packs
+// dozen files to send (and a messenger once renamed a snapshot to .txt). This packs
 // the newest logs and snapshots of this machine into one zip next to them.
 //
 // The zip is written by hand with "stored" entries (no compression) and zlib's crc32: logs are

@@ -1,5 +1,4 @@
 #include "Audio/Audio.h"
-#include "Audio/MusicImport.h"
 #include "Config.h"
 #include "Date.h"
 #include "Environment.h"
@@ -1023,7 +1022,6 @@ namespace OpenLoco::Ui::Windows::Options
                 volume_ui,
                 volume_ambient_label,
                 volume_ambient,
-                import_music,
             };
         }
 
@@ -1037,7 +1035,7 @@ namespace OpenLoco::Ui::Windows::Options
 
             Widgets::GroupBox({ 4, kSoundGroupOffset }, { kWindowSize.width - 8, kSoundGroupHeight }, WindowColour::secondary, StringIds::frame_sound),
             Widgets::dropdownWidgets({ 10, kSoundGroupOffset + kDeviceRowOffset }, { 346, 12 }, WindowColour::secondary, StringIds::stringid),
-            Widgets::Checkbox({ 10, kSoundGroupOffset + kCheckboxRowOffset }, { 196, 12 }, WindowColour::secondary, StringIds::play_title_music),
+            Widgets::Checkbox({ 10, kSoundGroupOffset + kCheckboxRowOffset }, { 346, 12 }, WindowColour::secondary, StringIds::play_title_music),
 
             Widgets::GroupBox({ 4, kVolumeGroupOffset }, { kWindowSize.width - 8, kVolumeGroupHeight }, WindowColour::secondary, StringIds::frame_volume),
             Widgets::Label({ kSliderPrimaryLabelX, getSliderRowY(0) + 3 }, { kSliderLabelWidth, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::master_volume),
@@ -1051,10 +1049,7 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Label({ kSliderPrimaryLabelX, getSliderRowY(4) + 3 }, { kSliderLabelWidth, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::ui_volume),
             Widgets::Slider({ kSliderPrimaryX, getSliderRowY(4) - 3 }, { kSliderWidth, 18 }, WindowColour::secondary, Widget::kContentNull, StringIds::set_ui_volume_tip),
             Widgets::Label({ kSliderSecondaryLabelX, getSliderRowY(5) + 3 }, { kSliderLabelWidth, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::ambient_volume),
-            Widgets::Slider({ kSliderSecondaryX, getSliderRowY(5) - 3 }, { kSliderWidth, 18 }, WindowColour::secondary, Widget::kContentNull, StringIds::set_ambient_volume_tip),
-
-            // Song import: players looked for it here first, not in the in-game jukebox.
-            Widgets::Button({ 210, kSoundGroupOffset + kCheckboxRowOffset }, { 146, 12 }, WindowColour::secondary, StringIds::music_import_button, StringIds::music_import_tip)
+            Widgets::Slider({ kSliderSecondaryX, getSliderRowY(5) - 3 }, { kSliderWidth, 18 }, WindowColour::secondary, Widget::kContentNull, StringIds::set_ambient_volume_tip)
 
         );
 
@@ -1069,12 +1064,6 @@ namespace OpenLoco::Ui::Windows::Options
             assert(self.currentTab == Common::tab::audio);
 
             Common::prepareDraw(self);
-
-            // One import dialog at a time; it runs beside the game (see MusicImport.h).
-            if (Audio::MusicImport::isImportRunning())
-            {
-                self.disabledWidgets |= (1ULL << Widx::import_music);
-            }
 
             // Audio device
             {
@@ -1132,10 +1121,6 @@ namespace OpenLoco::Ui::Windows::Options
             {
                 case Widx::play_title_music:
                     playTitleMusicOnMouseUp(self);
-                    return;
-
-                case Widx::import_music:
-                    MusicJukebox::importSongs();
                     return;
             }
         }
@@ -1796,20 +1781,18 @@ namespace OpenLoco::Ui::Windows::Options
                 edge_scrolling = Common::Widx::tab_miscellaneous + 1,
                 zoom_to_cursor,
                 invertRightMouseViewPan,
-                wasdScrolling,
                 customize_keys
             };
         }
 
-        static constexpr Ui::Size kWindowSize = { 366, 129 };
+        static constexpr Ui::Size kWindowSize = { 366, 114 };
 
         static constexpr auto _widgets = makeWidgets(
             Common::makeCommonWidgets(kWindowSize, StringIds::options_title_controls),
             Widgets::Checkbox({ 10, 49 }, { 346, 12 }, WindowColour::secondary, StringIds::scroll_screen_edge, StringIds::scroll_screen_edge_tip),
             Widgets::Checkbox({ 10, 64 }, { 346, 12 }, WindowColour::secondary, StringIds::zoom_to_cursor, StringIds::zoom_to_cursor_tip),
             Widgets::Checkbox({ 10, 79 }, { 346, 12 }, WindowColour::secondary, StringIds::invert_right_mouse_dragging, StringIds::tooltip_invert_right_mouse_dragging),
-            Widgets::Checkbox({ 10, 94 }, { 346, 12 }, WindowColour::secondary, StringIds::wasd_scrolling, StringIds::tooltip_wasd_scrolling),
-            Widgets::Button({ 26, 109 }, { 160, 12 }, WindowColour::secondary, StringIds::customise_keys, StringIds::customise_keys_tip)
+            Widgets::Button({ 26, 94 }, { 160, 12 }, WindowColour::secondary, StringIds::customise_keys, StringIds::customise_keys_tip)
 
         );
 
@@ -1824,11 +1807,7 @@ namespace OpenLoco::Ui::Windows::Options
 
             Common::prepareDraw(self);
 
-            self.activatedWidgets &= ~(1ULL << Widx::edge_scrolling | 1ULL << Widx::zoom_to_cursor | 1ULL << Widx::invertRightMouseViewPan | 1ULL << Widx::wasdScrolling);
-            if (Config::get().wasdScrolling)
-            {
-                self.activatedWidgets |= (1ULL << Widx::wasdScrolling);
-            }
+            self.activatedWidgets &= ~(1ULL << Widx::edge_scrolling | 1ULL << Widx::zoom_to_cursor | 1ULL << Widx::invertRightMouseViewPan);
             if (Config::get().edgeScrolling)
             {
                 self.activatedWidgets |= (1ULL << Widx::edge_scrolling);
@@ -1874,15 +1853,6 @@ namespace OpenLoco::Ui::Windows::Options
                 case Widx::invertRightMouseViewPan:
                     invertRightMouseViewPan(self);
                     break;
-
-                case Widx::wasdScrolling:
-                {
-                    auto& cfg = OpenLoco::Config::get();
-                    cfg.wasdScrolling = !cfg.wasdScrolling;
-                    Config::write();
-                    self.invalidate();
-                    break;
-                }
             }
         }
 

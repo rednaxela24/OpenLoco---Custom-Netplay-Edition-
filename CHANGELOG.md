@@ -7,6 +7,35 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v1.0 - 2026-12-01
+
+Die erste öffentliche Version: **OpenLoco, wie es ist – plus Mehrspieler.**
+Zwei Spieler teilen sich eine Firma und eine Kasse und spielen zusammen über
+das Internet oder ein VPN. Spielregeln, Fenster und Grafik sind die des
+normalen OpenLoco. **Netzwerkversion 16:** Beide Spieler brauchen V1.0;
+ältere Testversionen (v3.x/v4.x) verbinden sich nicht mit ihr.
+
+Im Mehrspieler dabei:
+- Beitreten über den Mehrspieler-Knopf im Titelbildschirm oder per
+  Kommandozeile (`host` / `join`), die letzte Adresse wird gemerkt.
+- Mods des Hosts kommen beim Beitreten automatisch mit der Welt.
+- Netzwerk-Menü am Kartenknopf unten rechts: Chat mit Verlauf, Zum
+  Mitspieler springen, Karten-Ping (mittlere Maustaste oder Strg+Klick),
+  Alle Logs exportieren, Neu synchronisieren.
+- Desync-Erkennung über eine Weltprüfsumme; der Mitspieler holt sich die
+  Welt bei einem Desync selbst neu.
+- Vorspulen auf beiden Seiten, Autosave alle 5 Minuten, Meldung, wenn der
+  Mitspieler geht.
+- Alle Desync- und Absturz-Fixes aus den Testrunden, darunter Bauvorschauen,
+  die die gemeinsame Welt veränderten, Auftragsbefehle mit veralteter
+  Position und Schiffe, die keinen Weg zum Hafen fanden.
+
+Gegenüber den Testversionen v4.x entfernt: Tag und Nacht, Lichter,
+Routen-Manager, Kredit-Eingabe, Klonen ohne Route, Fahrplan übernehmen und
+Fahrzeug ersetzen, eigene Songs, W A S D, Städtelisten, Lebensmittel-Marken,
+Hauptquartier-Vorteile, Startgeld ×1,5, Ausgaben-Hinweis, Bilanz pro
+Spieler, UPnP, Mod-Verwaltung und die eigenen Symbole.
+
 ## v4.11 - 2026-12-01
 
 Desync-Ursache gefunden, dazu drei Wünsche aus der letzten Runde.

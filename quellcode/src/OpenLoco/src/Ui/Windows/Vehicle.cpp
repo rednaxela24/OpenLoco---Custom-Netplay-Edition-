@@ -4,8 +4,6 @@
 #include "Entities/EntityManager.h"
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Vehicles/CloneVehicle.h"
-#include "GameCommands/Vehicles/VehicleOrdersCopy.h"
-#include "GameCommands/Vehicles/VehicleReplace.h"
 #include "GameCommands/Vehicles/RenameVehicle.h"
 #include "GameCommands/Vehicles/VehicleChangeRunningMode.h"
 #include "GameCommands/Vehicles/VehicleOrderDelete.h"
@@ -303,8 +301,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
 
     namespace Route
     {
-        // 14 px taller than the original: room for "copy orders from..." below the list.
-        static constexpr Ui::Size kMinWindowSize = { 265, 216 };
+        static constexpr Ui::Size kMinWindowSize = { 265, 202 };
         static constexpr Ui::Size kMaxWindowSize = { 600, 440 };
 
         enum widx
@@ -319,8 +316,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             orderDelete,
             orderUp,
             orderDown,
-            orderReverse,
-            copyOrders,
+            orderReverse
         };
 
         constexpr uint64_t holdableWidgets = 0;
@@ -339,8 +335,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             Widgets::ImageButton({ 240, 116 }, { 24, 24 }, WindowColour::secondary, ImageIds::route_delete, StringIds::tooltip_route_delete_order),
             Widgets::ImageButton({ 240, 140 }, { 24, 12 }, WindowColour::secondary, ImageIds::red_arrow_up, StringIds::tooltip_route_move_order_up),
             Widgets::ImageButton({ 240, 152 }, { 24, 12 }, WindowColour::secondary, ImageIds::red_arrow_down, StringIds::tooltip_route_move_order_down),
-            Widgets::ImageButton({ 240, 164 }, { 24, 24 }, WindowColour::secondary, ImageIds::construction_right_turnaround, StringIds::reverseOrderTableTooltip),
-            Widgets::Button({ 3, 189 }, { 237, 12 }, WindowColour::secondary, StringIds::orders_copy_button, StringIds::orders_copy_tip)
+            Widgets::ImageButton({ 240, 164 }, { 24, 24 }, WindowColour::secondary, ImageIds::construction_right_turnaround, StringIds::reverseOrderTableTooltip)
 
         );
     }
@@ -1159,7 +1154,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             return self;
         }
 
-        static void cloneVehicle(Window& self, bool withoutOrders = false)
+        static void cloneVehicle(Window& self)
         {
             auto head = Common::getVehicle(self);
             if (head == nullptr)
@@ -1171,7 +1166,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
 
             GameCommands::VehicleCloneArgs args{};
             args.vehicleHeadId = head->head;
-            args.withoutOrders = withoutOrders;
 
             if (GameCommands::doCommand(args, GameCommands::Flags::apply) != GameCommands::kFailure)
             {
@@ -1246,9 +1240,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
             {
                 Dropdown::add(0, StringIds::dropdown_stringid, StringIds::dropdown_modify_vehicle);
                 Dropdown::add(1, StringIds::dropdown_stringid, StringIds::dropdown_clone_vehicle);
-                // v4.11: same vehicle, empty route (CloneVehicle.h).
-                Dropdown::add(2, StringIds::dropdown_stringid, StringIds::dropdown_clone_vehicle_without_route);
-                Dropdown::add(3, StringIds::dropdown_stringid, StringIds::dropdown_replace_vehicle);
 
                 auto& widget = self.widgets[widx::buildNew];
                 Dropdown::showText(
@@ -1257,15 +1248,8 @@ namespace OpenLoco::Ui::Windows::Vehicle
                     widget.width(),
                     widget.height(),
                     self.getColour(WindowColour::secondary),
-                    4,
+                    2,
                     0);
-
-                // Trains swap cars one by one and keep their orders that way.
-                auto* head = Common::getVehicle(self);
-                if (head == nullptr || head->mode == TransportMode::rail)
-                {
-                    Dropdown::setItemDisabled(3);
-                }
 
                 Dropdown::setItemSelected(0);
                 Dropdown::setHighlightedItem(0);
@@ -1311,14 +1295,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
                 else if (itemIndex == 1)
                 {
                     cloneVehicle(self);
-                }
-                else if (itemIndex == 2)
-                {
-                    cloneVehicle(self, true);
-                }
-                else if (itemIndex == 3)
-                {
-                    BuildVehicle::openForReplace(EntityId(self.number));
                 }
                 return;
             }
@@ -3156,60 +3132,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
         }
 
         // 0x004B4B8C
-        // Vehicles offered by "copy orders from...", filled when the dropdown opens.
-        static std::vector<EntityId> _copyOrdersCandidates;
-
-        // Same kind of vehicle, same owner, at least one order. The dropdown holds 40 rows;
-        // with more candidates the first 40 by number are shown.
-        static void createCopyOrdersDropdown(Window& self)
-        {
-            auto* head = Common::getVehicle(self);
-            if (head == nullptr)
-            {
-                return;
-            }
-            std::vector<Vehicles::VehicleHead*> candidates;
-            for (auto* other : VehicleManager::VehicleList())
-            {
-                if (other == head || other->owner != head->owner || other->vehicleType != head->vehicleType || other->mode != head->mode)
-                {
-                    continue;
-                }
-                if (other->sizeOfOrderTable <= 1 || other->has38Flags(Vehicles::Flags38::isGhost))
-                {
-                    continue;
-                }
-                candidates.push_back(other);
-            }
-            std::sort(candidates.begin(), candidates.end(), [](const auto* a, const auto* b) {
-                return a->ordinalNumber != b->ordinalNumber ? a->ordinalNumber < b->ordinalNumber : enumValue(a->id) < enumValue(b->id);
-            });
-            constexpr size_t kMaxRows = 40;
-            if (candidates.size() > kMaxRows)
-            {
-                candidates.resize(kMaxRows);
-            }
-
-            _copyOrdersCandidates.clear();
-            const auto& widget = self.widgets[widx::copyOrders];
-            if (candidates.empty())
-            {
-                Dropdown::add(0, StringIds::dropdown_stringid, StringIds::orders_copy_none);
-                Dropdown::showText(self.x + widget.left, self.y + widget.top, widget.width(), widget.height(), self.getColour(WindowColour::secondary), 1, 0);
-                Dropdown::setItemDisabled(0);
-                return;
-            }
-            for (size_t n = 0; n < candidates.size(); ++n)
-            {
-                _copyOrdersCandidates.push_back(candidates[n]->id);
-                FormatArguments args{};
-                args.push(candidates[n]->name);
-                args.push(candidates[n]->ordinalNumber);
-                Dropdown::add(n, StringIds::dropdown_stringid, args);
-            }
-            Dropdown::showText(self.x + widget.left, self.y + widget.top, widget.width(), widget.height(), self.getColour(WindowColour::secondary), candidates.size(), 0);
-        }
-
         static void onMouseDown(Window& self, const WidgetIndex_t i, [[maybe_unused]] const WidgetId id)
         {
             switch (i)
@@ -3219,9 +3141,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
                     break;
                 case widx::orderWait:
                     createOrderDropdown(self, i, StringIds::orders_wait_for_full_load_of2);
-                    break;
-                case widx::copyOrders:
-                    createCopyOrdersDropdown(self);
                     break;
             }
         }
@@ -3281,26 +3200,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
             }
             switch (i)
             {
-                case widx::copyOrders:
-                {
-                    if (static_cast<size_t>(item) >= _copyOrdersCandidates.size())
-                    {
-                        break;
-                    }
-                    auto* head = Common::getVehicle(self);
-                    if (head == nullptr)
-                    {
-                        break;
-                    }
-                    GameCommands::setErrorTitle(StringIds::cant_copy_orders);
-                    GameCommands::VehicleOrdersCopyArgs args{};
-                    args.head = head->id;
-                    args.source = _copyOrdersCandidates[item];
-                    GameCommands::doCommand(args, GameCommands::Flags::apply);
-                    self.orderTableIndex = -1;
-                    self.invalidate();
-                    break;
-                }
                 case widx::orderForceUnload:
                 {
                     Vehicles::OrderUnloadAll unload(Dropdown::getItemArgument(item, 3));
@@ -3897,9 +3796,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             self.widgets[Common::widx::closeButton].right = self.width - 3;
 
             self.widgets[widx::routeList].right = self.width - 26;
-            self.widgets[widx::routeList].bottom = self.height - 29;
-            self.widgets[widx::copyOrders].top = self.height - 27;
-            self.widgets[widx::copyOrders].bottom = self.height - 16;
+            self.widgets[widx::routeList].bottom = self.height - 14;
 
             self.widgets[widx::orderForceUnload].right = self.width - 2;
             self.widgets[widx::orderWait].right = self.width - 2;
@@ -3958,8 +3855,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
                 self.disabledWidgets &= ~(1 << widx::expressMode | 1 << widx::localMode);
             }
 
-            self.widgets[widx::copyOrders].right = self.widgets[widx::routeList].right;
-            self.widgets[widx::copyOrders].hidden = isControllingCompany;
             self.widgets[widx::expressMode].right = self.widgets[widx::routeList].right;
             self.widgets[widx::expressMode].left = (self.widgets[widx::expressMode].right - 3) / 2 + 3;
             self.widgets[widx::localMode].right = self.widgets[widx::expressMode].left - 1;

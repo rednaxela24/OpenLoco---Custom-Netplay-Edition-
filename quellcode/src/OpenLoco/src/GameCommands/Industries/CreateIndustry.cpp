@@ -25,11 +25,9 @@
 #include "Scenario/ScenarioOptions.h"
 #include "SceneManager.h"
 #include "ViewportManager.h"
-#include "World/FoodBrands.h"
 #include "World/IndustryManager.h"
 #include "World/TownManager.h"
 #include <OpenLoco/Core/Numerics.hpp>
-#include <optional>
 
 namespace OpenLoco::GameCommands
 {
@@ -449,17 +447,7 @@ namespace OpenLoco::GameCommands
         }
 
         // 0x00E0C3D3
-        auto randColour = getRandomAvailableColour(newIndustry->prng, *indObj);
-
-        // Multiplayer edition: a food processing plant is built in the colour of the grocery
-        // brand it will carry (World/FoodBrands.cpp). The random draw above stays, so the
-        // industry's random sequence is the same as without brands.
-        std::optional<uint8_t> foodBrand;
-        if (FoodBrands::isFoodPlant(args.type))
-        {
-            foodBrand = FoodBrands::chooseBrand();
-            randColour = FoodBrands::colourOf(*foodBrand);
-        }
+        const auto randColour = getRandomAvailableColour(newIndustry->prng, *indObj);
 
         // 0x00E0C3BE - C0
         auto lastPlacedBuildingPos = World::Pos2{ newIndustry->x, newIndustry->y };
@@ -707,13 +695,6 @@ namespace OpenLoco::GameCommands
             newIndustry->name = StringIds::null;
         }
         totalCost += Economy::getInflationAdjustedCost(indObj->costFactor, indObj->costIndex, 3);
-
-        // Only a real plant gets the name: a preview would take a user string slot on the
-        // hovering machine alone.
-        if (foodBrand && (flags & Flags::apply) && !(flags & Flags::ghost))
-        {
-            FoodBrands::applyBrand(*newIndustry, *foodBrand);
-        }
 
         // Send message post
         if ((flags & Flags::apply) && !(flags & Flags::ghost) && !args.buildImmediately)

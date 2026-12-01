@@ -173,8 +173,8 @@ OpenAL32.dll       Tonbibliothek OpenAL Soft (LGPL), gehoert neben die exe
 data\              Sprachdateien und Objekte. Gehoeren neben die exe.
 SETUP\openloco.yml vollstaendige kommentierte Konfiguration
 LIESMICH.txt       Installations- und Spielanleitung fuer Mitspieler
-RECHTE.txt         Rechte an der Netplay Edition (alle Rechte vorbehalten)
-LICENSE.txt        MIT-Lizenz von OpenLoco, CONTRIBUTORS.md die Mitwirkenden
+
+LICENSE.txt        MIT-Lizenz (OpenLoco und diese Ausgabe), CONTRIBUTORS.md die Mitwirkenden
 LIZENZEN\          Lizenztexte der mitgelieferten Bibliotheken
 
 Nicht enthalten: die Originaldaten von Chris Sawyer's Locomotion. Die braucht

@@ -6,7 +6,6 @@
 #include "World/Company.h"
 #include <OpenLoco/Core/EnumFlags.hpp>
 #include <cstdlib>
-#include <functional>
 #include <optional>
 
 enum format_arg_type
@@ -74,15 +73,8 @@ namespace OpenLoco::Ui::Dropdown
     void add(size_t index, StringId title, const FormatArguments& fArgs);
     int16_t getHighlightedItem();
     void setItemDisabled(size_t index);
-    // Multiplayer edition: lets an item painter grey out its icon as well.
-    bool isItemDisabled(size_t index);
     void setHighlightedItem(size_t index);
     void setItemSelected(size_t index);
-    // Multiplayer edition: draw something of one's own into each item cell (hand drawn icons
-    // without a sprite of their own). Called after the item text; (x, y) is the cell's top
-    // left. Set it after show...(), the next dropdown clears it again.
-    using ItemPainter = std::function<void(Gfx::DrawingContext& drawingCtx, size_t index, int32_t x, int32_t y)>;
-    void setItemPainter(ItemPainter painter);
 
     void show(int16_t x, int16_t y, int16_t width, int16_t height, AdvancedColour colour, size_t count, uint8_t itemHeight, uint8_t flags);
     void show(int16_t x, int16_t y, int16_t width, int16_t height, AdvancedColour colour, size_t count, uint8_t flags);

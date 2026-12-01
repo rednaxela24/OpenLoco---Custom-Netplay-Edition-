@@ -46,7 +46,7 @@ if (NOT APPLE AND NOT MSVC)
 else()
     # Multiplayer edition: OpenAL Soft (LGPL) as OpenAL32.dll instead of linked into the exe,
     # so a player can swap it. Built with the triplet cmake/vcpkg-triplets/x64-windows-openal
-    # into <build>/vcpkg_openal (see gitlab/MULTIPLAYER-STAND.md, "Bauen und testen"). Without
+    # into <build>/vcpkg_openal (see docs/ENTWICKLER.md). Without
     # that folder the build falls back to the static library of the main triplet.
     set(OPENLOCO_OPENAL_DLL_ROOT "${CMAKE_BINARY_DIR}/vcpkg_openal/x64-windows-openal")
     if (MSVC AND EXISTS "${OPENLOCO_OPENAL_DLL_ROOT}/share/openal-soft/OpenALConfig.cmake")

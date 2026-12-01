@@ -137,7 +137,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
         window->setColour(WindowColour::primary, interface->windowTitlebarColour);
         window->setColour(WindowColour::secondary, interface->windowOptionsColour);
 
-        window->rowCount = Jukebox::getNumTracks();
+        window->rowCount = Jukebox::kNumMusicTracks;
         window->rowHover = -1;
 
         setSortMode(*window, Jukebox::MusicSortMode::original);
@@ -223,8 +223,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
             drawingCtx.fillRectInset(2, y, 11, y + 10, window.getColour(WindowColour::secondary), Gfx::RectInsetFlags::colourLight | Gfx::RectInsetFlags::fillDarker | Gfx::RectInsetFlags::borderInset);
 
             // Draw checkmark if track is enabled.
-            // The player's own songs are always part of the playlist.
-            if (Jukebox::isCustomTrack(musicTrack) || config.customJukebox[musicTrack])
+            if (config.customJukebox[musicTrack])
             {
                 auto point = Point(2, y);
 
@@ -288,7 +287,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
     // 0x004C176C
     static void getScrollSize([[maybe_unused]] Ui::Window& window, [[maybe_unused]] uint32_t scrollIndex, [[maybe_unused]] int32_t& scrollWidth, int32_t& scrollHeight)
     {
-        scrollHeight = kRowHeight * Jukebox::getNumTracks();
+        scrollHeight = kRowHeight * Jukebox::kNumMusicTracks;
     }
 
     // 0x004C1757
@@ -314,16 +313,11 @@ namespace OpenLoco::Ui::Windows::MusicSelection
     {
         const uint16_t currentRow = y / kRowHeight;
         // >=, not >: a click just below the last row read one entry past the playlist.
-        if (currentRow >= window.rowCount || currentRow >= playlist.size())
+        if (currentRow >= window.rowCount)
         {
             return;
         }
         const Jukebox::MusicId currentTrack = playlist[currentRow];
-        if (Jukebox::isCustomTrack(currentTrack))
-        {
-            // No slot for it in the saved selection; own songs always play.
-            return;
-        }
 
         auto& config = Config::get().audio;
 

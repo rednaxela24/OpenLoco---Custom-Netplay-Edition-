@@ -36,7 +36,7 @@ namespace OpenLoco::GameCommands
         }
     }
 
-    static uint32_t cloneVehicle(EntityId head, bool withoutOrders, uint8_t flags)
+    static uint32_t cloneVehicle(EntityId head, uint8_t flags)
     {
         Vehicles::Vehicle existingTrain(head);
         Vehicles::VehicleHead* newHead = nullptr;
@@ -117,14 +117,10 @@ namespace OpenLoco::GameCommands
         auto newTrain = Vehicles::Vehicle(*newHead);
         copyVehicleColours(existingTrain, newTrain);
 
-        // Copy orders (not for "clone without route", see CloneVehicle.h)
+        // Copy orders
         std::vector<std::shared_ptr<Vehicles::Order>> clonedOrders;
         for (auto& existingOrders : Vehicles::OrderRingView(existingTrain.head->orderTableOffset))
         {
-            if (withoutOrders)
-            {
-                break;
-            }
             clonedOrders.push_back(existingOrders.clone());
         }
 
@@ -167,7 +163,6 @@ namespace OpenLoco::GameCommands
 
     void cloneVehicle(registers& regs)
     {
-        const VehicleCloneArgs args(regs);
-        regs.ebx = cloneVehicle(args.vehicleHeadId, args.withoutOrders, regs.bl);
+        regs.ebx = cloneVehicle(EntityId(regs.ax), regs.bl);
     }
 }

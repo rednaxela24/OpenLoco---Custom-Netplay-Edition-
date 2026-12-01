@@ -23,13 +23,6 @@ namespace OpenLoco::CompanyManager
 
     uint16_t getStartingLoanSize();
     currency32_t getInflationAdjustedStartingLoan();
-    // What a newly founded company starts with in the bank. Matches the starting loan in a
-    // single player game; in multiplayer the human companies get half again as much.
-    currency32_t getStartingCash(bool forPlayerCompany);
-    // Grants the multiplayer bonus to player companies that have not spent anything yet.
-    // Needed because a server can also be opened from the toolbar after the scenario has
-    // already been started, in which case the companies existed before the game was one.
-    void applyMultiplayerStartingBonus();
     void setStartingLoanSize(uint16_t loanSize);
 
     FixedVector<Company, Limits::kMaxCompanies> companies();

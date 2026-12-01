@@ -6,7 +6,6 @@
 #include "GameCommands/GameCommands.h"
 #include "Ui/WindowManager.h"
 #include "World/CompanyManager.h"
-#include "World/Headquarters.h"
 
 namespace OpenLoco::GameCommands
 {
@@ -40,22 +39,13 @@ namespace OpenLoco::GameCommands
         buildArgs.pos = args.pos;
         buildArgs.rotation = args.rotation;
         buildArgs.type = args.type;
-        // Multiplayer edition: a new headquarters starts at the first level and climbs from
-        // there one month at a time (World/Headquarters.cpp); moving it starts over.
-        buildArgs.variation = 0;
+        buildArgs.variation = company->getHeadquarterPerformanceVariation();
         buildArgs.colour = CompanyManager::getCompanyColour(targetCompanyId);
         buildArgs.buildImmediately = args.buildImmediately;
 
         auto buildCost = doCommand(buildArgs, flags);
         if (buildCost != kFailure)
         {
-            // Multiplayer edition: the headquarters pays off in its town, so it has a real price
-            // (World/Headquarters.cpp) on top of preparing the site - for the players; the AI
-            // keeps the original, where only the site costs anything.
-            if (CompanyManager::isPlayerCompany(targetCompanyId))
-            {
-                buildCost += Headquarters::basePrice();
-            }
             totalCost += buildCost;
         }
         else
