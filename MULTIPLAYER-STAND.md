@@ -1040,8 +1040,8 @@ CHANGELOG.md, LICENSE und `docs\ENTWICKLER.md` werden **nur dort** gepflegt
 Interne Unterlagen (dieses Dokument, CLAUDE.md, Namen der Tester) gehen nicht
 hinaus; das Skript bricht ab, wenn `MULTIPLAYER-STAND.md`, `CLAUDE.md`,
 `RECHTE.txt`, `*.pdb` oder `*.bak*` dort auftauchen. Die Lizenz ist jetzt
-MIT für alles (`LICENSE` mit zweiter Copyright-Zeile „OpenLoco Multiplayer
-contributors"); `RECHTE.txt` („Alle Rechte vorbehalten") ist entfernt.
+MIT für alles (`LICENSE` mit zweiter Copyright-Zeile „Alexander Puchowski",
+CONTRIBUTORS.md mit eigenem Abschnitt oben); `RECHTE.txt` („Alle Rechte vorbehalten") ist entfernt.
 
 ---
 
