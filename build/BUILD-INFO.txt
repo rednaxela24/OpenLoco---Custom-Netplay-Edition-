@@ -2,7 +2,7 @@ Build-Information
 =================
 
 Version        : v4.12-dev (erweiterte Reihe, Zweig "erweitert", noch nicht veroeffentlicht)
-Programmdatei  : OpenLoco.exe, gebaut am 03.12.2026 22:23 (Ortszeit)
+Programmdatei  : OpenLoco.exe, gebaut am 03.12.2026 22:30 (Ortszeit)
 Konfiguration  : Release / x64, Visual Studio 2022
 Arbeitsordner  : C:\OL\OpenLoco-Erweitert (seit 03.12.2026; C:\OL\OpenLoco-master ist die
                  oeffentliche V1.x ohne Extras)

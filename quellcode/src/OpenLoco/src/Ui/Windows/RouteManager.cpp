@@ -202,15 +202,28 @@ namespace OpenLoco::Ui::Windows::RouteManager
 
     Window* open(uint8_t filter)
     {
-        // v4.12: opened from the toolbar dropdown, which picks the vehicle type.
-        _filter = static_cast<uint8_t>(filter % std::size(kFilterNames));
+        // v4.12: opened from the toolbar dropdown, which picks the vehicle type. A selection
+        // never survives a change of type (as with the filter button): rows of the old type
+        // would stay selected while hidden, and "delete selected" would clear their routes too.
+        const auto newFilter = static_cast<uint8_t>(filter % std::size(kFilterNames));
         Window* window = WindowManager::bringToFront(WindowType::routeManager);
         if (window != nullptr)
         {
+            if (newFilter != _filter)
+            {
+                _filter = newFilter;
+                _selected.clear();
+            }
             refreshRows();
             window->invalidate();
             return window;
         }
+        // A fresh window starts with nothing selected. The selection lives in statics, and
+        // after loading another game its vehicle ids can name different vehicles of the
+        // player - pruning in refreshRows only catches ids that are gone altogether.
+        _filter = newFilter;
+        _selected.clear();
+        _template = EntityId::null;
         window = WindowManager::createWindowCentred(WindowType::routeManager, kWindowSize, WindowFlags::none, getEvents());
         window->setWidgets(_widgets);
         window->initScrollWidgets();
