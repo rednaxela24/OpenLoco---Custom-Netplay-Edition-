@@ -1,0 +1,24 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Bauen (scripts/build.ps1)",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/scripts/build.ps1\"",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "Selbsttest (Oil Oasis)",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/scripts/selbsttest.ps1\" -Spielstand \"${env:APPDATA}/OpenLoco/save/selftest-input/oiloasis_2026-11-23.SV5\"",
+            "problemMatcher": []
+        },
+        {
+            "label": "Release-Probelauf (scripts/release.ps1 -Probelauf)",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/scripts/release.ps1\" -Probelauf",
+            "problemMatcher": []
+        }
+    ]
+}

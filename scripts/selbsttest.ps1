@@ -4,14 +4,15 @@ eingebauten Testablauf (--selftest, Network\SelfTest.cpp) durchlaufen und wertet
 danach beide Logs und die beiden Spielstaende aus.
 
 Aufruf (PowerShell):
-  .\selbsttest.ps1 -Spielstand "C:\Pfad\Karte.SV5"                 # kurzer Lauf
-  .\selbsttest.ps1 -Spielstand "F:\Locomotion\Scenarios\X.SC5" -Dauerlauf 20000
+  .\scripts\selbsttest.ps1 -Spielstand "C:\Pfad\Karte.SV5"                 # kurzer Lauf
+  .\scripts\selbsttest.ps1 -Spielstand "F:\Locomotion\Scenarios\X.SC5" -Dauerlauf 20000
 
 -Spielstand  .SV5 (Spielstand mit eigenen Gleisen -> Signaltests laufen mit)
              oder .SC5 (Szenario, z.B. mit KI -> nur Dauerlauf, keine Gleise)
 -Dauerlauf   Ticks im Extra-Vorspulen nach den Signaltests (0 = keiner).
              Grob: 17 000 Ticks sind ein Spieljahr.
--Programm    OpenLoco.exe; Standard ist der aktuelle Build.
+-Programm    OpenLoco.exe; Standard ist der frische Bau aus scripts\build.ps1
+             (C:\OL\_lokal\build\windows\Release, siehe gemeinsam.ps1).
 
 Voraussetzung: allow_multiple_instances: true in openloco.yml.
 Die Spielfenster gehen auf und schliessen sich am Ende selbst.
@@ -25,11 +26,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ($Programm -eq "") {
-    $kandidaten = @(
-        (Join-Path $PSScriptRoot '..\build\windows\Release\OpenLoco.exe'),
-        (Join-Path $PSScriptRoot 'build\OpenLoco.exe')
-    )
-    $Programm = $kandidaten | Where-Object { Test-Path $_ } | Select-Object -First 1
+    # Der frische Bau aus scripts\build.ps1 (Pfade in gemeinsam.ps1, Standard C:\OL\_lokal).
+    . (Join-Path $PSScriptRoot 'gemeinsam.ps1')
+    $Programm = Join-Path $ReleaseDir 'OpenLoco.exe'
 }
 if (-not $Programm -or -not (Test-Path $Programm)) { throw "OpenLoco.exe nicht gefunden." }
 if (-not (Test-Path $Spielstand)) { throw "Spielstand nicht gefunden: $Spielstand" }

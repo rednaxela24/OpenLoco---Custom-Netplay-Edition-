@@ -1,107 +1,111 @@
 # Arbeitsregeln für dieses Projekt
 
-OpenLoco mit selbst gebautem Zwei-Spieler-Modus, **erweiterte Reihe (v4.x)**
-mit den Extras (Tag/Nacht, Lichter, Routen-Manager, HQ, …). Quelle liegt lokal
-unter `C:\OL\OpenLoco-Erweitert`, gebaut wird mit Visual Studio 2022 in
-**Release / x64**. Der Ordner selbst ist **kein** Git-Repository; versioniert
-wird nur `gitlab\`, ein Worktree des privaten Repositorys auf dem Zweig
-**`erweitert`**.
+OpenLoco mit selbst gebautem Zwei-Spieler-Modus: die **OpenLoco Netplay Edition** (v4.x,
+mit Extras wie Tag/Nacht, Lichter, Routen-Manager, HQ). Seit dem 04.12.2026 liegt alles in
+**diesem einen Git-Repository**, `C:\OL\OpenLoco-Workspace` (privat:
+`rednaxela24/OpenLoco---Custom-Netplay-Edition-`, SSH-Alias `github-openloco`). Gebaut wird
+mit Visual Studio 2022 in **Release / x64**.
 
-**Zwei Reihen seit 03.12.2026:** `C:\OL\OpenLoco-master` (Zweig `main`) ist die
-öffentliche **V1.x** – Original-OpenLoco plus Mehrspieler, ohne Extras
-(Abschnitt 34 in MULTIPLAYER-STAND.md des main-Zweigs). Hier, in
-`C:\OL\OpenLoco-Erweitert`, geht die Reihe mit Extras weiter (v4.12 …).
-Mehrspieler-Fixes gehören in **beide** Ordner. Netzwerkversionen dürfen sich
-nie überschneiden: V1.0 hat 16, diese Reihe seit v4.12 die 17; die nächste
-Protokolländerung in *irgendeiner* Reihe nimmt die nächste freie Zahl (18).
+## Ordner-Karte (verbindlich)
+
+| Ordner | Inhalt |
+|---|---|
+| `engine\` | Der **eine** C++-Quellcode (OpenLoco + Mehrspieler + Extras). CMake-Projekt. `engine\README-OpenLoco.md` und `engine\CHANGELOG-OpenLoco.md` sind die Dateien des Original-OpenLoco. |
+| `mods\custom-buildings\` | Eigene Gebäude-Objekte (`.DAT`), Vorschauen, Python-Werkzeuge. `previews\originals` sind Renderings der Original-Locomotion-Gebäude: **nur privat, nie veröffentlichen**. |
+| `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (bauen, testen, Aufbau), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren). |
+| `scripts\` | `build.ps1`, `selbsttest.ps1`, `release.ps1`, gemeinsame Pfade in `gemeinsam.ps1`, Ziel-Repo der Spieler-Releases in `verteilung-repo.txt`. |
+| `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
+| Wurzel | `CLAUDE.md`, `README.md`, `CHANGELOG.md` (Release-Notizen der Netplay Edition), `LICENSE`. |
+
+Außerhalb von Git, unter `C:\OL\_lokal\` (umstellbar mit der Umgebungsvariable
+`OPENLOCO_LOKAL`): `build\windows\` (CMake-Bau), `verteilung\aktuell\` (spielbarer Stand des
+letzten Baus, dorthin zeigt die Desktop-Verknüpfung „OpenLoco Mehrspieler"),
+`verteilung\vX.Y\` (Release-Pakete und Zips), `pdb-archiv\vX.Y\` (pdb + exe je Release),
+`archiv-alt\` (eingefrorene Ordner von vor dem Monorepo).
+
+## Verbote
+
+- **Keine Kopien alter Stände** im Workspace: kein `backup\`, kein `v1.0-entfernt\`, keine
+  zweiten Quellcode-Ordner. Alte Stände liegen in der Git-Historie und in Tags (`git tag`,
+  `git show v4.11:engine/...`).
+- **Keine Binärdateien committen:** `.exe`, `.dll`, `.pdb`, `.rar`, `.7z`, `.zip`, `.SV5`/`.SC5`
+  (Testspielstände), Logs. `.gitignore` fängt das ab, umgehen ist verboten. Ausnahme:
+  die Mod-Objekte (`.DAT`) und Bilder unter `mods\` und `docs\entwuerfe\` - sie *sind* der Inhalt.
+- **Nichts veröffentlichen ohne ausdrückliches OK** des Nutzers (Push von Releases, GitHub-
+  Releases, öffentliche Repos).
+
+## Zwei Ausgaben, eine davon eingefroren
+
+Die öffentliche **V1.0** (Original-OpenLoco plus Mehrspieler, ohne Extras, MIT) ist
+eingefroren: Tag `v1.0`, Zweig `v1` in diesem Repository, Quelltext öffentlich unter
+`rednaxela24/OpenLoco-Multiplayer`. Daran wird nur auf ausdrücklichen Wunsch gearbeitet.
+Die Netplay Edition hier ist im README jenes Repos als „erscheint demnächst, Open Source"
+angekündigt. Ein Export dorthin (`scripts\publish-public.ps1`) wird erst gebaut, wenn das
+ansteht - **nie** den Quellcode mit Extras in das V1.0-Repository spiegeln.
+
+**Netzwerkversionen** dürfen sich zwischen den Ausgaben nie überschneiden: V1.0 = 16,
+Netplay Edition seit v4.12 = 17; die nächste Protokolländerung nimmt 18.
 
 ## Erst lesen, dann arbeiten
 
-Vor der ersten Änderung `gitlab\MULTIPLAYER-STAND.md` lesen. Dort stehen das
-Grundprinzip des Netzwerkcodes, jeder bisher behobene Fehler mit Begründung,
-die Bedeutung aller Log-Marker und die offenen Punkte. Ohne diesen Stand sind
-Änderungen am Netzwerkcode Raten.
+Vor der ersten Änderung am Netzwerk- oder Simulationscode `docs\MULTIPLAYER-STAND.md`
+lesen. Ohne diesen Stand sind Änderungen am Netzwerkcode Raten.
 
-## Dokumentation aktuell halten — bei JEDER Änderung
+## Dokumentation aktuell halten - bei JEDER Änderung
 
-`gitlab\` ist der Ordner, der nach GitLab hochgeladen wird. Er enthält beides:
-den fertigen Build zum Spielen (`gitlab\build\`) und die Unterlagen zum
-Weiterarbeiten. Alles darin muss jederzeit so stehen, dass **eine andere Person
-damit weiterarbeiten kann**, ohne diese Unterhaltung gelesen zu haben.
+Alles im Repository muss jederzeit so stehen, dass **eine andere Person damit
+weiterarbeiten kann**, ohne diese Unterhaltung gelesen zu haben. Nach jeder inhaltlichen
+Änderung am Code, ohne Nachfrage:
 
-Nach jeder inhaltlichen Änderung am Code, ohne Nachfrage und ohne Erinnerung:
+1. **`docs\MULTIPLAYER-STAND.md` fortschreiben:** was geändert wurde und vor allem *warum*.
+   Dateiliste, Abschnitt „Offen" und Log-Marker-Tabelle pflegen.
+2. **`CHANGELOG.md` ergänzen**, neueste Einträge immer unter `## Unveröffentlicht` ganz oben
+   - dieser Abschnitt wird beim nächsten Release wörtlich zu dessen Release-Notizen.
+3. Ändert sich Bedienung, Einstellungen oder Netzwerkversion: `distribution\LIESMICH.txt`
+   und ggf. `distribution\openloco.yml` nachziehen.
+4. **Nach jedem Bau** schreibt `scripts\build.ps1` den Spielordner samt `BUILD-INFO.txt`
+   (Baudatum, Netzwerkversion, neueste Quelldatei, AKTUELL/VERALTET) selbst. Konnte er den
+   Ordner nicht auffrischen (Spiel lief), sagt er das - dann nach dem Schließen erneut bauen.
+   Die `OpenLoco.pdb` muss exakt zur exe passen, sonst liefern `CRASH-STACK`-Zeilen keine
+   Funktionsnamen.
 
-1. **`gitlab\MULTIPLAYER-STAND.md` fortschreiben.** Was wurde geändert, und
-   vor allem *warum* — welches Verhalten war falsch, welche Beobachtung hat
-   darauf geführt. Betroffene Dateien in der Dateiliste ergänzen. Erledigte
-   Punkte aus dem Abschnitt „Offen" entfernen, neu entstandene aufnehmen.
-   Neue Log-Marker in die Tabelle eintragen.
-2. **`gitlab\CHANGELOG.md` ergänzen**, ein Eintrag pro Änderung, neueste oben.
-   Neue Einträge kommen **immer unter `## Unveröffentlicht`** ganz oben — dieser
-   Abschnitt wird beim nächsten Release wörtlich zu dessen Release-Notizen.
-3. Ändert sich etwas an Bedienung, Einstellungen oder Netzwerkversion, auch
-   `build\windows\Release\LIESMICH.txt` und die Zweitkopie in
-   `distribution\multiplayer\` nachziehen.
-4. **Nach jedem Neubau** `gitlab\build-auffrischen.cmd` ausführen lassen und
-   `gitlab\build\BUILD-INFO.txt` neu schreiben: Baudatum, Netzwerkversion,
-   neueste Quelldatei und die Angabe, ob die Programmdatei noch zum Quellstand
-   passt. Liegt dort eine Programmdatei, die älter ist als die neueste
-   Quelldatei, muss das im Dokument ausdrücklich stehen — sonst gibt jemand
-   einen Build weiter, der die dokumentierten Änderungen gar nicht enthält.
-   Die Symboldatei `OpenLoco.pdb` gehört dazu und muss exakt zur
-   Programmdatei passen, sonst liefern die `CRASH-STACK`-Zeilen keine
-   Funktionsnamen und Quellzeilen mehr.
-
-Eine Änderung gilt erst als fertig, wenn die Dokumentation sie abbildet. Lieber
-einen Satz zu viel als einen Zusammenhang, den später niemand mehr
-rekonstruieren kann.
+Eine Änderung gilt erst als fertig, wenn die Dokumentation sie abbildet.
 
 ## Bauen, testen, veröffentlichen
 
-- **Bauen** geht ohne Visual-Studio-Oberfläche: MSBuild (über `vswhere`) auf
-  `build\windows\openloco.sln`, `/p:Configuration=Release /p:Platform=x64`.
-- **Selbsttest** nach jeder Änderung am Netzwerk- oder Simulationscode:
-  `gitlab\selbsttest.ps1 -Spielstand <SV5>`. Startet Host und Client, spielt die
-  bekannten Desync-Fälle durch und vergleicht am Ende beide Welten. Details im
-  Abschnitt „Selbsttest" von MULTIPLAYER-STAND.md.
-- **Versionen** zählen die Releases weiter: `v3.4` → `v3.5` → … Seit v3.5 hängen
-  sie **nicht** mehr an der Netzwerkversion (Wunsch des Nutzers). Ob zwei Builds
-  zusammen spielen können, entscheidet allein `kNetworkVersion`; der
-  Titelbildschirm zeigt sie als „(Netz N)" neben der Version. Eine neue
-  Hauptnummer nur auf ausdrücklichen Wunsch (`release.ps1 -Hauptversion N`).
-  Die Nummer steht in
-  `Network\MultiplayerVersion.h`, wird nur von `gitlab\release.ps1` geschrieben
-  und erscheint im Titelbildschirm und als `MP-VERSION` in jedem Log.
-- **Releases nur auf Zuruf** des Nutzers. Nach einer größeren, getesteten
-  Änderung ein Release *vorschlagen*, aber erst nach ausdrücklichem OK
-  `gitlab\release.ps1` ausführen. Es baut, testet, committet, taggt, pusht nach
-  GitHub (`rednaxela24/OpenLoco---Custom-Netplay-Edition-`, privat, Deploy Key
-  über den SSH-Alias `github-openloco`) und legt — wenn `gh` angemeldet ist —
-  das GitHub-Release mit der Spiel-Zip an.
-- Ins Repository kommt nur `gitlab\` (Build + Unterlagen). Die `OpenLoco.pdb`
-  steckt in der Spiel-Zip des Releases, nicht im Repository — so landen bei
-  Abstürzen von Mitspielern Funktionsnamen in deren Log.
+```
+.\scripts\build.ps1                       # bauen nach C:\OL\_lokal\build, Spielordner auffrischen
+.\scripts\build.ps1 -Neu                  # CMake neu einrichten
+.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\oiloasis_2026-11-23.SV5"
+.\scripts\release.ps1 -Probelauf          # bauen + Selbsttest, nichts veröffentlichen
+.\scripts\release.ps1                     # NUR nach ausdrücklichem OK des Nutzers
+```
+
+- Der **Selbsttest** gehört nach jede Änderung am Netzwerk- oder Simulationscode. Er startet
+  Host und Client, spielt die bekannten Desync-Fälle durch und vergleicht beide Welten. Er
+  kann Autosaves löschen (vom Nutzer akzeptiert).
+- **Versionen** zählen Releases (`v4.11` → `v4.12` …), unabhängig von der Netzwerkversion.
+  Eine neue Hauptnummer nur auf ausdrücklichen Wunsch (`release.ps1 -Hauptversion N`).
+  Die Nummer steht in `engine\src\OpenLoco\src\Network\MultiplayerVersion.h`, wird nur von
+  `release.ps1` geschrieben und erscheint im Titelbildschirm und als `MP-VERSION` im Log.
+- `release.ps1` baut, testet, packt nach `_lokal\verteilung\vX.Y`, archiviert pdb und exe,
+  committet, taggt, pusht und legt mit `gh` die GitHub-Releases an: Spiel-Zip im
+  Spieler-Repo (`scripts\verteilung-repo.txt`, ohne pdb), Zip + pdb im privaten Repo.
 
 ## Arbeitsweise
 
-- **Nicht raten, instrumentieren.** Jeder Fehler in diesem Projekt wurde über
-  einen Logvergleich oder einen Stacktrace gefunden. Jede Vermutung ohne Daten
-  war falsch. Bei einem Desync immer die Logs **beider** Seiten vergleichen;
-  der Einzeiler dafür steht in MULTIPLAYER-STAND.md.
-- **Netzwerkregel:** was aus synchronisiertem Zustand auf beiden Maschinen
-  gleich abläuft, ist Simulation und wird lokal ausgeführt
-  (`GameCommands::WorldSimulationScope`). Nur echte Spielereingaben werden
-  repliziert. Wer das verletzt, baut einen Desync.
-- **Protokolländerungen** erfordern eine Erhöhung von `kNetworkVersion` in
-  `Network.h`. Aktuell **17** (seit v4.12; die 16 hat die öffentliche V1.0,
-  die nächste ist 18). Die Versionsnummer bleibt davon unberührt.
-- Neue Diagnoseausgaben bekommen ein eindeutiges Präfix im Stil der
-  vorhandenen (`CMD-MISMATCH`, `GHOST-SWEEP`, `TICK-SLOW`, …) und werden in
-  die Tabelle in MULTIPLAYER-STAND.md eingetragen.
-- Ausführliche Tick-Protokollierung bleibt hinter `networkDesyncTrace`
-  (Standard aus) — sie bremst spürbar und hat schon Verbindungsabbrüche
-  verursacht.
-- Kommentare im Code erklären das *Warum*, nicht das Was. Besonders bei den
-  Stellen, die nur im Mehrspieler schiefgehen.
-- Sprache: Deutsch im Gespräch und in der Dokumentation, Englisch in
-  Codekommentaren und Logausgaben.
+- **Nicht raten, instrumentieren.** Jeder Fehler in diesem Projekt wurde über einen
+  Logvergleich oder einen Stacktrace gefunden. Bei einem Desync immer die Logs **beider**
+  Seiten vergleichen.
+- **Netzwerkregel:** was aus synchronisiertem Zustand auf beiden Maschinen gleich abläuft,
+  ist Simulation und wird lokal ausgeführt (`GameCommands::WorldSimulationScope`). Nur
+  echte Spielereingaben werden repliziert. Vorschauen („Geister") gibt es nur bei einem
+  Spieler und dürfen nichts an der gemeinsamen Welt ändern.
+- **Protokoll- oder Simulationsänderungen** erfordern eine Erhöhung von `kNetworkVersion`
+  in `Network.h` (aktuell **17**, nächste **18**, siehe oben).
+- Neue Diagnoseausgaben bekommen ein eindeutiges Präfix (`CMD-MISMATCH`, `GHOST-SWEEP`, …)
+  und kommen in die Tabelle in `docs\MULTIPLAYER-STAND.md`.
+- Ausführliche Tick-Protokollierung bleibt hinter `networkDesyncTrace` (Standard aus).
+- Kommentare im Code erklären das *Warum*, nicht das Was.
+- Sprache: Deutsch im Gespräch und in der Dokumentation, Englisch in Codekommentaren und
+  Logausgaben.

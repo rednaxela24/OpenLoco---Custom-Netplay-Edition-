@@ -1,0 +1,8 @@
+{
+    "cmake.sourceDirectory": "${workspaceFolder}/engine",
+    "cmake.buildDirectory": "C:/OL/_lokal/build/windows",
+    "cmake.configureOnOpen": false,
+    "files.exclude": {
+        "**/__pycache__": true
+    }
+}

@@ -1,9 +1,12 @@
 # OpenLoco Mehrspieler — Arbeitsstand
 
 Dieses Dokument ist der Arbeitsstand: es beschreibt, was gebaut wurde, warum,
-und was offen ist. Daneben liegen `README.md` (wie dieser Ordner nach GitLab
-kommt) und `CHANGELOG.md` (was wann geändert wurde). Die Pflegeregeln stehen
-in `..\CLAUDE.md`.
+und was offen ist. Es liegt seit dem 04.12.2026 im Monorepo
+`C:\OL\OpenLoco-Workspace` unter `docs\`; daneben stehen `..\README.md`,
+`..\CHANGELOG.md` (was wann geändert wurde) und `..\CLAUDE.md` (Pflegeregeln,
+Ordner-Karte). Pfade wie `gitlab\…`, `quellcode\` oder `C:\OL\OpenLoco-master` in
+älteren Abschnitten beschreiben den Stand ihrer Zeit; heute: Quellcode unter
+`engine\`, Skripte unter `scripts\`, Bau unter `C:\OL\_lokal\build`.
 
 **Dieses Dokument wird bei jeder Codeänderung mitgeführt.** Steht hier etwas,
 das nicht mehr stimmt, wird es sofort korrigiert — ein veralteter Stand ist
@@ -1724,7 +1727,7 @@ Weltprüfsumme, Passwort, eigene Firmen) sind Protokolländerungen für eine sp�
 
 `Network/SelfTest.cpp` spielt die Situationen nach, die bisher Desyncs
 verursacht haben, ohne dass jemand am Rechner sitzt. Gestartet wird er mit
-`gitlab\selbsttest.ps1` (PowerShell):
+`scripts\selbsttest.ps1` (PowerShell):
 
 ```
 .\selbsttest.ps1 -Spielstand "C:\Pfad\Karte.SV5"
@@ -2008,7 +2011,7 @@ cmake/vcpkg-triplets/x64-windows-openal.cmake        OpenAL als DLL mit statisch
 thirdparty/CMakeLists.txt                            OpenAL aus build/windows/vcpkg_openal, wenn vorhanden
 src/OpenLoco/CMakeLists.txt                          neue Quellen; OpenAL32.dll nach dem Bauen neben die exe
 distribution/multiplayer/LIZENZEN/                   Lizenztexte der Bibliotheken (Quelle für build\windows\Release\LIZENZEN)
-gitlab/build-auffrischen.cmd, gitlab/release.ps1     OpenAL32.dll und LIZENZEN mitnehmen
+scripts/gemeinsam.ps1, scripts/release.ps1          Spielpaket mit OpenAL32.dll und LIZENZEN (früher gitlab/build-auffrischen.cmd)
 src/OpenLoco/src/Ui/Windows/ModManager.cpp          Mod-Verwaltung (Liste, Zustand, Löschen; MOD-MANAGER, MOD-DELETE)
 src/OpenLoco/src/Ui/Windows/Error.cpp                Chat-Popup (openChatMessage)
 src/OpenLoco/src/Ui/Dropdown.cpp/.h                  setItemPainter (eigene Zeichnung je Eintrag)
@@ -2048,7 +2051,7 @@ src/OpenLoco/src/Network/NetworkClient.cpp/.h        Szenen-Flag, Resync, CMD-MI
 src/OpenLoco/src/Network/NetworkServer.cpp/.h        Mod-Abgleich und sendStateToClient, RESYNC-EXPORT, Zeitungsmeldung beim Gehen des Clients, runGameCommands(completedTick), Ping mit Tick-Ende-Zufall, Ergebnis im Paket, Join-Index, Diagnose, Absender je Befehl (by=)
 src/OpenLoco/src/S5/S5.cpp                           Speichern ohne Schreibrecht: false statt Absturz
 src/OpenLoco/src/Network/Packet.h                    PongPacket, result im GameCommandPacket, chatText (Nullterminator), ModListPacket, RequestStatePacket Phase 1
-src/OpenLoco/src/Network/MultiplayerVersion.h        Mehrspieler-Version, geschrieben von gitlab/release.ps1 (seit v3.5 unabhängig von der Netzwerkversion)
+src/OpenLoco/src/Network/MultiplayerVersion.h        Mehrspieler-Version, geschrieben von scripts/release.ps1 (seit v3.5 unabhängig von der Netzwerkversion)
 src/OpenLoco/src/Ui/Windows/TitleVersion.cpp         Mehrspieler-Version und „(Netz N)" im Titelbildschirm
 src/OpenLoco/src/Network/DesyncReport.cpp           Desync-Bericht als Zip (DESYNC-REPORT)
 src/OpenLoco/src/Ui/Windows/ChatWindow.cpp          Chat-Verlauf (WindowType::chat = 64)
@@ -2090,10 +2093,14 @@ data/language/en-GB.yml, de-DE.yml                   Texte 2438-2499
 
 ## Bauen und testen
 
-Visual Studio 2022, Konfiguration **Release / x64**, Build Solution. Ergebnis
-landet in `build\windows\Release`. CMake kopiert `data` bei jedem Build dorthin
-— wer die exe woandershin kopiert, muss `data` mitnehmen, sonst fehlen
-Sprachtexte.
+Visual Studio 2022, Konfiguration **Release / x64**. Gebaut wird mit
+`scripts\build.ps1` aus `engine\` nach `C:\OL\_lokal\build\windows` (außerhalb von
+Git; der Ort steht in `scripts\gemeinsam.ps1`, umstellbar über `OPENLOCO_LOKAL`).
+Beim ersten Mal richtet das Skript CMake ein (`cmake --preset windows -B …`, vcpkg holt
+die Bibliotheken) und installiert OpenAL Soft als DLL. Danach baut es und stellt das
+spielbare Spiel samt `BUILD-INFO.txt` nach `C:\OL\_lokal\verteilung\aktuell` – dorthin
+zeigt die Desktop-Verknüpfung. Läuft das Spiel von dort, meldet es das und lässt den
+Ordner stehen. `-Neu` richtet CMake neu ein, `-NurBauen` lässt den Spielordner aus.
 
 Zum Testen zwei Instanzen auf einem Rechner: `allow_multiple_instances: true`
 in `%AppData%\Roaming\OpenLoco\openloco.yml`.
@@ -2107,32 +2114,26 @@ Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
 Netzwerkversion ist **17** — ältere Builds werden beim Verbinden abgelehnt.
 
-**OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
-fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
-
-```
-cd C:\OL\OpenLoco-master\build\windows
-_deps\vcpkg-src\vcpkg.exe install openal-soft:x64-windows-openal --classic --overlay-triplets=C:\OL\OpenLoco-master\cmake\vcpkg-triplets --x-install-root=C:\OL\OpenLoco-master\build\windows\vcpkg_openal
-```
-
-Liegt dieser Ordner vor, nimmt `thirdparty/CMakeLists.txt` OpenAL von dort
-(`OpenAL_DIR` erzwungen, sonst gewänne der zwischengespeicherte Pfad zur
-statischen Fassung), und `src/OpenLoco/CMakeLists.txt` kopiert
-`OpenAL32.dll` nach dem Bauen neben die exe. Fehlt er, wird wie früher
-statisch gelinkt — dann fehlt aber die DLL, und `build-auffrischen.cmd`
-bricht ab.
+**OpenAL als DLL (seit v4.0).** `build.ps1` erledigt das selbst, wenn
+`…\build\windows\vcpkg_openal` fehlt: `vcpkg install openal-soft:x64-windows-openal`
+mit dem Triplet aus `engine\cmake\vcpkg-triplets`. Liegt der Ordner vor, nimmt
+`engine\thirdparty\CMakeLists.txt` OpenAL von dort (`OpenAL_DIR` erzwungen, sonst
+gewänne der zwischengespeicherte Pfad zur statischen Fassung), und
+`engine\src\OpenLoco\CMakeLists.txt` kopiert `OpenAL32.dll` nach dem Bauen neben die
+exe. Fehlt er, wird statisch gelinkt – dann fehlt die DLL, und `build.ps1` bricht beim
+Zusammenstellen des Spielordners ab.
 
 **Achtung, Projektdateien:** Ändert sich eine `CMakeLists.txt` (z. B. neue
 Quelldatei), lässt `ZERO_CHECK` beim nächsten Bauen CMake laufen, und die
-`.vcxproj`-Dateien unter `build\windows\src` werden **neu erzeugt**. Was nur
-dort von Hand eingetragen war, ist dann weg (am 24.11.2026 so mit der
-ersten OpenAL-Umstellung passiert). Einstellungen gehören in die
-CMake-Dateien.
+`.vcxproj`-Dateien im Bau-Ordner werden **neu erzeugt**. Was nur dort von Hand
+eingetragen war, ist dann weg (am 24.11.2026 so mit der ersten OpenAL-Umstellung
+passiert). Einstellungen gehören in die CMake-Dateien.
 
-Das Auslieferungspaket liegt in `build\windows\Release` (LIESMICH.txt,
-LICENSE.txt, CONTRIBUTORS.md, RECHTE.txt, SETUP\openloco.yml, seit v4.0
-OpenAL32.dll und LIZENZEN\). Zweitkopien der Textdateien, die ein Clean
-überleben, in `distribution\multiplayer\`.
+Das Spielpaket stellt `scripts\gemeinsam.ps1` (`New-Spielordner`) zusammen: exe,
+Konsolen-exe, pdb, OpenAL32.dll und `data\` aus dem Bau, dazu aus `distribution\`
+`LIESMICH.txt`, `RECHTE.txt`, `LIZENZEN\` und `openloco.yml` (als `SETUP\`), aus
+`engine\` `LICENSE` (als `LICENSE.txt`) und `CONTRIBUTORS.md`. Die Spieler-Anleitung
+gibt es nur noch einmal, in `distribution\LIESMICH.txt`.
 
 ---
 
@@ -2161,27 +2162,27 @@ Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im
 Titelbildschirm und als `MP-VERSION` im Log. Zwischen zwei Releases heißt der
 lokale Stand `vX.Y-dev`.
 
-**Zwei Repositories, klare Aufteilung (Wunsch des Nutzers, 27.11.2026):**
-`rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privat) enthält **alles**:
-seit v4.5 den kompletten Quellcode unter `quellcode\` (gespiegelt von
-`gitlab\quellcode-spiegeln.ps1`, das `release.ps1` vor jedem Commit aufruft:
-`src`, `data`, `cmake`, `thirdparty`, `distribution`, `scripts` und die
-Projektdateien, ohne `build\`), dazu Unterlagen, Skripte, Build und je
-Version ein GitHub-Release mit Zip und pdb. `Rednaxela2402/OpenLoco-Netplay`
-(für Mitspieler) enthält **nur das Spielbare**: Releases mit Spiel-Zip, ohne
-Code, pdb und Unterlagen. Für das Release im Arbeits-Repository braucht `gh`
-Zugriff auf dieses Repository; seit 27.11.2026 hat der Token ihn, und
-v3.9–v4.5 wurden dort nachgetragen (Zip aus der Verteilung, pdb aus
-`C:\OL\pdb-archiv`).
+**Ein Repository für alles (Monorepo, seit 04.12.2026, Wunsch des Nutzers).**
+`rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privat), lokal
+`C:\OL\OpenLoco-Workspace`, enthält Quellcode (`engine\`), Mods, Unterlagen, Entwürfe,
+Skripte und Vorlagen – aber keine Bau-Ergebnisse mehr (bis v4.11 lag `gitlab\build`
+mit exe und pdb im Repository, daher die 45 MB Historie). Davor gab es pro Ausgabe
+einen Quellordner mit einem `gitlab\`-Unterordner, und `quellcode-spiegeln.ps1`
+kopierte den Code vor jedem Commit nach `gitlab\quellcode\`; die alten Ordner liegen
+eingefroren unter `C:\OL\_lokal\archiv-alt`. Zweige: `main` = Netplay Edition,
+`v1` = die eingefrorene öffentliche V1.0 (Tag `v1.0`).
 
-Veröffentlicht wird ausschließlich mit `gitlab\release.ps1` (siehe
-`README.md`): bauen, Selbsttest, Commit, Tag, Push nach
-`github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-` (privates
-Arbeits-Repository) und GitHub-Release mit Spiel-Zip im
-**Verteilungs-Repository** aus `gitlab\verteilung-repo.txt` (Abschnitt 22).
-v3.3–v3.8 hatten die pdb in der Zip, ab v3.9 nicht mehr; sie liegt lokal unter
-`C:\OL\pdb-archiv\vX.Y`. Release-Notizen sind der Abschnitt
-`## Unveröffentlicht` aus `CHANGELOG.md`.
+`Rednaxela2402/OpenLoco-Netplay` (für Mitspieler, Name in
+`scripts\verteilung-repo.txt`) enthält **nur das Spielbare**: Releases mit Spiel-Zip,
+ohne Code, pdb und Unterlagen. Das private Repository bekommt je Version dasselbe
+Release mit pdb. `rednaxela24/OpenLoco-Multiplayer` ist die öffentliche V1.0
+(Abschnitt 34 im Zweig `v1`), eingefroren.
+
+Veröffentlicht wird ausschließlich mit `scripts\release.ps1` und nur nach ausdrücklichem
+OK des Nutzers: bauen, Selbsttest, Spielpaket nach `C:\OL\_lokal\verteilung\vX.Y`, pdb
+und exe nach `C:\OL\_lokal\pdb-archiv\vX.Y`, Commit, Tag, Push, GitHub-Releases.
+v3.3–v3.8 hatten die pdb in der Zip, ab v3.9 nicht mehr. Release-Notizen sind der
+Abschnitt `## Unveröffentlicht` aus `CHANGELOG.md`.
 
 ---
 

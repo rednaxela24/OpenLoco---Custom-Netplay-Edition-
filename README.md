@@ -1,93 +1,46 @@
 # OpenLoco – Custom Netplay Edition
 
-Da der offizielle Hauptzweig von OpenLoco bis heute keinen eigenen
-Mehrspielermodus bietet, wurde in diesem Projekt auf Basis einer früheren
-OpenLoco-Version ein komplett neuer Multiplayer-Modus entwickelt und integriert.
+OpenLoco mit einem selbst gebauten Zwei-Spieler-Modus und eigenen Extras (Tag und Nacht mit
+Lichtern, Routen-Manager, Hauptquartier mit Vorteilen, eigene Musik, Städtelisten und mehr).
+Zwei Spieler teilen sich **eine** Firma und damit auch das Geld, und beide dürfen bauen.
 
-Zwei Spieler teilen sich **eine** Firma und damit auch das Geld, und beide
-dürfen bauen, ohne dass der Host etwas freigeben muss.
+Dies ist das **private Arbeits-Repository** und seit dem 04.12.2026 ein Monorepo: Quellcode,
+Mods, Unterlagen, Entwürfe und Skripte liegen hier zusammen. Gespielt wird mit den Zips aus
+den Releases; Mitspieler bekommen sie aus dem Verteilungs-Repository
+(`scripts\verteilung-repo.txt`), ohne Code.
 
-## Nur spielen wollen
-
-Unter **Releases** (rechts auf der Repository-Seite) liegt jede Version als
-`OpenLoco-Mehrspieler-vX.Y.zip`. Herunterladen, entpacken, `LIESMICH.txt`
-folgen. Ältere Versionen bleiben dort ebenfalls zum Download.
-
-- Alle Mitspieler brauchen **dieselbe Netzwerkversion**. Sie steht im
-  Titelbildschirm in Klammern: „Multiplayer v3.7 (Netz 5)". Abweichende
-  Netzwerkversionen werden beim Verbinden abgelehnt. Bis v3.4 war das Netz 3,
-  v3.5 und v3.6 hatten Netz 4, ab v3.7 ist es Netz 5. Am sichersten spielen
-  alle mit genau demselben Release.
-- Welche Version läuft, steht unten links im Titelbildschirm
-  („Multiplayer v3.7 (Netz 5)") und in den ersten Zeilen jedes Logs
-  (`MP-VERSION`).
-- Nicht enthalten sind die Originaldaten von Chris Sawyer's Locomotion. Die
-  braucht jeder Mitspieler selbst (GOG oder Steam).
-
-## Inhalt dieses Repositorys
+## Aufbau
 
 | Pfad | Zweck |
 |---|---|
-| `build\` | Der fertige Build des jeweiligen Stands. Anleitung in `build\LIESMICH.txt`. |
-| `build\BUILD-INFO.txt` | Version, Baudatum, und ob die Programmdatei zum Quellstand passt. |
-| `MULTIPLAYER-STAND.md` | Der Arbeitsstand: Grundprinzip, alle behobenen Fehler mit Begründung, Diagnose-Marker, Selbsttest, geänderte Dateien, offene Punkte. Das Hauptdokument. |
+| `engine\` | Der C++-Quellcode (OpenLoco + Mehrspieler + Extras), CMake-Projekt. |
+| `mods\custom-buildings\` | Eigene Gebäude-Objekte mit Vorschauen und Python-Werkzeugen. |
+| `docs\MULTIPLAYER-STAND.md` | Das Hauptdokument: Grundprinzip des Netzwerkcodes, jeder behobene Fehler mit Begründung, Log-Marker, Selbsttest, offene Punkte. |
+| `docs\ENTWICKLER.md` | Bauen, testen, veröffentlichen – der Einstieg. |
+| `docs\entwuerfe\` | Konzepte und Symbol-Entwürfe, mit den Generatoren dazu. |
+| `scripts\` | `build.ps1`, `selbsttest.ps1`, `release.ps1` (und `gemeinsam.ps1` mit allen Pfaden). |
+| `distribution\` | Vorlagen fürs Spielpaket: `LIESMICH.txt` (Spieler-Anleitung), `openloco.yml`, Lizenzen. |
 | `CHANGELOG.md` | Was sich in welcher Version geändert hat. Oben `Unveröffentlicht`, darunter die Releases. |
-| `selbsttest.ps1` | Startet Host und Client, spielt die bekannten Desync-Fälle durch, vergleicht beide Welten. |
-| `release.ps1` | Veröffentlicht eine neue Version (siehe unten). |
-| `build-auffrischen.cmd` | Kopiert den aktuellen Build aus `..\build\windows\Release` hierher. |
+| `CLAUDE.md` | Arbeitsregeln und Ordner-Karte. |
 
-Dies ist das **private Arbeits-Repository**; es wird nicht geteilt. Geteilt
-wird ein eigenes Verteilungs-Repository, das nur die Spiel-Zips und die
-Lizenztexte enthält (siehe `MULTIPLAYER-STAND.md`, Abschnitt 22).
+Bau-Ergebnisse, Symboldateien und Release-Pakete liegen **nicht** im Repository, sondern
+unter `C:\OL\_lokal\` (siehe `CLAUDE.md`).
 
-Die Symboldatei `OpenLoco.pdb` wird ab v3.9 nicht mehr weitergegeben. Die zu
-jedem Release passende liegt lokal unter `C:\OL\pdb-archiv\vX.Y`; mit ihr
-lassen sich die `[exe+0x…]`-Angaben in Absturzberichten auflösen.
+## Schnellstart
 
-Der Quellcode liegt lokal unter `C:\OL\OpenLoco-master` und ist nicht Teil
-dieses Repositorys.
+```
+.\scripts\build.ps1                       # bauen; das Spiel liegt danach in C:\OL\_lokal\verteilung\aktuell
+.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\oiloasis_2026-11-23.SV5"
+.\scripts\release.ps1 -Probelauf          # alles prüfen, nichts veröffentlichen
+```
 
-## Eine neue Version veröffentlichen
+Mehr in `docs\ENTWICKLER.md`.
 
-    .\release.ps1              # bauen, Selbsttest, committen, taggen, pushen, Release
-    .\release.ps1 -Probelauf   # nur bauen und testen
+## Zweige und Versionen
 
-Das Skript
+- `main` – die Netplay Edition (v4.x). Releases als Tags `v3.1` … `v4.12` …
+- `v1` – die eingefrorene öffentliche **V1.0** (Original-OpenLoco plus Mehrspieler, ohne
+  Extras, Tag `v1.0`, öffentlich unter `rednaxela24/OpenLoco-Multiplayer`).
 
-1. bestimmt die nächste Nummer: höchster Tag `vX.Y` → `vX.Y+1` (neue
-   Hauptnummer nur mit `-Hauptversion N`),
-2. nimmt den Abschnitt `## Unveröffentlicht` aus `CHANGELOG.md` als
-   Release-Notizen (bricht ab, wenn er leer ist),
-3. schreibt die Nummer ins Spiel, baut Release/x64 und lässt den Selbsttest
-   laufen — schlägt der fehl, wird nichts veröffentlicht,
-4. frischt `build\` und `BUILD-INFO.txt` auf, committet, setzt den Tag und
-   pusht,
-5. archiviert pdb und exe unter `C:\OL\pdb-archiv\vX.Y` und legt das
-   GitHub-Release mit der Spiel-Zip (ohne pdb, ohne `BUILD-INFO.txt`) im
-   Verteilungs-Repository aus `verteilung-repo.txt` an.
-
-Einmalig nötig auf dem Rechner, der veröffentlicht:
-
-- **Push:** Deploy Key dieses Repositorys, SSH-Alias `github-openloco` in
-  `%USERPROFILE%\.ssh\config` (Remote:
-  `git@github-openloco:rednaxela24/OpenLoco---Custom-Netplay-Edition-.git`).
-- **Releases:** `gh auth login` mit einem Fine-grained Token, das nur für
-  dieses Repository gilt und *Contents: Read and write* hat. Ohne ihn
-  entstehen nur Tags, keine Release-Seiten.
-
-## Pflege
-
-Die Unterlagen werden **bei jeder Codeänderung** mitgeführt, nicht erst vor
-dem Veröffentlichen. Die Regeln dazu stehen in `..\CLAUDE.md` im Projektstamm.
-Wer hier etwas liest, das nicht mehr stimmt, korrigiert es sofort — ein
-veralteter Stand ist schlimmer als keiner, weil ihm jemand glaubt.
-
-## Einstieg für neue Mitarbeitende
-
-1. `MULTIPLAYER-STAND.md` von vorn lesen, mindestens bis einschließlich des
-   Abschnitts über die Diagnose-Marker.
-2. Den Abschnitt „Offen" ansehen — Punkt 1 ist jeweils das, was als Nächstes
-   ansteht.
-3. Quelle besorgen, in Visual Studio 2022 als **Release / x64** bauen und
-   einmal `selbsttest.ps1` laufen lassen. Wer die Logs beider Seiten einmal
-   verglichen hat, versteht den Rest des Dokuments deutlich schneller.
+Ob zwei Builds zusammen spielen, entscheidet allein die Netzwerkversion („(Netz N)" im
+Titelbildschirm). Aktuell: Netplay Edition 17, V1.0 16.
