@@ -174,6 +174,12 @@ function Get-EchteAbweichungen($logDatei, [int]$animationen = -1) {
             $offset = [int]$Matches[1]
             if ($typ -match '^Elements\[') { continue }   # Kachelelemente: Urteil erst mit LHS/RHS
             if ($lokaleFelder -contains $typ -or $typ -match '^waves') { continue }
+            # Schwebende Geldbetraege (MoneyEffect, eigener Entity-Bereich nullMoney): reine
+            # Anzeige, aber im Spielstand. Ohne Ortsangabe entstehen sie in der Mitte der eigenen
+            # Kamera (CompanyManager::spendMoneyEffect), danach wackeln sie je nach eigener
+            # Kameradrehung (MoneyEffect::update). Schwebt beim Speichern gerade einer, stehen
+            # Position und Belegung auf beiden Rechnern verschieden. Probelauf 04.12.2026.
+            if ($typ -match '^ENTITY \[\d+\] EFFECT (WINDOW_CURRENCY|RED_GREEN_CURRENCY)$') { continue }
             # Animationen hinter numMapAnimations sind Reste, die das Spiel mit Kopien des
             # letzten Eintrags fuellt; nach einem Resync baut der Client sie beim Laden neu
             # (IndustryManager::createAllMapAnimations), der Host nicht. Nur diese Slots.
