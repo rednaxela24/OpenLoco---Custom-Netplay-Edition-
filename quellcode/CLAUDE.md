@@ -62,8 +62,8 @@ rekonstruieren kann.
   `C:\OL\OpenLoco-Erweitert`, dessen `gitlab\` ein Worktree dieses
   Repositorys auf dem Zweig `erweitert` ist. Mehrspieler-Fixes gehören in
   beide Ordner. Netzwerkversionen dürfen sich nie überschneiden: V1.0 hat 16,
-  die Reihe mit Extras 15; die nächste Protokolländerung in irgendeiner Reihe
-  nimmt 17.
+  die Reihe mit Extras seit v4.12 die 17; die nächste Protokolländerung in
+  irgendeiner Reihe nimmt 18.
 - **Versionen** zählen die Releases weiter: `v1.0` → `v1.1` → … Seit v3.5 hängen
   sie **nicht** mehr an der Netzwerkversion (Wunsch des Nutzers). Ob zwei Builds
   zusammen spielen können, entscheidet allein `kNetworkVersion`; der
@@ -93,7 +93,7 @@ rekonstruieren kann.
   (`GameCommands::WorldSimulationScope`). Nur echte Spielereingaben werden
   repliziert. Wer das verletzt, baut einen Desync.
 - **Protokolländerungen** erfordern eine Erhöhung von `kNetworkVersion` in
-  `Network.h`. Aktuell **16** (seit V1.0; die nächste in beiden Reihen ist 17). Die Versionsnummer bleibt davon
+  `Network.h`. Aktuell **16** (seit V1.0; die Reihe mit Extras hat seit v4.12 die 17, die nächste ist 18). Die Versionsnummer bleibt davon
   unberührt.
 - Neue Diagnoseausgaben bekommen ein eindeutiges Präfix im Stil der
   vorhandenen (`CMD-MISMATCH`, `GHOST-SWEEP`, `TICK-SLOW`, …) und werden in
