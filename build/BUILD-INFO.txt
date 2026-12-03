@@ -9,11 +9,12 @@ Arbeitsordner  : C:\OL\OpenLoco-Erweitert (seit 03.12.2026; C:\OL\OpenLoco-maste
 Netzwerkversion: 15 (unveraendert seit v4.11, spielt also mit v4.11 zusammen;
                  im Titelbildschirm als "(Netz 15)" neben der Version)
 
-Neueste Quelldatei: OpenLoco\src\Ui\Windows\ToolbarTop.cpp (03.12.2026)
+Neueste Quelldatei: OpenLoco\src\Ui\Windows\RouteManager.cpp (03.12.2026)
 
 STAND: AKTUELL - die Programmdatei ist neuer als jede Quelldatei.
 
-Seit v4.11 geaendert: Routen-Manager als Dropdown mit neuem Logo (nur Oberflaeche).
+Seit v4.11 geaendert: Routen-Manager als Dropdown mit neuem Logo, Auswahl wird beim
+Oeffnen und Typwechsel zurueckgesetzt (nur Oberflaeche).
 
 Selbsttest: NICHT GELAUFEN - nur Oberflaeche geaendert, kein Netzwerk- oder
 Simulationscode. Das Dropdown ist noch von niemandem im Spiel angeklickt worden.

@@ -1056,6 +1056,12 @@ nicht.
   Fenster). Die Hover-Ausnahme in `onMouseHover` ist entfallen. Neues Logo
   `kRouteManagerIcon` (Liniennetz-Schild, rot/gelb/grün), der Knopf sinkt bei offenem
   Menü einen Pixel ein wie die Spielknöpfe. Reine Oberfläche, keine Netzwerkänderung.
+  Dabei (Review 03.12.2026) behoben: Die Auswahl `_selected`/`_template` liegt in
+  statischen Variablen. `refreshRows` warf nur IDs weg, die gar kein eigenes Fahrzeug mehr
+  sind; nach dem Laden eines anderen Spielstands konnte eine ID aber ein *anderes* eigenes
+  Fahrzeug bezeichnen, und ein Typwechsel über das neue Menü ließ die alte Auswahl
+  unsichtbar stehen. Jetzt leert `open()` die Auswahl bei neuem Fenster und bei
+  Typwechsel, wie es der Filterknopf schon tat.
 
 - **Routen verwalten** (v4.9, `Ui/Windows/RouteManager.cpp`, Knopf in der
   oberen Leiste links neben „Fahrzeuge" mit Pixel-Symbol `kRouteManagerIcon`

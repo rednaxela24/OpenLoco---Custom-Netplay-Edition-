@@ -13,6 +13,10 @@ den Abschnitt in die Versionsnummer um.
   Fahrzeugbild und der Anzahl; jeder öffnet den Routen-Manager gleich mit dieser Auswahl.
   Neues Logo: ein blaues Liniennetz-Schild mit drei Haltestellen. Das Fenster heißt jetzt
   „Routen-Manager".
+- **Routen-Manager: Auswahl wird zurückgesetzt,** wenn das Fenster neu aufgeht oder über
+  das Menü eine andere Fahrzeugart gewählt wird. Vorher konnte eine alte Auswahl unsichtbar
+  bestehen bleiben (z. B. nach dem Laden eines anderen Spielstands), und „Ausgewählte
+  löschen" hätte auch Routen von Fahrzeugen gelöscht, die gerade gar nicht angezeigt wurden.
 
 ## v4.11 - 2026-12-01
 
