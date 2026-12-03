@@ -24,6 +24,11 @@ namespace OpenLoco::GameCommands
             return kFailure;
         }
         setPosition(head->position);
+        // v4.12: only the owner may clear a route, as with every original vehicle command.
+        if (!sub_431E6A(head->owner))
+        {
+            return kFailure;
+        }
         if (!(flags & Flags::apply))
         {
             return 0;
@@ -63,6 +68,11 @@ namespace OpenLoco::GameCommands
         if (head->owner != source->owner)
         {
             setErrorText(StringIds::stationOwnedByAnotherCompany);
+            return kFailure;
+        }
+        // v4.12: and the vehicles must belong to the company giving the command.
+        if (!sub_431E6A(head->owner))
+        {
             return kFailure;
         }
 

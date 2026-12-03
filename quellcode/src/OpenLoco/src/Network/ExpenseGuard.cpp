@@ -21,6 +21,33 @@ namespace OpenLoco::Network::ExpenseGuard
         bool _singleNoticeShown = false;
     }
 
+    static void rollMonth()
+    {
+        const int32_t monthKey = getCurrentYear() * 12 + static_cast<int32_t>(getCurrentMonth());
+        if (monthKey != _monthKey)
+        {
+            _monthKey = monthKey;
+            _spentThisMonth = 0;
+            _monthlyLimitAccepted = false;
+            _singleNoticeShown = false;
+        }
+    }
+
+    void recordExecuted(uint32_t command, uint32_t result)
+    {
+        if (result == GameCommands::kFailure || command == static_cast<uint32_t>(GameCommands::GameCommand::changeLoan))
+        {
+            return;
+        }
+        const auto cost = static_cast<int32_t>(result);
+        if (cost <= 0)
+        {
+            return;
+        }
+        rollMonth();
+        _spentThisMonth += cost;
+    }
+
     bool confirm(uint32_t command, uint32_t queryResult)
     {
         if (queryResult == GameCommands::kFailure)
@@ -34,14 +61,7 @@ namespace OpenLoco::Network::ExpenseGuard
             return true;
         }
 
-        const int32_t monthKey = getCurrentYear() * 12 + static_cast<int32_t>(getCurrentMonth());
-        if (monthKey != _monthKey)
-        {
-            _monthKey = monthKey;
-            _spentThisMonth = 0;
-            _monthlyLimitAccepted = false;
-            _singleNoticeShown = false;
-        }
+        rollMonth();
 
         const auto& cfg = Config::get();
         StringId question = StringIds::null;
@@ -76,7 +96,8 @@ namespace OpenLoco::Network::ExpenseGuard
             }
         }
 
-        _spentThisMonth += cost;
+        // Not added here any more (v4.12): the query only says what the command would cost.
+        // recordExecuted() adds it once the command has really run.
         return true;
     }
 }

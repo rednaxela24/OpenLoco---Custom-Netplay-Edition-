@@ -46,6 +46,11 @@ namespace OpenLoco::Network
         std::mutex _chatMessageQueueSync;
 
         std::vector<std::unique_ptr<NetworkConnection>> _incomingConnections;
+        // v4.12: the receive thread looks clients up here (onReceivePacket) while the main
+        // thread adds and removes them. Every change to the list and every lookup from the
+        // receive thread holds this lock; the main thread's own loops need none, because only
+        // the main thread ever changes the list.
+        std::mutex _clientsSync;
         std::vector<std::unique_ptr<Client>> _clients;
         std::queue<ChatMessage> _chatMessageQueue;
         client_id_t _nextClientId = 1;

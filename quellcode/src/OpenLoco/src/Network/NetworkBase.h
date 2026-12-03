@@ -3,6 +3,7 @@
 #include "Network.h"
 #include "Packet.h"
 #include "Socket.h"
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <thread>
@@ -13,7 +14,8 @@ namespace OpenLoco::Network
     {
     private:
         std::thread _receivePacketThread;
-        bool _endReceivePacketLoop{};
+        // Written by the main thread, read by the receive thread.
+        std::atomic<bool> _endReceivePacketLoop{};
         bool _isClosed{};
 
         void receivePacketLoop();

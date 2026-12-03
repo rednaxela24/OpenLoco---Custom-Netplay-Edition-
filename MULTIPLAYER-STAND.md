@@ -982,6 +982,58 @@ an Ort und Stelle zum echten Fahrzeug werden, dort bleibt das Original).
 32) passen ins Bild – dort fehlen die Client-Spielstände, belegt ist es
 nicht.
 
+### 34. Review und Härtung (v4.12, 03.12.2026, Netzwerkversion 17)
+
+Review der Netplay Edition nach dem v1.0-Umbau, dazu eine vom Nutzer eingebrachte
+Härtungsliste („Phase 1"). Jede Angabe gegen den Code geprüft, nicht übernommen:
+
+- **Spielerliste zwischen zwei Threads.** `NetworkBase::receivePacketLoop` läuft in einem
+  eigenen Thread und ruft `NetworkServer::onReceivePacket` → `findClient` auf, also eine
+  Schleife über `_clients`. Der Haupt-Thread fügt dort Spieler an (`createNewClient`, aus
+  `processIncomingConnections`) und löscht sie (Zeitüberschreitung, `SYS BYE`). Ein Paket
+  genau in diesem Moment las einen umkopierten Vektor oder einen gerade zerstörten `Client`.
+  Selten (nur beim Kommen und Gehen), aber ein echter Absturz. **Lösung:** `_clientsSync`;
+  der Empfangs-Thread hält ihn beim Nachschlagen und beim Übergeben an die Verbindung, der
+  Haupt-Thread bei jeder Änderung der Liste. Schleifen im Haupt-Thread brauchen ihn nicht,
+  weil nur er die Liste ändert. Der Empfangs-Thread gibt die Sperre frei, bevor er die von
+  `_incomingConnectionsSync` nimmt, denn der Haupt-Thread nimmt beide in umgekehrter
+  Reihenfolge (`processIncomingConnections` → `createNewClient`). **Bewusst nicht
+  umgesetzt** wurde der Vorschlag, die ganze Verarbeitung samt Bestätigungen (ACK) in den
+  Haupt-Thread zu legen: ACKs gingen dann nur noch einmal pro Bild hinaus und stünden bei
+  jedem langen Bild (Speichern, Laden, Weltexport) still. Genau sofortige ACKs haben die
+  Ladezeiten aus Abschnitt 20 gerettet. Dazu: `_endReceivePacketLoop` und
+  `_timeOfLastReceivedPacket` sind `std::atomic`, beide werden über Threads hinweg gelesen.
+- **Mindestgröße je Paket** (`Packet.h` `minimumPayload`/`payloadOf`). Der Client las sieben
+  Paketarten ungeprüft. Die Liste schlug `sizeof(T)` als Grenze vor; das hätte Chat,
+  Mod-Liste und Weltdaten verworfen, denn die gehen nur so lang über die Leitung wie ihr
+  Inhalt. Jetzt zählen für sie nur die festen Felder vor dem variablen Teil.
+- **Weltdaten-Paket:** `dataSize` kam ungeprüft aus dem Netz, `assign` las damit bis zu 4 GB
+  hinter das Paket. Jetzt auf den Puffer begrenzt, Log `NET-BAD-PACKET`. Stand nicht in der
+  Liste.
+- **Doppelte Befehle:** Die zwei `assert` in `receiveGameCommandPacket` sind im Release-Bau
+  abgeschaltet; ein verspäteter Befehl landete dann ein zweites Mal in der Warteschlange.
+  Jetzt verworfen mit `CMD-DROP`.
+- **Chat-Länge** beim Senden (Client) und Weiterleiten (Host) auf 2047 Zeichen begrenzt; die
+  Weiterleitung las bei voller Länge ein Byte über den Puffer.
+- **Startwerte** der vier Zähler in `NetworkClient.h`, doppeltes `remove_if` in
+  `removedTimedOutClients` entfernt.
+- **`vehicleReplace`** prüft den Verkauf jetzt vor dem Kauf. Vorher: Kauf, Fahrplan, dann
+  Verkauf; scheiterte der Verkauf erst bei der Ausführung (Fahrzeug wieder losgefahren),
+  blieben beide Fahrzeuge, beide bezahlt.
+- **`vehicleOrdersCopy`** (auch „Route löschen") prüft mit `sub_431E6A` den Eigentümer, wie
+  jeder Original-Fahrzeugbefehl. Die Oberfläche bot nur eigene Fahrzeuge an, der Befehl
+  selbst hätte aber auch KI-Fahrzeuge genommen.
+- **Ausgaben-Hinweis** zählt den Monatsbetrag erst, wenn der eigene Befehl wirklich gelaufen
+  ist (`ExpenseGuard::recordExecuted`, aus beiden Ausführungsstellen neben
+  `Activity::onCommandExecuted`). Vorher zählte schon die Abfrage beim Klick, auch für
+  Befehle, die dann scheiterten.
+
+**Netzwerkversion 17** (nicht 16: die hat die öffentliche V1.0, die anders rechnet), weil
+`vehicleReplace` und `vehicleOrdersCopy` in Randfällen anders entscheiden als v4.11.
+Phase 2 und 3 der Liste (gemeinsame Befehlsausführung, Steuerkanal statt `SYS`-Chat,
+Spieler-Verwaltung, anpassbares Wiedersenden, Cursor des Mitspielers, Rechte, rollierende
+Weltprüfsumme, Passwort, eigene Firmen) sind Protokolländerungen für eine spätere 4.x.
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -1819,6 +1871,8 @@ lässt sich nur im Vergleich finden.
 | `MP-VERSION` | dritte Zeile jedes Logs: Mehrspieler-Version und Netzwerkversion dieses Builds |
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (seit v4.0 nur noch Industrie, Typ 8) — Verdachtsfall für den nächsten Mismatch |
 | `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
+| `CMD-DROP` | v4.12: ein Befehl kam an, der schon gelaufen ist oder schon in der Warteschlange steht – verspätete Wiederholung, wird verworfen. Einzelne sind harmlos, viele heißen Paketchaos |
+| `NET-BAD-PACKET` | v4.12: ein Weltdaten-Paket gab mehr Daten an, als hineinpassen – beschädigt, gekürzt verarbeitet |
 | `NET-DUP` | einmal pro Minute: so viele Pakete wurden als Duplikat verworfen. Einzelne sind normal (verlorene Bestätigung), Hunderte heißen, dass echte Pakete verloren gehen (Abschnitt 15). Zeigt auch den Teststart `OPENLOCO_NET_SEQ_START` |
 | `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund); beim Szenariostart `N scenario town(s) renamed with '…'` |
 | `MOD-LOAD` | Haken „Eigene Züge (Mods)" beim Szenariostart: wie viele Mod-Fahrzeuge hinzugefügt, schon enthalten oder übersprungen wurden (mit Namen) |
@@ -2044,7 +2098,7 @@ openloco.exe join 127.0.0.1
 
 Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
 Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
-Netzwerkversion ist **15** — ältere Builds werden beim Verbinden abgelehnt.
+Netzwerkversion ist **17** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** Einmalig, oder wenn `build\windows\vcpkg_openal`
 fehlt (dauert gut eine Minute, die Quellen liegen im vcpkg-Downloadordner):
@@ -2084,15 +2138,16 @@ die Spieler keinen Sinn. `release.ps1` nimmt den höchsten Tag `vX.Y` und zählt
 `Y` hoch; eine neue Hauptnummer gibt es nur mit `-Hauptversion N`.
 
 Ob zwei Builds zusammen spielen, entscheidet allein `kNetworkVersion`
-(`Network.h`, derzeit 15). Der Titelbildschirm zeigt sie neben der Version:
+(`Network.h`, derzeit 17). Der Titelbildschirm zeigt sie neben der Version:
 „Multiplayer v3.5 (Netz 4)" (`TitleVersion.cpp`), das Log in der Zeile
 `MP-VERSION`. Achtung: v3.4 (Netz 3), v3.5/v3.6 (Netz 4) und der Stand
 danach (Netz 5, Schiffs-Wegsuche; v3.8 Netz 6, Mod-Abgleich; v3.9 Netz 7;
 v4.0–v4.4 Netz 8, Abschnitte 25–27 und Hauptquartier/Marken; v4.5 Netz
 9, HQ-Preis; v4.6 Netz 10, HQ-Grundpreis und Unterhalt; v4.7 Netz 11,
 KI am Kartenrand; v4.8 Netz 12, Autotilgung als Befehl; v4.9 Netz 13, Route
-löschen per vehicleOrdersCopy; v4.10 Netz 14, Auftrags-Offsets geprüft; ab v4.11 Netz 15, Vorschauen
-ohne Wirkung auf Straße/Zäune, Klonen ohne Route) spielen jeweils
+löschen per vehicleOrdersCopy; v4.10 Netz 14, Auftrags-Offsets geprüft; v4.11 Netz 15, Vorschauen
+ohne Wirkung auf Straße/Zäune, Klonen ohne Route; ab v4.12 Netz 17, Härtung; die 16 ist
+die öffentliche V1.0) spielen jeweils
 **nicht** zusammen.
 
 Die Nummer steht in `Network/MultiplayerVersion.h`, erscheint unten links im

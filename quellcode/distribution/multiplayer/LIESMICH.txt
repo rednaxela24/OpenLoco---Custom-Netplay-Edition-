@@ -31,7 +31,7 @@ Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
 Titelbildschirm unten links, z.B. "Multiplayer v4.0 (Netz 8)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
 Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
-v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, v4.9 Netz 13, v4.10 Netz 14, ab v4.11 Netz 15). Neue
+v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, v4.9 Netz 13, v4.10 Netz 14, v4.11 Netz 15, ab v4.12 Netz 17). Neue
 Versionen gibt es auf der GitHub-Seite unter "Releases".
 
 Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
@@ -201,8 +201,10 @@ bei Stufe 1 und steigt mit der Firmenleistung hoechstens eine Stufe pro
 Monat (ab 25, 45, 65 und 85 Prozent). Ein Umzug faengt wieder bei Stufe 1
 an. Stufe und Vorteile stehen im Firmenfenster unter "Details".
 
-Routen verwalten: Knopf oben rechts links neben den Fahrzeugen (Klemmbrett
-mit Haltestellen). Liste aller eigenen Fahrzeuge mit ihren Routen; Klick
+Routen-Manager: Knopf oben rechts links neben den Fahrzeugen (blaues Schild
+mit drei Haltestellen). Er klappt wie die anderen Knoepfe ein Menue auf:
+"alle Fahrzeuge" oder eine Fahrzeugart (Zuege, Busse, ...). Das Fenster zeigt
+alle eigenen Fahrzeuge dieser Art mit ihren Routen; Klick
 waehlt aus, Strg+Klick macht ein Fahrzeug zur Vorlage. Dann Routen der
 Auswahl oder alle Routen loeschen, oder die Route der Vorlage auf alle
 gewaehlten Fahrzeuge gleicher Art uebertragen.

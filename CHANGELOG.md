@@ -7,6 +7,20 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+Stabilität im Netzwerk, Fehler aus dem Review und der Routen-Manager als Menü.
+**Netzwerkversion 17:** Host und Mitspieler brauchen beide v4.12.
+
+- **Absturz beim Beitreten oder Verlassen behoben:** Der Host las die Spielerliste in zwei
+  Programmteilen gleichzeitig. Kam genau beim Beitreten oder Gehen eines Spielers ein Paket
+  an, konnte der Host abstürzen. Jetzt ist die Liste dagegen abgesichert.
+- **Beschädigte Pakete werden verworfen** statt gelesen. Ein beschädigtes Weltdaten-Paket
+  beim Beitreten konnte den Mitspieler zum Absturz bringen.
+- **Ein Befehl, der doppelt ankommt, läuft nicht mehr doppelt.**
+- **„Ersetzen durch neues Modell":** Lässt sich das alte Fahrzeug nicht verkaufen (es ist
+  zum Beispiel wieder losgefahren), wird jetzt gar nichts gekauft. Vorher hatte man danach
+  beide Fahrzeuge und hatte beide bezahlt.
+- **Ausgaben-Hinweis:** zählt nur noch, was wirklich ausgegeben wurde. Gescheiterte Befehle
+  ließen den Monatsbetrag zu hoch erscheinen.
 - **Routen-Manager als Menü:** Der Knopf oben rechts klappt jetzt wie alle anderen
   Knöpfe ein Menü auf, auch beim Darüberfahren mit offenem Menü. Oben „Routen-Manager –
   alle Fahrzeuge", darunter je Fahrzeugart (Züge, Busse, LKW, …) ein Eintrag mit dem

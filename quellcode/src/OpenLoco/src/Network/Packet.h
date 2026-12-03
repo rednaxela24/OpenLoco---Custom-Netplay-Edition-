@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstddef>
+#include <type_traits>
+
 #include "GameCommands/GameCommands.h"
 #include "Network.h"
 #include "Objects/Object.h"
@@ -257,4 +260,39 @@ namespace OpenLoco::Network
         client_id_t sender{};
     };
 #pragma pack(pop)
+    // v4.12: the smallest payload a packet of this kind may carry before anything reads it.
+    // Fixed-size packets need their whole struct. Chat, mod list and world chunks are sent
+    // only as long as their content (see their size()), so for them only the fixed fields in
+    // front of the variable tail count - requiring sizeof(T) would throw every one of them
+    // away. A shorter datagram (damaged, or not from this game at all) is dropped.
+    template<typename T>
+    constexpr size_t minimumPayload()
+    {
+        if constexpr (std::is_same_v<T, ModListPacket>)
+        {
+            return offsetof(ModListPacket, headers);
+        }
+        else if constexpr (std::is_same_v<T, RequestStateResponseChunk>)
+        {
+            return offsetof(RequestStateResponseChunk, data);
+        }
+        else if constexpr (std::is_same_v<T, SendChatMessage>)
+        {
+            return offsetof(SendChatMessage, text);
+        }
+        else if constexpr (std::is_same_v<T, ReceiveChatMessage>)
+        {
+            return offsetof(ReceiveChatMessage, text);
+        }
+        else
+        {
+            return sizeof(T);
+        }
+    }
+
+    template<typename T>
+    const T* payloadOf(const Packet& packet)
+    {
+        return packet.header.dataSize >= minimumPayload<T>() ? packet.cast<T>() : nullptr;
+    }
 }

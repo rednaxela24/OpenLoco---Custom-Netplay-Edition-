@@ -46,7 +46,10 @@ namespace OpenLoco::Network
     // refuse offsets that do not start an order - a v13 build would act on them.
     // Bumped to 15 (v4.11): previews no longer block farm fences or crashed cars, and preview
     // vehicles leave the road alone - a v14 build would still diverge on them.
-    constexpr uint16_t kNetworkVersion = 15;
+    // Bumped to 17 (v4.12): vehicleReplace refuses before buying when the old vehicle cannot
+    // be sold, and order copy/clear check the owner - a v4.11 build would act differently in
+    // those cases. 16 is taken by the public V1.0 (a different simulation), so never use it.
+    constexpr uint16_t kNetworkVersion = 17;
 
     void openServer();
     bool joinServer(std::string_view host);

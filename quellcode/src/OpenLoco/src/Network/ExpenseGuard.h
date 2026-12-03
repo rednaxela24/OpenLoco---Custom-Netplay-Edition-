@@ -12,4 +12,7 @@ namespace OpenLoco::Network::ExpenseGuard
     // GameCommands::kFailure). Returns false if the player declined; the command must then
     // not be sent.
     bool confirm(uint32_t command, uint32_t queryResult);
+    // v4.12: this player's own command has run (replicated, on this machine). Only now does
+    // its cost count towards the month - a command that fails on execution costs nothing.
+    void recordExecuted(uint32_t command, uint32_t result);
 }

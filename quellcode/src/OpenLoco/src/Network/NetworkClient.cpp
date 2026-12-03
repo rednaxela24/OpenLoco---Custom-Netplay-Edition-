@@ -5,6 +5,7 @@
 #include "GameState.h"
 #include "Localisation/StringIds.h"
 #include "Activity.h"
+#include "ExpenseGuard.h"
 #include "Logging.h"
 #include "Map/TileManager.h"
 #include "Objects/ObjectIndex.h"
@@ -192,29 +193,48 @@ void NetworkClient::onReceivePacketFromServer(const Packet& packet)
 {
     switch (packet.header.kind)
     {
+        // v4.12: every packet is checked for its minimum size before it is read (Packet.h).
         case PacketKind::connectResponse:
-            receiveConnectionResponsePacket(*reinterpret_cast<const ConnectResponsePacket*>(packet.data));
+            if (auto* p = payloadOf<ConnectResponsePacket>(packet))
+            {
+                receiveConnectionResponsePacket(*p);
+            }
             break;
         case PacketKind::requestStateResponse:
-            receiveRequestStateResponsePacket(*reinterpret_cast<const RequestStateResponse*>(packet.data));
+            if (auto* p = payloadOf<RequestStateResponse>(packet))
+            {
+                receiveRequestStateResponsePacket(*p);
+            }
             break;
         case PacketKind::requestStateResponseChunk:
-            receiveRequestStateResponseChunkPacket(*reinterpret_cast<const RequestStateResponseChunk*>(packet.data));
+            if (auto* p = payloadOf<RequestStateResponseChunk>(packet))
+            {
+                receiveRequestStateResponseChunkPacket(*p);
+            }
             break;
         case PacketKind::modList:
-            if (packet.header.dataSize >= offsetof(ModListPacket, headers))
+            if (auto* p = payloadOf<ModListPacket>(packet))
             {
-                receiveModListPacket(*reinterpret_cast<const ModListPacket*>(packet.data));
+                receiveModListPacket(*p);
             }
             break;
         case PacketKind::receiveChatMessage:
-            receiveChatMessagePacket(*reinterpret_cast<const ReceiveChatMessage*>(packet.data));
+            if (auto* p = payloadOf<ReceiveChatMessage>(packet))
+            {
+                receiveChatMessagePacket(*p);
+            }
             break;
         case PacketKind::ping:
-            receivePingPacket(*reinterpret_cast<const PingPacket*>(packet.data));
+            if (auto* p = payloadOf<PingPacket>(packet))
+            {
+                receivePingPacket(*p);
+            }
             break;
         case PacketKind::gameCommand:
-            receiveGameCommandPacket(*reinterpret_cast<const GameCommandPacket*>(packet.data));
+            if (auto* p = payloadOf<GameCommandPacket>(packet))
+            {
+                receiveGameCommandPacket(*p);
+            }
             break;
         default:
             break;
@@ -354,11 +374,19 @@ void NetworkClient::receiveRequestStateResponseChunkPacket(const RequestStateRes
         auto& rchunk = _requestStateChunksReceived[responseChunk.index];
         if (rchunk.data.size() == 0)
         {
+            // v4.12: the length comes from the wire. Trusted as is, a damaged chunk claiming
+            // more than its buffer made the copy read far past the packet.
+            const size_t chunkSize = std::min<size_t>(responseChunk.dataSize, sizeof(responseChunk.data));
+            if (chunkSize != responseChunk.dataSize)
+            {
+                Logging::warn("NET-BAD-PACKET: world chunk {} claims {} bytes, holds at most {}",
+                    responseChunk.index, responseChunk.dataSize, sizeof(responseChunk.data));
+            }
             rchunk.offset = responseChunk.offset;
-            rchunk.data.assign(responseChunk.data, responseChunk.data + responseChunk.dataSize);
+            rchunk.data.assign(responseChunk.data, responseChunk.data + chunkSize);
             _requestStateReceivedChunks++;
 
-            _requestStateReceivedBytes += responseChunk.dataSize;
+            _requestStateReceivedBytes += static_cast<uint32_t>(chunkSize);
             setStatus("Receiving state: " + std::to_string(_requestStateReceivedBytes) + " / " + std::to_string(_requestStateTotalSize));
         }
 
@@ -605,8 +633,14 @@ void NetworkClient::receiveGameCommandPacket(const GameCommandPacket& packet)
     _serverTick = std::max(_serverTick, packet.tick);
     _serverGameCommandIndex = std::max(_serverGameCommandIndex, packet.index);
 
-    // Catch old or repeated game command index
-    assert(packet.index > _localGameCommandIndex);
+    // Old or repeated game command index: a late retransmit of a command that already ran.
+    // Until v4.12 an assert, which a release build compiles away - the command then went
+    // into the queue a second time. Dropped and counted instead.
+    if (packet.index <= _localGameCommandIndex)
+    {
+        Logging::warn("CMD-DROP: game command {} arrived again after it ran (local index {})", packet.index, _localGameCommandIndex);
+        return;
+    }
 
     // Insert into ordered game command queue
     bool inserted = false;
@@ -614,8 +648,12 @@ void NetworkClient::receiveGameCommandPacket(const GameCommandPacket& packet)
     {
         auto& p = *it;
 
-        // Catch duplicate game command index
-        assert(packet.index != p.index);
+        // Same index already waiting in the queue: a duplicate, not a second command.
+        if (packet.index == p.index)
+        {
+            Logging::warn("CMD-DROP: game command {} arrived twice before it ran", packet.index);
+            return;
+        }
 
         if (packet.index <= p.index)
         {
@@ -643,8 +681,11 @@ void NetworkClient::sendChatMessage(std::string_view message)
     if (_serverConnection != nullptr)
     {
         SendChatMessage packet;
-        packet.length = static_cast<uint16_t>(message.size() + 1);
-        std::memcpy(packet.text, message.data(), message.size());
+        // Clamped: the text buffer holds 2047 characters and the terminating zero.
+        const auto copyLen = std::min(message.size(), sizeof(packet.text) - 1);
+        std::memcpy(packet.text, message.data(), copyLen);
+        packet.text[copyLen] = '\0';
+        packet.length = static_cast<uint16_t>(copyLen + 1);
         _serverConnection->sendPacket(packet);
     }
 }
@@ -794,6 +835,10 @@ void NetworkClient::runGameCommandsForTick(uint32_t tick)
                 const auto* companyAfter = CompanyManager::get(nextPacket.company);
                 const int64_t loanAfter = companyAfter != nullptr ? static_cast<int64_t>(companyAfter->currentLoan) : 0;
                 Activity::onCommandExecuted(nextPacket.regs.esi, nextPacket.sender != 0, result, loanBefore, loanAfter);
+                if (nextPacket.sender != 0)
+                {
+                    ExpenseGuard::recordExecuted(nextPacket.regs.esi, result);
+                }
             }
 
             // The same command on the same tick has to cost the same on both machines. When it

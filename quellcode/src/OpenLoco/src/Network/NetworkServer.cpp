@@ -4,6 +4,7 @@
 #include "GameState.h"
 #include "Localisation/StringIds.h"
 #include "Activity.h"
+#include "ExpenseGuard.h"
 #include "Logging.h"
 #include "Map/TileManager.h"
 #include "Message.h"
@@ -127,9 +128,13 @@ void NetworkServer::createNewClient(std::unique_ptr<NetworkConnection> conn, con
     newClient->connection = std::move(conn);
     newClient->name = Utility::nullTerminatedView(packet.name);
     Logging::info("NET-NAME: client #{} joined as '{}'", static_cast<int>(newClient->id), newClient->name);
-    _clients.push_back(std::move(newClient));
+    Client* added = newClient.get();
+    {
+        std::lock_guard<std::mutex> lk(_clientsSync);
+        _clients.push_back(std::move(newClient));
+    }
 
-    auto& newClientPtr = *_clients.back();
+    auto& newClientPtr = *added;
 
     ConnectResponsePacket response;
     response.result = ConnectionResult::success;
@@ -140,8 +145,19 @@ void NetworkServer::createNewClient(std::unique_ptr<NetworkConnection> conn, con
 
 void NetworkServer::onReceivePacket(IUdpSocket& socket, std::unique_ptr<INetworkEndpoint> endpoint, const Packet& packet)
 {
-    auto client = findClient(*endpoint);
-    if (client == nullptr)
+    // Receive thread. Until v4.12 it walked _clients unguarded while the main thread added
+    // (createNewClient) or erased (timeout, "SYS BYE") entries - a packet arriving right then
+    // could read a reallocated vector or a client that had just been destroyed. The lock is
+    // released before the incoming-connection lock is taken, which the main thread holds
+    // while it creates clients (lock order).
+    {
+        std::lock_guard<std::mutex> lk(_clientsSync);
+        if (auto* client = findClient(*endpoint))
+        {
+            client->connection->receivePacket(packet);
+            return;
+        }
+    }
     {
         auto connectPacket = packet.as<PacketKind::connect, ConnectPacket>();
         if (connectPacket != nullptr)
@@ -153,30 +169,36 @@ void NetworkServer::onReceivePacket(IUdpSocket& socket, std::unique_ptr<INetwork
             _incomingConnections.push_back(std::move(conn));
         }
     }
-    else
-    {
-        client->connection->receivePacket(packet);
-    }
 }
 
 void NetworkServer::onReceivePacketFromClient(Client& client, const Packet& packet)
 {
     switch (packet.header.kind)
     {
+        // v4.12: every packet is checked for its minimum size before it is read (Packet.h).
         case PacketKind::requestState:
-            if (packet.header.dataSize >= sizeof(RequestStatePacket))
+            if (auto* p = payloadOf<RequestStatePacket>(packet))
             {
-                onReceiveStateRequestPacket(client, *packet.cast<RequestStatePacket>());
+                onReceiveStateRequestPacket(client, *p);
             }
             break;
         case PacketKind::sendChatMessage:
-            onReceiveSendChatMessagePacket(client, *packet.cast<SendChatMessage>());
+            if (auto* p = payloadOf<SendChatMessage>(packet))
+            {
+                onReceiveSendChatMessagePacket(client, *p);
+            }
             break;
         case PacketKind::gameCommand:
-            onReceiveGameCommandPacket(client, *packet.cast<GameCommandPacket>());
+            if (auto* p = payloadOf<GameCommandPacket>(packet))
+            {
+                onReceiveGameCommandPacket(client, *p);
+            }
             break;
         case PacketKind::pong:
-            onReceivePongPacket(client, *packet.cast<PongPacket>());
+            if (auto* p = payloadOf<PongPacket>(packet))
+            {
+                onReceivePongPacket(client, *p);
+            }
             break;
         default:
             break;
@@ -349,7 +371,10 @@ void NetworkServer::removedTimedOutClients()
         {
             Logging::info("Client timed out: {}", client->name);
             const auto name = client->name;
-            it = _clients.erase(it);
+            {
+                std::lock_guard<std::mutex> lk(_clientsSync);
+                it = _clients.erase(it);
+            }
             postPlayerLeftNews(name, true);
         }
         else
@@ -357,9 +382,6 @@ void NetworkServer::removedTimedOutClients()
             it++;
         }
     }
-
-    _clients.erase(
-        std::remove_if(_clients.begin(), _clients.end(), [](const std::unique_ptr<Client>& client) { return client->connection->hasTimedOut(); }), _clients.end());
 }
 
 void NetworkServer::sendPings()
@@ -421,7 +443,10 @@ void NetworkServer::sendChatMessages()
                 {
                     Logging::info("NET-BYE: client #{} '{}' left the game", (*it)->id, (*it)->name);
                     const auto name = (*it)->name;
-                    _clients.erase(it);
+                    {
+                        std::lock_guard<std::mutex> lk(_clientsSync);
+                        _clients.erase(it);
+                    }
                     postPlayerLeftNews(name, false);
                     break;
                 }
@@ -434,8 +459,11 @@ void NetworkServer::sendChatMessages()
 
         ReceiveChatMessage packet;
         packet.sender = message.sender;
-        packet.length = static_cast<uint16_t>(message.message.size() + 1);
-        std::memcpy(packet.text, message.message.data(), message.message.size());
+        // Clamped: the text buffer holds 2047 characters and the terminating zero.
+        const auto copyLen = std::min(message.message.size(), sizeof(packet.text) - 1);
+        std::memcpy(packet.text, message.message.data(), copyLen);
+        packet.text[copyLen] = '\0';
+        packet.length = static_cast<uint16_t>(copyLen + 1);
         sendPacketToAll(packet);
 
         messages.pop();
@@ -755,6 +783,10 @@ void NetworkServer::runGameCommands(uint32_t completedTick)
             const auto* companyAfter = CompanyManager::get(gc.company);
             const int64_t loanAfter = companyAfter != nullptr ? static_cast<int64_t>(companyAfter->currentLoan) : 0;
             Activity::onCommandExecuted(gc.regs.esi, origin == 0, result, loanBefore, loanAfter);
+            if (origin == 0)
+            {
+                ExpenseGuard::recordExecuted(gc.regs.esi, result);
+            }
         }
 
         _executedGameCommandIndex = gc.index;

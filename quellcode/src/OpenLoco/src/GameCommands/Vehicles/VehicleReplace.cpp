@@ -83,6 +83,15 @@ namespace OpenLoco::GameCommands
             return buyCost + sellResult; // sell returns a negative cost (a refund)
         }
 
+        // 0. v4.12: make sure the old vehicle can be sold *before* anything is bought. The
+        //    query at click time is not enough: the command runs later, and if the old one
+        //    had started moving meanwhile, the sale failed after the purchase and the player
+        //    was left with both vehicles, both paid for.
+        if (doCommand(sellArgs, 0) == kFailure)
+        {
+            return kFailure;
+        }
+
         // 1. Buy.
         const auto buyCost = doCommand(createArgs, Flags::apply);
         if (buyCost == kFailure)

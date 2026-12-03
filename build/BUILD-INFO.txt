@@ -2,22 +2,29 @@ Build-Information
 =================
 
 Version        : v4.12-dev (erweiterte Reihe, Zweig "erweitert", noch nicht veroeffentlicht)
-Programmdatei  : OpenLoco.exe, gebaut am 03.12.2026 22:30 (Ortszeit)
+Programmdatei  : OpenLoco.exe, gebaut am 03.12.2026 22:47 (Ortszeit)
 Konfiguration  : Release / x64, Visual Studio 2022
 Arbeitsordner  : C:\OL\OpenLoco-Erweitert (seit 03.12.2026; C:\OL\OpenLoco-master ist die
                  oeffentliche V1.x ohne Extras)
-Netzwerkversion: 15 (unveraendert seit v4.11, spielt also mit v4.11 zusammen;
-                 im Titelbildschirm als "(Netz 15)" neben der Version)
+Netzwerkversion: 17 (seit v4.12; v4.11 hatte 15, die 16 ist die oeffentliche V1.0.
+                 Im Titelbildschirm als "(Netz 17)" neben der Version)
 
-Neueste Quelldatei: OpenLoco\src\Ui\Windows\RouteManager.cpp (03.12.2026)
+Neueste Quelldatei: OpenLoco\src\Network\NetworkClient.cpp (03.12.2026 22:46)
 
 STAND: AKTUELL - die Programmdatei ist neuer als jede Quelldatei.
 
-Seit v4.11 geaendert: Routen-Manager als Dropdown mit neuem Logo, Auswahl wird beim
-Oeffnen und Typwechsel zurueckgesetzt (nur Oberflaeche).
+Seit v4.11 geaendert (MULTIPLAYER-STAND.md, Abschnitt 34 und Funktionen):
+- Routen-Manager als Dropdown mit neuem Logo, Auswahl wird beim Oeffnen und Typwechsel
+  zurueckgesetzt
+- Spielerliste des Hosts gegen den Empfangs-Thread abgesichert
+- Mindestgroesse je Paket, Weltdaten-Paket begrenzt, doppelte Befehle verworfen (CMD-DROP),
+  Chat-Laenge begrenzt
+- vehicleReplace prueft den Verkauf vor dem Kauf, vehicleOrdersCopy prueft den Eigentuemer
+- Ausgaben-Hinweis zaehlt erst ausgefuehrte Befehle
 
-Selbsttest: NICHT GELAUFEN - nur Oberflaeche geaendert, kein Netzwerk- oder
-Simulationscode. Das Dropdown ist noch von niemandem im Spiel angeklickt worden.
+Selbsttest: BESTANDEN am 03.12.2026 mit oiloasis_2026-11-23.SV5 und genau dieser
+Programmdatei (Host 22/22, Client 21/21, Weltvergleich checkpoint und final GLEICH).
+Das Routen-Menue ist noch von niemandem im Spiel angeklickt worden.
 
 OpenLoco.pdb passt exakt zu dieser OpenLoco.exe (beide aus demselben Bau).
 Diese Datei (BUILD-INFO.txt) kommt nicht in die Zip.
