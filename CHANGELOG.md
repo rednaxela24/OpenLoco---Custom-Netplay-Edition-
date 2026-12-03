@@ -7,6 +7,13 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+- **Routen-Manager als Menü:** Der Knopf oben rechts klappt jetzt wie alle anderen
+  Knöpfe ein Menü auf, auch beim Darüberfahren mit offenem Menü. Oben „Routen-Manager –
+  alle Fahrzeuge", darunter je Fahrzeugart (Züge, Busse, LKW, …) ein Eintrag mit dem
+  Fahrzeugbild und der Anzahl; jeder öffnet den Routen-Manager gleich mit dieser Auswahl.
+  Neues Logo: ein blaues Liniennetz-Schild mit drei Haltestellen. Das Fenster heißt jetzt
+  „Routen-Manager".
+
 ## v4.11 - 2026-12-01
 
 Desync-Ursache gefunden, dazu drei Wünsche aus der letzten Runde.

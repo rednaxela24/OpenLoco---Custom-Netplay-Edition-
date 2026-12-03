@@ -219,7 +219,8 @@ namespace OpenLoco::Ui::Windows
 
     namespace RouteManager
     {
-        Window* open();
+        // filter: 0 = all vehicles, otherwise VehicleType + 1 (as the window's filter button).
+        Window* open(uint8_t filter = 0);
     }
 
     namespace OwnSongs

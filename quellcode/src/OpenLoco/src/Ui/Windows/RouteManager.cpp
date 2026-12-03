@@ -200,11 +200,15 @@ namespace OpenLoco::Ui::Windows::RouteManager
         buffer[len] = '\0';
     }
 
-    Window* open()
+    Window* open(uint8_t filter)
     {
+        // v4.12: opened from the toolbar dropdown, which picks the vehicle type.
+        _filter = static_cast<uint8_t>(filter % std::size(kFilterNames));
         Window* window = WindowManager::bringToFront(WindowType::routeManager);
         if (window != nullptr)
         {
+            refreshRows();
+            window->invalidate();
             return window;
         }
         window = WindowManager::createWindowCentred(WindowType::routeManager, kWindowSize, WindowFlags::none, getEvents());

@@ -720,6 +720,83 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
     }
 
     // 0x0043ABCB
+    static void drawRouteManagerIcon(Gfx::DrawingContext& drawingCtx, int32_t left, int32_t top);
+
+    // v4.12: the route manager opens from a dropdown like every other toolbar button (the
+    // players' wish: everything else pops up, only this one needed a separate click). First
+    // entry: all vehicles, with the route manager logo; then one entry per vehicle type with
+    // the game's own vehicle sprite, each opening the window filtered to that type.
+    static uint8_t _routeMenuFilters[1 + vehicleTypeCount]{};
+    static uint8_t _routeMenuCount = 0;
+
+    static void routeMenuMouseDown(Window* window, WidgetIndex_t widgetIndex)
+    {
+        const auto company = CompanyManager::getControllingId();
+        const uint16_t availableVehicles = CompanyManager::get(company)->availableVehicles;
+        const auto companyColour = CompanyManager::getPlayerCompanyColour();
+        auto interface = ObjectManager::get<InterfaceSkinObject>();
+
+        uint16_t counts[vehicleTypeCount]{};
+        uint16_t total = 0;
+        for (auto* v : VehicleManager::VehicleList())
+        {
+            if (v->owner != company || v->has38Flags(Vehicles::Flags38::isGhost))
+            {
+                continue;
+            }
+            counts[static_cast<uint8_t>(v->vehicleType)]++;
+            total++;
+        }
+
+        static constexpr StringId kTypeNames[vehicleTypeCount] = {
+            StringIds::route_filter_trains,
+            StringIds::route_filter_buses,
+            StringIds::route_filter_trucks,
+            StringIds::route_filter_trams,
+            StringIds::route_filter_aircraft,
+            StringIds::route_filter_ships,
+        };
+
+        uint8_t ddIndex = 0;
+        Dropdown::add(ddIndex, StringIds::menu_icon_stringid, { StringIds::route_menu_all, total });
+        _routeMenuFilters[ddIndex++] = 0;
+        for (uint8_t vehicleType = 0; vehicleType < vehicleTypeCount; vehicleType++)
+        {
+            // Types the company can buy, and types it still owns from earlier years.
+            if ((availableVehicles & (1 << vehicleType)) == 0 && counts[vehicleType] == 0)
+            {
+                continue;
+            }
+            auto& param = kVehicleTypeInterfaceParameters.at(static_cast<VehicleType>(vehicleType));
+            const uint32_t vehicleImage = Gfx::recolour(param.image, companyColour);
+            Dropdown::add(ddIndex, StringIds::menu_sprite_stringid, { interface->img + vehicleImage, StringIds::route_menu_type, kTypeNames[vehicleType], counts[vehicleType] });
+            _routeMenuFilters[ddIndex++] = static_cast<uint8_t>(vehicleType + 1);
+        }
+        _routeMenuCount = ddIndex;
+
+        Dropdown::showBelow(window, widgetIndex, ddIndex, 25, (1 << 6));
+        Dropdown::setItemPainter([](Gfx::DrawingContext& drawingCtx, size_t index, int32_t x, int32_t y) {
+            if (index == 0)
+            {
+                drawRouteManagerIcon(drawingCtx, x + 1, y + 1);
+            }
+        });
+        Dropdown::setHighlightedItem(0);
+    }
+
+    static void routeMenuDropdown(int16_t itemIndex)
+    {
+        if (itemIndex == -1)
+        {
+            itemIndex = Dropdown::getHighlightedItem();
+        }
+        if (itemIndex < 0 || itemIndex >= _routeMenuCount)
+        {
+            return;
+        }
+        RouteManager::open(_routeMenuFilters[itemIndex]);
+    }
+
     static void vehiclesMenuMouseDown(Window* window, WidgetIndex_t widgetIndex)
     {
         auto player_company_id = CompanyManager::getControllingId();
@@ -875,7 +952,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
                 break;
 
             case Widx::route_manager_button:
-                RouteManager::open();
+                routeMenuMouseDown(&window, widgetIndex);
                 break;
 
             default:
@@ -890,6 +967,10 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         {
             case Widx::road_station_menu:
                 stationMenuDropdown(itemIndex);
+                break;
+
+            case Widx::route_manager_button:
+                routeMenuDropdown(itemIndex);
                 break;
 
             case Common::Widx::loadsave_menu:
@@ -934,33 +1015,39 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
 
     // Pixel art for the station button, 26x23. Modelled on a German bus stop: yellow disc with
     // a green "H" on a pole, a green bus next to it, pavement below.
-    // Multiplayer edition (v4.9): route manager button - a timetable on a clipboard and a
-    // route with two stops. Same size and palette as the station button icon.
+    // Route manager logo (v4.12, before: a clipboard): a blue route sign like a transit map, a
+    // red start, yellow middle and green end stop joined by a white line. Same size and palette
+    // as the station button icon; the line is two pixels wide so it survives UI scaling.
     static constexpr const char* kRouteManagerIcon[] = {
-        "......KKKKKK..............",
-        ".....KMMMMMMK.............",
-        "..KKKKCCCCCCKKKK..........",
-        "..KCCCCCCCCCCCCK..........",
-        "..KCHHHHHHHHHHCK..........",
-        "..KCHrrHKKKKKHCK..........",
-        "..KCHrrHHHHHHHCK..........",
-        "..KCHHHHHHHHHHCK..........",
-        "..KCHrrHKKKKKHCK..........",
-        "..KCHrrHHHHHHHCK..........",
-        "..KCHHHHHHHHHHCK...KKKK...",
-        "..KCHrrHKKKKHHCK..KrrrrK..",
-        "..KCHrrHHHHHHHCK..KrHHrK..",
-        "..KCHHHHHHHHHHCK..KrHHrK..",
-        "..KCCCCCCCCCCCCK..KrrrrK..",
-        "..KKKKKKKKKKKKKK...KYYK...",
-        "...................KYYK...",
-        "...KKKK..........KYYYK....",
-        "..KrrrrK......KYYYYK......",
-        "..KrHHrKYYYYYYYYYK........",
-        "..KrHHrKYYYYYYK...........",
-        "..KrrrrK..................",
-        "...KKKK...................",
+        ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+        "KKWWWWWWWWWWWWWWWWWWWWWWKK",
+        "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+        "KWWWKKKKWWWWWWWWWWKKKKWWWK",
+        "KWWKrrrrKWWWWWWWWKBBBBKWWK",
+        "KWWKrHHrKWWWWWWWWKBHHBKWWK",
+        "KWWKrHHrKWWWWWWWWKBHHBKWWK",
+        "KWWKrrrrKWWWWWWWWKBBBBKWWK",
+        "KWWWKKKKWWWWWWWWWWKKKKWWWK",
+        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
+        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
+        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
+        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
+        "KWWWWHHWWWWKKKKWWWWHHWWWWK",
+        "KWWWWHHWWWKYYYYKWWWHHWWWWK",
+        "KWWWWHHHHHKYHHYKHHHHHWWWWK",
+        "KWWWWHHHHHKYHHYKHHHHHWWWWK",
+        "KWWWWWWWWWKYYYYKWWWWWWWWWK",
+        "KWWWWWWWWWWKKKKWWWWWWWWWWK",
+        "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+        "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+        "KKWWWWWWWWWWWWWWWWWWWWWWKK",
+        ".KKKKKKKKKKKKKKKKKKKKKKKK.",
     };
+
+    static void drawRouteManagerIcon(Gfx::DrawingContext& drawingCtx, int32_t left, int32_t top)
+    {
+        PixelIcons::draw(drawingCtx, kRouteManagerIcon, left, top);
+    }
 
     static constexpr const char* kStationButtonIcon[] = {
         "....KKKKK.................",
@@ -1097,7 +1184,9 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
         if (!window.widgets[Widx::route_manager_button].hidden)
         {
             const auto& widget = window.widgets[Widx::route_manager_button];
-            PixelIcons::draw(drawingCtx, kRouteManagerIcon, window.x + widget.left + 1, window.y + widget.top + 2);
+            // Pressed in while its dropdown is open, like the game's own buttons.
+            const int32_t pressed = Input::isDropdownActive(Ui::WindowType::topToolbar, window.number, Widx::route_manager_button) ? 1 : 0;
+            drawRouteManagerIcon(drawingCtx, window.x + widget.left + 1, window.y + widget.top + 2 + pressed);
         }
 
         if (!window.widgets[Widx::road_station_menu].hidden)
@@ -1322,11 +1411,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
     // station menu, which is a normal dropdown since v3.7.
     static void onMouseHover(Window& window, WidgetIndex_t widgetIndex, const WidgetId id)
     {
-        // The route manager is a window, not a menu: sliding over it must not open it.
-        if (widgetIndex == Widx::route_manager_button)
-        {
-            return;
-        }
+        // The route manager is a dropdown since v4.12, so it opens on sliding over it as well.
         onMouseDown(window, widgetIndex, id);
     }
 

@@ -2312,6 +2312,8 @@ namespace OpenLoco::StringIds
     constexpr StringId own_songs_delete_failed = 2596;
     constexpr StringId own_songs_button = 2597;
     constexpr StringId own_songs_button_tip = 2598;
+    constexpr StringId route_menu_all = 2599;
+    constexpr StringId route_menu_type = 2600;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

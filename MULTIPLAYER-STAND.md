@@ -1046,6 +1046,17 @@ nicht.
   minimiert sein). So wurden die Lichtfehler am fahrenden Zug gefunden. Log
   `LIGHTSHOT:`.
 
+- **Routen-Manager als Dropdown** (v4.12, `ToolbarTop.cpp` `routeMenuMouseDown`/
+  `routeMenuDropdown`, `RouteManager::open(filter)`, Texte 2599/2600, 2553/2554
+  umbenannt in „Routen-Manager"). Wunsch der Spieler: Alle Leistenknöpfe klappen ein Menü
+  auf, nur dieser öffnete per Einzelklick ein Fenster. Eintrag 0 = alle Fahrzeuge (mit
+  Logo über `Dropdown::setItemPainter`), danach je kaufbarer oder noch vorhandener
+  Fahrzeugart ein Eintrag mit dem Spiel-Sprite und der Anzahl; `_routeMenuFilters` merkt
+  sich den Filter je Zeile (0 = alle, sonst `VehicleType` + 1, wie der Filterknopf im
+  Fenster). Die Hover-Ausnahme in `onMouseHover` ist entfallen. Neues Logo
+  `kRouteManagerIcon` (Liniennetz-Schild, rot/gelb/grün), der Knopf sinkt bei offenem
+  Menü einen Pixel ein wie die Spielknöpfe. Reine Oberfläche, keine Netzwerkänderung.
+
 - **Routen verwalten** (v4.9, `Ui/Windows/RouteManager.cpp`, Knopf in der
   oberen Leiste links neben „Fahrzeuge" mit Pixel-Symbol `kRouteManagerIcon`
   in `ToolbarTop.cpp`, Strings 2553–2576, `WindowType::routeManager` = 67).
