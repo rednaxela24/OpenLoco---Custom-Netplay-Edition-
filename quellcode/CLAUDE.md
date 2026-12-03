@@ -1,9 +1,19 @@
 # Arbeitsregeln für dieses Projekt
 
-OpenLoco mit selbst gebautem Zwei-Spieler-Modus. Quelle liegt lokal unter
-`C:\OL\OpenLoco-master`, gebaut wird mit Visual Studio 2022 in **Release /
-x64**. Es ist **kein** Git-Repository; versioniert wird nur der Ordner
-`gitlab\` (siehe unten).
+OpenLoco mit selbst gebautem Zwei-Spieler-Modus, **erweiterte Reihe (v4.x)**
+mit den Extras (Tag/Nacht, Lichter, Routen-Manager, HQ, …). Quelle liegt lokal
+unter `C:\OL\OpenLoco-Erweitert`, gebaut wird mit Visual Studio 2022 in
+**Release / x64**. Der Ordner selbst ist **kein** Git-Repository; versioniert
+wird nur `gitlab\`, ein Worktree des privaten Repositorys auf dem Zweig
+**`erweitert`**.
+
+**Zwei Reihen seit 03.12.2026:** `C:\OL\OpenLoco-master` (Zweig `main`) ist die
+öffentliche **V1.x** – Original-OpenLoco plus Mehrspieler, ohne Extras
+(Abschnitt 34 in MULTIPLAYER-STAND.md des main-Zweigs). Hier, in
+`C:\OL\OpenLoco-Erweitert`, geht die Reihe mit Extras weiter (v4.12 …).
+Mehrspieler-Fixes gehören in **beide** Ordner. Netzwerkversionen dürfen sich
+nie überschneiden: V1.0 hat 16, diese Reihe 15; die nächste Protokolländerung
+in *irgendeiner* Reihe nimmt die nächste freie Zahl (17).
 
 ## Erst lesen, dann arbeiten
 
@@ -83,8 +93,8 @@ rekonstruieren kann.
   (`GameCommands::WorldSimulationScope`). Nur echte Spielereingaben werden
   repliziert. Wer das verletzt, baut einen Desync.
 - **Protokolländerungen** erfordern eine Erhöhung von `kNetworkVersion` in
-  `Network.h`. Aktuell **15** (seit v4.11). Die Versionsnummer bleibt davon
-  unberührt.
+  `Network.h`. Aktuell **15** (seit v4.11; die nächste ist 17, weil V1.0 die
+  16 hat). Die Versionsnummer bleibt davon unberührt.
 - Neue Diagnoseausgaben bekommen ein eindeutiges Präfix im Stil der
   vorhandenen (`CMD-MISMATCH`, `GHOST-SWEEP`, `TICK-SLOW`, …) und werden in
   die Tabelle in MULTIPLAYER-STAND.md eingetragen.
