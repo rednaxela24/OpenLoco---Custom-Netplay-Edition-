@@ -721,6 +721,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
 
     // 0x0043ABCB
     static void drawRouteManagerIcon(Gfx::DrawingContext& drawingCtx, int32_t left, int32_t top);
+    static void drawRouteTypeIcon(Gfx::DrawingContext& drawingCtx, uint8_t vehicleType, int32_t left, int32_t top);
 
     // v4.12: the route manager opens from a dropdown like every other toolbar button (the
     // players' wish: everything else pops up, only this one needed a separate click). First
@@ -733,8 +734,6 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
     {
         const auto company = CompanyManager::getControllingId();
         const uint16_t availableVehicles = CompanyManager::get(company)->availableVehicles;
-        const auto companyColour = CompanyManager::getPlayerCompanyColour();
-        auto interface = ObjectManager::get<InterfaceSkinObject>();
 
         uint16_t counts[vehicleTypeCount]{};
         uint16_t total = 0;
@@ -767,18 +766,26 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
             {
                 continue;
             }
-            auto& param = kVehicleTypeInterfaceParameters.at(static_cast<VehicleType>(vehicleType));
-            const uint32_t vehicleImage = Gfx::recolour(param.image, companyColour);
-            Dropdown::add(ddIndex, StringIds::menu_sprite_stringid, { interface->img + vehicleImage, StringIds::route_menu_type, kTypeNames[vehicleType], counts[vehicleType] });
+            // Drawn by the item painter (drawRouteTypeIcon), the text indented like the first entry.
+            Dropdown::add(ddIndex, StringIds::menu_icon_stringid, { StringIds::route_menu_type, kTypeNames[vehicleType], counts[vehicleType] });
             _routeMenuFilters[ddIndex++] = static_cast<uint8_t>(vehicleType + 1);
         }
         _routeMenuCount = ddIndex;
 
         Dropdown::showBelow(window, widgetIndex, ddIndex, 25, (1 << 6));
         Dropdown::setItemPainter([](Gfx::DrawingContext& drawingCtx, size_t index, int32_t x, int32_t y) {
-            if (index == 0)
+            if (index >= _routeMenuCount)
+            {
+                return;
+            }
+            const auto filter = _routeMenuFilters[index];
+            if (filter == 0)
             {
                 drawRouteManagerIcon(drawingCtx, x + 1, y + 1);
+            }
+            else
+            {
+                drawRouteTypeIcon(drawingCtx, static_cast<uint8_t>(filter - 1), x + 1, y + 1);
             }
         });
         Dropdown::setHighlightedItem(0);
@@ -1015,38 +1022,205 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Game
 
     // Pixel art for the station button, 26x23. Modelled on a German bus stop: yellow disc with
     // a green "H" on a pole, a green bus next to it, pavement below.
-    // Route manager logo (v4.12, before: a clipboard): a blue route sign like a transit map, a
-    // red start, yellow middle and green end stop joined by a white line. Same size and palette
-    // as the station button icon; the line is two pixels wide so it survives UI scaling.
+    // Route manager logo (v4.12, chosen by the players from three drafts; before: a clipboard):
+    // a route network map - red, blue and green lines crossing at a large white interchange,
+    // termini at the edges, on a dark ground. Same size and palette as the station button
+    // icon; lines at least two pixels wide so they survive UI scaling.
     static constexpr const char* kRouteManagerIcon[] = {
         ".KKKKKKKKKKKKKKKKKKKKKKKK.",
-        "KKWWWWWWWWWWWWWWWWWWWWWWKK",
-        "KWWWWWWWWWWWWWWWWWWWWWWWWK",
-        "KWWWKKKKWWWWWWWWWWKKKKWWWK",
-        "KWWKrrrrKWWWWWWWWKBBBBKWWK",
-        "KWWKrHHrKWWWWWWWWKBHHBKWWK",
-        "KWWKrHHrKWWWWWWWWKBHHBKWWK",
-        "KWWKrrrrKWWWWWWWWKBBBBKWWK",
-        "KWWWKKKKWWWWWWWWWWKKKKWWWK",
-        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
-        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
-        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
-        "KWWWWHHWWWWWWWWWWWWHHWWWWK",
-        "KWWWWHHWWWWKKKKWWWWHHWWWWK",
-        "KWWWWHHWWWKYYYYKWWWHHWWWWK",
-        "KWWWWHHHHHKYHHYKHHHHHWWWWK",
-        "KWWWWHHHHHKYHHYKHHHHHWWWWK",
-        "KWWWWWWWWWKYYYYKWWWWWWWWWK",
-        "KWWWWWWWWWWKKKKWWWWWWWWWWK",
-        "KWWWWWWWWWWWWWWWWWWWWWWWWK",
-        "KWWWWWWWWWWWWWWWWWWWWWWWWK",
-        "KKWWWWWWWWWWWWWWWWWWWWWWKK",
+        "KVVVVVVVVVKKKKVVVVVVVBBVVK",
+        "KVVVVVVVVVKHHKVVVVVVBBVVVK",
+        "KVVVVVVVVVKHHKVVVVVBBVVVVK",
+        "KVVVVVVVVVKKKKVVVVBBVVVVVK",
+        "KVVVVVVVVVVWWWVVVBBVVVVVVK",
+        "KVVVVVVVVVVWWWVVBBVVVVVVVK",
+        "KVVVVVVVVKKKKKKKBVVVVVVVVK",
+        "KKKKKVVVVKHHHHHKVVVVVKKKKK",
+        "KKHHKrrrrKHHHHHKrrrrrKHHKK",
+        "KKHHKrrrrKHHHHHKrrrrrKHHKK",
+        "KKKKKrrrrKHHHHHKrrrrrKKKKK",
+        "KVVVVVVVVKHHHHHKVVVVVVVVVK",
+        "KVVVVVVVVKKKKKKKVVVVVVVVVK",
+        "KVVVVVVVBBVWWWVVVVVVVVVVVK",
+        "KVVVVVVBBVVWWWVVVVVVVVVVVK",
+        "KVVVVVBBVVVWWWVVVVVVVVVVVK",
+        "KVVVVBBVVVVWWWVVVVVVVVVVVK",
+        "KVVVBBVVVVKKKKVVVVVVVVVVVK",
+        "KVVBBVVVVVKHHKVVVVVVVVVVVK",
+        "KVBBVVVVVVKHHKVVVVVVVVVVVK",
+        "KVVVVVVVVVKKKKVVVVVVVVVVVK",
         ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+    };
+
+    // One pictogram per vehicle type for the route manager dropdown (v4.12), in VehicleType
+    // order: train, bus, truck, tram, aircraft, ship. On purpose not the game's side-view
+    // vehicle sprites, which the players see in every vehicle menu already ("always the same
+    // pictures"): white transit-sign symbols - vehicles from the front, the aircraft from
+    // above - on a badge in the line colours of the logo.
+    static constexpr const char* kRouteTypeIcons[][23] = {
+        {
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+            "KKrrrrrrrrrrrrrrrrrrrrrrKK",
+            "KrrrrrrrrrrrrrrrrrrrrrrrrK",
+            "KrrrrrrrrrrrrrrrrrrrrrrrrK",
+            "KrrrrrrrHHHHHHHHHHrrrrrrrK",
+            "KrrrrrHHHHHHHHHHHHHHrrrrrK",
+            "KrrrrHHHHHHHHHHHHHHHHrrrrK",
+            "KrrrrHHrrrrrrrrrrrrHHrrrrK",
+            "KrrrrHHrrrrrrrrrrrrHHrrrrK",
+            "KrrrrHHrrrrrrrrrrrrHHrrrrK",
+            "KrrrrHHHHHHHHHHHHHHHHrrrrK",
+            "KrrrrHHHHHHHHHHHHHHHHrrrrK",
+            "KrrrrHHLLHHHHHHHHLLHHrrrrK",
+            "KrrrrHHHHHHHHHHHHHHHHrrrrK",
+            "KrrrrrHHHHHHHHHHHHHHrrrrrK",
+            "KrrrrrrHHrrrrrrrrHHrrrrrrK",
+            "KrrrrrHHrrrrrrrrrrHHrrrrrK",
+            "KrrrHHHHHHHHHHHHHHHHHHrrrK",
+            "KrrrrHrrHrrHrrHrrHrrHrrrrK",
+            "KrrrrrrrrrrrrrrrrrrrrrrrrK",
+            "KrrrrrrrrrrrrrrrrrrrrrrrrK",
+            "KKrrrrrrrrrrrrrrrrrrrrrrKK",
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+        },
+        {
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+            "KKOOOOOOOOOOOOOOOOOOOOOOKK",
+            "KOOOOOOOOOOOOOOOOOOOOOOOOK",
+            "KOOOOOOOOOOOOOOOOOOOOOOOOK",
+            "KOOOOOOOOOOOOOOOOOOOOOOOOK",
+            "KOOOOOHHHHHHHHHHHHHHOOOOOK",
+            "KOOOOHHHHHHHHHHHHHHHHOOOOK",
+            "KOOOOHHOOOOOOOOOOOOHHOOOOK",
+            "KOOOHHHOOOOOOOOOOOOHHHOOOK",
+            "KOOOHOHHOOOOOOOOOOHHOHOOOK",
+            "KOOOOOHHOOOOOOOOOOHHOOOOOK",
+            "KOOOOOHHHHHHHHHHHHHHOOOOOK",
+            "KOOOOOHHHHHHHHHHHHHHOOOOOK",
+            "KOOOOOHLLHHHHHHHHLLHOOOOOK",
+            "KOOOOOHHHHHHHHHHHHHHOOOOOK",
+            "KOOOOOHHOOHHHHHHOOHHOOOOOK",
+            "KOOOOOHHHOOOOOOOOHHHOOOOOK",
+            "KOOOOOHHHOOOOOOOOHHHOOOOOK",
+            "KOOOOOOOOOOOOOOOOOOOOOOOOK",
+            "KOOOOOOOOOOOOOOOOOOOOOOOOK",
+            "KOOOOOOOOOOOOOOOOOOOOOOOOK",
+            "KKOOOOOOOOOOOOOOOOOOOOOOKK",
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+        },
+        {
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+            "KKBBBBBBBBBBBBBBBBBBBBBBKK",
+            "KBBBBBBBBBBBBBBBBBBBBBBBBK",
+            "KBBBBBBBBBBBBBBBBBBBBBBBBK",
+            "KBBBBBBBBBBBBBBBBBBBBBBBBK",
+            "KBBBBBBHHHHHHHHHHHHBBBBBBK",
+            "KBBBBBHHHHHHHHHHHHHHBBBBBK",
+            "KBBBBBHHBBBBBBBBBBHHBBBBBK",
+            "KBBBHHHHBBBBBBBBBBHHHHBBBK",
+            "KBBBHBHHBBBBBBBBBBHHBHBBBK",
+            "KBBBBBHHHHHHHHHHHHHHBBBBBK",
+            "KBBBBBHHBHBHBHBHBHHHBBBBBK",
+            "KBBBBBHHBHBHBHBHBHHHBBBBBK",
+            "KBBBBBHLLHHHHHHHHLLHBBBBBK",
+            "KBBBBBHHHHHHHHHHHHHHBBBBBK",
+            "KBBBBHHHHBBBBBBBBHHHHBBBBK",
+            "KBBBBHHHHBBBBBBBBHHHHBBBBK",
+            "KBBBBBBBBBBBBBBBBBBBBBBBBK",
+            "KBBBBBBBBBBBBBBBBBBBBBBBBK",
+            "KBBBBBBBBBBBBBBBBBBBBBBBBK",
+            "KBBBBBBBBBBBBBBBBBBBBBBBBK",
+            "KKBBBBBBBBBBBBBBBBBBBBBBKK",
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+        },
+        {
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+            "KKRRRRRRRRRRRRRRRRRRRRRRKK",
+            "KRRRRRRRRRRRRRRRRRRRRRRRRK",
+            "KRRRRRRRRRRRRRRRRRRRRRRRRK",
+            "KRRRRRRRRRRRRRRRRRRRRRRRRK",
+            "KRRRRRRRHHHHHHHHHHRRRRRRRK",
+            "KRRRRRRRRRRHHHHRRRRRRRRRRK",
+            "KRRRRRRRRRRRHHRRRRRRRRRRRK",
+            "KRRRRRRHHHHHHHHHHHHRRRRRRK",
+            "KRRRRRHHHHHHHHHHHHHHRRRRRK",
+            "KRRRRRHHRRRRRRRRRRHHRRRRRK",
+            "KRRRRRHHRRRRRRRRRRHHRRRRRK",
+            "KRRRRRHHRRRRRRRRRRHHRRRRRK",
+            "KRRRRRHHHHHHHHHHHHHHRRRRRK",
+            "KRRRRRHLLHHHHHHHHLLHRRRRRK",
+            "KRRRRRHHHHHHHHHHHHHHRRRRRK",
+            "KRRRRRRHHRRRRRRRRHHRRRRRRK",
+            "KRRRHHHHHHHHHHHHHHHHHHRRRK",
+            "KRRRRRRRRRRRRRRRRRRRRRRRRK",
+            "KRRRRRRRRRRRRRRRRRRRRRRRRK",
+            "KRRRRRRRRRRRRRRRRRRRRRRRRK",
+            "KKRRRRRRRRRRRRRRRRRRRRRRKK",
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+        },
+        {
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+            "KKWWWWWWWWWWWWWWWWWWWWWWKK",
+            "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+            "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+            "KWWWWWWWWWWWHHWWWWWWWWWWWK",
+            "KWWWWWWWWWWHHHHWWWWWWWWWWK",
+            "KWWWWWWWWWWHHHHWWWWWWWWWWK",
+            "KWWWWWWWWWWHHHHWWWWWWWWWWK",
+            "KWWWWWWWWWHHHHHHWWWWWWWWWK",
+            "KWWWWWWWHHHHHHHHHHWWWWWWWK",
+            "KWWWWWHHHHHHHHHHHHHHWWWWWK",
+            "KWWWHHHHHHHHHHHHHHHHHHWWWK",
+            "KWWWHHHWWWWHHHHWWWWHHHWWWK",
+            "KWWWWWWWWWWHHHHWWWWWWWWWWK",
+            "KWWWWWWWWWWHHHHWWWWWWWWWWK",
+            "KWWWWWWWWWWHHHHWWWWWWWWWWK",
+            "KWWWWWWWWHHHHHHHHWWWWWWWWK",
+            "KWWWWWWWHHHHHHHHHHWWWWWWWK",
+            "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+            "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+            "KWWWWWWWWWWWWWWWWWWWWWWWWK",
+            "KKWWWWWWWWWWWWWWWWWWWWWWKK",
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+        },
+        {
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+            "KKUUUUUUUUUUUUUUUUUUUUUUKK",
+            "KUUUUUUUUUUUUUUUUUUUUUUUUK",
+            "KUUUUUUUUUUUUUUUUUUUUUUUUK",
+            "KUUUUUUUUUUUUUUUUUUUUUUUUK",
+            "KUUUUUUUUUUUUHHUUUUUUUUUUK",
+            "KUUUUUUUUUUUUHHUUUUUUUUUUK",
+            "KUUUUUUUUUUHHHHHHUUUUUUUUK",
+            "KUUUUUUUUUUHUUHHHUUUUUUUUK",
+            "KUUUUUUUHHHHHHHHHHHUUUUUUK",
+            "KUUUUUUUHUHUHUHUHUHUUUUUUK",
+            "KUUUHHHHHHHHHHHHHHHHHHUUUK",
+            "KUUUUHHHHHHHHHHHHHHHHUUUUK",
+            "KUUUUUHHHHHHHHHHHHHHUUUUUK",
+            "KUUUUUUHHHHHHHHHHHHUUUUUUK",
+            "KUUUUUUUUUUUUUUUUUUUUUUUUK",
+            "KUUUHHUUHHUUHHUUHHUUHHUUUK",
+            "KUUUUUHHUUHHUUHHUUHHUUUUUK",
+            "KUUUUUUUUUUUUUUUUUUUUUUUUK",
+            "KUUUUUUUUUUUUUUUUUUUUUUUUK",
+            "KUUUUUUUUUUUUUUUUUUUUUUUUK",
+            "KKUUUUUUUUUUUUUUUUUUUUUUKK",
+            ".KKKKKKKKKKKKKKKKKKKKKKKK.",
+        },
     };
 
     static void drawRouteManagerIcon(Gfx::DrawingContext& drawingCtx, int32_t left, int32_t top)
     {
         PixelIcons::draw(drawingCtx, kRouteManagerIcon, left, top);
+    }
+
+    static void drawRouteTypeIcon(Gfx::DrawingContext& drawingCtx, uint8_t vehicleType, int32_t left, int32_t top)
+    {
+        if (vehicleType < std::size(kRouteTypeIcons))
+        {
+            PixelIcons::draw(drawingCtx, kRouteTypeIcons[vehicleType], left, top);
+        }
     }
 
     static constexpr const char* kStationButtonIcon[] = {

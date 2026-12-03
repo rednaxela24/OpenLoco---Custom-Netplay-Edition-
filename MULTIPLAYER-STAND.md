@@ -1103,10 +1103,17 @@ Weltprüfsumme, Passwort, eigene Firmen) sind Protokolländerungen für eine sp�
   umbenannt in „Routen-Manager"). Wunsch der Spieler: Alle Leistenknöpfe klappen ein Menü
   auf, nur dieser öffnete per Einzelklick ein Fenster. Eintrag 0 = alle Fahrzeuge (mit
   Logo über `Dropdown::setItemPainter`), danach je kaufbarer oder noch vorhandener
-  Fahrzeugart ein Eintrag mit dem Spiel-Sprite und der Anzahl; `_routeMenuFilters` merkt
+  Fahrzeugart ein Eintrag mit eigenem Piktogramm und der Anzahl; `_routeMenuFilters` merkt
   sich den Filter je Zeile (0 = alle, sonst `VehicleType` + 1, wie der Filterknopf im
   Fenster). Die Hover-Ausnahme in `onMouseHover` ist entfallen. Neues Logo
-  `kRouteManagerIcon` (Liniennetz-Schild, rot/gelb/grün), der Knopf sinkt bei offenem
+  `kRouteManagerIcon`: Streckennetzplan (rote, blaue, grüne Linie, weißer Umsteigeknoten,
+  dunkler Grund), von den Spielern aus drei Entwürfen gewählt. Die Fahrzeugarten zeichnet
+  `drawRouteTypeIcon` aus `kRouteTypeIcons` (Reihenfolge wie `VehicleType`): weiße
+  Piktogramme im Stil von Bahnhofsschildern auf einem Schild in der Linienfarbe, Fahrzeuge
+  von vorne, Flugzeug von oben. Bewusst nicht die Seitenansichten aus dem Spiel, die in
+  jedem Fahrzeugmenü stehen („immer die gleichen Bilder"). Entwürfe und Vorschau entstehen
+  mit einem kleinen Python-Generator; das Raster ist 26×23 wie alle `PixelIcons`. Der
+  Knopf sinkt bei offenem
   Menü einen Pixel ein wie die Spielknöpfe. Reine Oberfläche, keine Netzwerkänderung.
   Dabei (Review 03.12.2026) behoben: Die Auswahl `_selected`/`_template` liegt in
   statischen Variablen. `refreshRows` warf nur IDs weg, die gar kein eigenes Fahrzeug mehr

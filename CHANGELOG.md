@@ -24,8 +24,11 @@ Stabilität im Netzwerk, Fehler aus dem Review und der Routen-Manager als Menü.
 - **Routen-Manager als Menü:** Der Knopf oben rechts klappt jetzt wie alle anderen
   Knöpfe ein Menü auf, auch beim Darüberfahren mit offenem Menü. Oben „Routen-Manager –
   alle Fahrzeuge", darunter je Fahrzeugart (Züge, Busse, LKW, …) ein Eintrag mit dem
-  Fahrzeugbild und der Anzahl; jeder öffnet den Routen-Manager gleich mit dieser Auswahl.
-  Neues Logo: ein blaues Liniennetz-Schild mit drei Haltestellen. Das Fenster heißt jetzt
+  eigenen Symbol und der Anzahl; jeder öffnet den Routen-Manager gleich mit dieser Auswahl.
+  Neues Logo im Stil eines Streckennetzplans (rote, blaue und grüne Linie mit
+  Umsteigeknoten). Die Fahrzeugarten haben eigene Piktogramme wie auf Bahnhofsschildern
+  (weißes Symbol auf farbigem Schild) statt der immer gleichen Fahrzeugbilder aus dem
+  Spiel. Das Fenster heißt jetzt
   „Routen-Manager".
 - **Routen-Manager: Auswahl wird zurückgesetzt,** wenn das Fenster neu aufgeht oder über
   das Menü eine andere Fahrzeugart gewählt wird. Vorher konnte eine alte Auswahl unsichtbar

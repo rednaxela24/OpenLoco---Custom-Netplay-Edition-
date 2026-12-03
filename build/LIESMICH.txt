@@ -201,8 +201,8 @@ bei Stufe 1 und steigt mit der Firmenleistung hoechstens eine Stufe pro
 Monat (ab 25, 45, 65 und 85 Prozent). Ein Umzug faengt wieder bei Stufe 1
 an. Stufe und Vorteile stehen im Firmenfenster unter "Details".
 
-Routen-Manager: Knopf oben rechts links neben den Fahrzeugen (blaues Schild
-mit drei Haltestellen). Er klappt wie die anderen Knoepfe ein Menue auf:
+Routen-Manager: Knopf oben rechts links neben den Fahrzeugen (Netzplan mit
+roter, blauer und gruener Linie). Er klappt wie die anderen Knoepfe ein Menue auf:
 "alle Fahrzeuge" oder eine Fahrzeugart (Zuege, Busse, ...). Das Fenster zeigt
 alle eigenen Fahrzeuge dieser Art mit ihren Routen; Klick
 waehlt aus, Strg+Klick macht ein Fahrzeug zur Vorlage. Dann Routen der
