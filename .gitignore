@@ -1,7 +1,53 @@
-# Die Symboldatei (62 MB) steckt in der Spiel-Zip des jeweiligen GitHub-Releases und
-# passt dort exakt zur Programmdatei. Im Repository wuerde sie es mit jedem Release
-# um 60 MB wachsen lassen.
-build/OpenLoco.pdb
+# OpenLoco-Workspace - what never goes into Git.
+# Builds, symbols and finished packages live outside the repository in C:\OL\_lokal\
+# (see CLAUDE.md). Old states live in the Git history and in tags, never as copies here.
 
-# Arbeitsdateien des Release-Skripts
-release-tmp/
+# Build output (normally in C:\OL\_lokal\build, these catch accidental in-tree builds)
+build/
+engine/build/
+out/
+artefacts/
+bin.*/
+x64/
+x86/
+[Dd]ebug/
+[Rr]elease/
+
+# Binaries, symbols, archives
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.lib
+*.obj
+*.rar
+*.7z
+*.zip
+
+# Game saves and test dumps
+*.SV5
+*.sv5
+*.SC5
+*.sc5
+
+# Logs, dumps, temporary text exports
+*.log
+*.dmp
+multiplayer-code.txt
+
+# Editors and tools
+.vs/
+*.user
+*.suo
+*.sln.docstates
+*.userprefs
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+__pycache__/
+*.pyc
+
+# vcpkg
+vcpkg/
+vcpkg_installed/
