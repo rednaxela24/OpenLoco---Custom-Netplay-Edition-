@@ -9,9 +9,9 @@
             "problemMatcher": "$msCompile"
         },
         {
-            "label": "Selbsttest (Oil Oasis)",
+            "label": "Selbsttest (Aerophobia)",
             "type": "shell",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/scripts/selbsttest.ps1\" -Spielstand \"${env:APPDATA}/OpenLoco/save/selftest-input/oiloasis_2026-11-23.SV5\"",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/scripts/selbsttest.ps1\" -Spielstand \"${env:APPDATA}/OpenLoco/save/selftest-input/aerophobia_2026-11-28.SV5\"",
             "problemMatcher": []
         },
         {

@@ -4,6 +4,7 @@
 #include "GameStateFlags.h"
 #include "Graphics/Gfx.h"
 #include "Entities/Entity.h"
+#include "Vehicles/Vehicle.h"
 #include "Graphics/Lights.h"
 #include "Graphics/PaletteMap.h"
 #include "Graphics/RenderTarget.h"
@@ -973,9 +974,23 @@ namespace OpenLoco::Paint
         uint8_t tag = Lights::kTagGround;
         if (Lights::isObjectType(ps.type))
         {
-            tag = ps.type == Ui::ViewportInteraction::InteractionItem::entity && ps.entity != nullptr
-                ? Lights::ownerOfEntity(enumValue(ps.entity->id))
-                : Lights::ownerOfTile(ps.mapPos);
+            if (ps.type == Ui::ViewportInteraction::InteractionItem::entity && ps.entity != nullptr)
+            {
+                // v4.13: every part of a vehicle (bogies, the body segments of a locomotive, all
+                // its cars) carries the owner of the whole train. With one owner per part, a lamp
+                // on the nose was hidden wherever another part of the same engine was drawn there
+                // - the players saw one headlight where there are two or three.
+                auto id = ps.entity->id;
+                if (ps.entity->baseType == EntityBaseType::vehicle)
+                {
+                    id = static_cast<const Vehicles::VehicleBase*>(ps.entity)->getHead();
+                }
+                tag = Lights::ownerOfEntity(enumValue(id));
+            }
+            else
+            {
+                tag = Lights::ownerOfTile(ps.mapPos);
+            }
         }
         tagCtx->drawImageSolid(pos, ImageId(imageId.getIndex()), tag);
     }

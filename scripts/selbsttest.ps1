@@ -18,7 +18,9 @@ Voraussetzung: allow_multiple_instances: true in openloco.yml.
 Die Spielfenster gehen auf und schliessen sich am Ende selbst.
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$Spielstand,
+    # Standard seit 05.12.2026: Aerophobia (Schiffe, Flugzeuge, alle Zugarten, ueber sechs KI-
+    # Firmen; Wunsch der Spieler). Oil Oasis wird nicht mehr benutzt.
+    [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5'),
     [int]$Dauerlauf = 0,
     [string]$Programm = ""
 )

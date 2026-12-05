@@ -44,7 +44,7 @@ durch (Vorschauen, Signale, Bahnhöfe, Wagen verkaufen, Auftragsbefehle, Fahrpla
 Ersetzen, ein absichtlicher Desync mit Resync) und vergleicht am Ende beide Welten.
 
 ```
-.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\oiloasis_2026-11-23.SV5"
+.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5"
 ```
 
 Gut zehn Minuten; am Ende `SELBSTTEST: BESTANDEN` oder die Liste der Fehlschläge. Pflicht

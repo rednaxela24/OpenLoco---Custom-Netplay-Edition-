@@ -76,7 +76,7 @@ Eine Änderung gilt erst als fertig, wenn die Dokumentation sie abbildet.
 ```
 .\scripts\build.ps1                       # bauen nach C:\OL\_lokal\build, Spielordner auffrischen
 .\scripts\build.ps1 -Neu                  # CMake neu einrichten
-.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\oiloasis_2026-11-23.SV5"
+.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5"
 .\scripts\release.ps1 -Probelauf          # bauen + Selbsttest, nichts veröffentlichen
 .\scripts\release.ps1                     # NUR nach ausdrücklichem OK des Nutzers
 ```

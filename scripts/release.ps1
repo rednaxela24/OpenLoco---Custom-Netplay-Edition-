@@ -29,7 +29,7 @@ Ablauf (seit dem Monorepo, 04.12.2026; vorher gitlab\release.ps1 mit denselben S
 param(
     [switch]$Probelauf,
     [switch]$OhneSelbsttest,
-    [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\oiloasis_2026-11-23.SV5'),
+    [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5'),
     [int]$Dauerlauf = 0,
     [int]$Hauptversion = 0
 )

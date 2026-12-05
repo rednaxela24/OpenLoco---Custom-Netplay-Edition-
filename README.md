@@ -30,7 +30,7 @@ unter `C:\OL\_lokal\` (siehe `CLAUDE.md`).
 
 ```
 .\scripts\build.ps1                       # bauen; das Spiel liegt danach in C:\OL\_lokal\verteilung\aktuell
-.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\oiloasis_2026-11-23.SV5"
+.\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5"
 .\scripts\release.ps1 -Probelauf          # alles prüfen, nichts veröffentlichen
 ```
 

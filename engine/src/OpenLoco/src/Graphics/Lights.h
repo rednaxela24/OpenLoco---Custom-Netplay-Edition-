@@ -35,6 +35,13 @@ namespace OpenLoco::Lights
         signalGreen,
         crossingRed,   // level crossing closing or closed (v4.4)
         houseWindow,   // lit windows of town buildings (v4.5)
+        // v4.13: vehicles get a lamp per side instead of one blob in the middle (players:
+        // "a truck has one cone instead of two like every car", "modern trains have two
+        // lights and two tail lights") and a smaller beam that lies AHEAD of the vehicle.
+        headBulb,  // the lamp itself: a white point with a tiny glow
+        headBulbLarge, // one big lamp (early American engines)
+        headBeam,  // the light it throws on the road or track ahead, no bulb
+        tailLight, // red rear lamp of the last car
     };
 
     // Only the main window's world drawing is recorded, not the small views in other windows.
