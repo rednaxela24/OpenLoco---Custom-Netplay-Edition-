@@ -51,7 +51,7 @@ Netplay Edition seit v4.12 = 17; die nächste Protokolländerung nimmt 18.
 | Zweig | Zweck |
 |---|---|
 | `main` | Netplay Edition. **Nur von hier wird veröffentlicht** (`release.ps1` bricht sonst ab). |
-| `experimentell` | Unfertiges zum Ansehen (z. B. die neuen Fahrzeuglichter). Wird gebaut und getestet, aber nie als Release hochgeladen. Fertiges wird nach `main` übernommen (merge oder cherry-pick), danach `experimentell` wieder auf `main` aufsetzen. |
+| `experimentell` | Unfertiges zum Ansehen (z. B. die neuen Fahrzeuglichter). Wird gebaut und getestet, aber nie als Release hochgeladen. Fertiges wird nach `main` übernommen, danach `experimentell` wieder auf `main` aufsetzen. **Achtung:** `main` hat die Lichter in Commit `b6ce003` bewusst zurückgenommen – ein `git merge experimentell` brächte sie deshalb nicht zurück. Fertige Dateien auf `main` mit `git checkout experimentell -- <Datei>` übernehmen. Umgekehrt Skript-/Doku-Änderungen von `main` genauso dateiweise nach `experimentell` holen, nie `main` hineinmergen (das würde die Lichter dort löschen). |
 | `v1` | Eingefrorene V1.0 (siehe unten). |
 
 Vor dem Arbeiten `git branch --show-current` prüfen. Der Spielordner `_lokal\verteilung\aktuell`
