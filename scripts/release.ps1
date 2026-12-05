@@ -72,6 +72,11 @@ try {
     if (-not (git config user.name) -or -not (git config user.email)) {
         Stop-Release "Git kennt keinen Namen/keine E-Mail: git config user.name ... und git config user.email <noreply-Adresse> setzen."
     }
+    # Experimente (Zweig "experimentell" u. a.) sollen nie versehentlich als Release rausgehen.
+    $zweig = (git rev-parse --abbrev-ref HEAD).Trim()
+    if (-not $Probelauf -and $zweig -ne 'main') {
+        Stop-Release "Releases nur vom Zweig main (aktuell: $zweig). Experimente erst nach main uebernehmen."
+    }
 
     # --- 1. Versionsnummer ---------------------------------------------------------
     $net = Get-NetworkVersion

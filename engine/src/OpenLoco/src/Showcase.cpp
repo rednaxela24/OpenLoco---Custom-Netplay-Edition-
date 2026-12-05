@@ -242,26 +242,14 @@ namespace OpenLoco::Showcase
         if (_followed == EntityId::null)
         {
             int32_t bestSpeed = 0;
-            // v4.13: OPENLOCO_LIGHTSHOT_TYPE=road follows the fastest bus/truck/tram instead.
-            const char* typeEnv = std::getenv("OPENLOCO_LIGHTSHOT_TYPE");
-            const bool followRoad = typeEnv != nullptr && std::string_view(typeEnv) == "road";
             for (auto* head : VehicleManager::VehicleList())
             {
-                const bool isRoad = head->vehicleType == VehicleType::bus || head->vehicleType == VehicleType::truck || head->vehicleType == VehicleType::tram;
-                if (followRoad ? !isRoad : head->vehicleType != VehicleType::train)
+                if (head->vehicleType != VehicleType::train)
                 {
                     continue;
                 }
                 Vehicles::Vehicle train(*head);
                 const auto speed = train.veh2->currentSpeed.getRaw();
-                // v4.13: only vehicles in the open - the fastest train of a save often runs in
-                // a tunnel, and then the shots show nothing but the landscape above it.
-                const auto* front = train.cars.firstCar.front;
-                if (front == nullptr || !World::validCoords(front->position)
-                    || front->position.z < World::TileManager::getHeight(front->position).landHeight)
-                {
-                    continue;
-                }
                 if (speed > bestSpeed)
                 {
                     bestSpeed = speed;

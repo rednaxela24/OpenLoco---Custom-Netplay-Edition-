@@ -1060,42 +1060,16 @@ Bild die ganze Ansicht neu zeichnen lässt. Das ist nötig, sonst fehlen Lichtke
 Streifen, die nicht neu gezeichnet werden. Ob es auf schwächeren Rechnern bremst, ist nie
 gemessen worden – erst messen, dann umbauen.
 
-### 36. Fahrzeuglichter neu (v4.13-beta1, 05.12.2026, ohne Protokolländerung)
+### 36. Fahrzeuglichter: Experiment auf dem Zweig `experimentell` (05.12.2026)
 
-Rückmeldung der Spieler nach v4.12: „Bei den Trucks existiert ein Lichtkegel statt 2",
-„moderne Züge haben 2 Lichter und 2 Rückleuchten", „die Lichter gehen durch einen ganzen
-Berg", „die Lichter bewegen sich komisch mit, wie ein Geist". Nachtaufnahmen mit dem
-Werkzeug `--lightshot` (`OPENLOCO_FORCE_NIGHT`, neu `OPENLOCO_LIGHTSHOT_TYPE=road`, und es
-wählt jetzt nur Fahrzeuge an der Oberfläche – der schnellste Zug fuhr oft im Tunnel) auf
-Aerophobia und einem Spielstand der Spieler. Befunde und Änderungen:
-
-- **Ein Fleck pro Fahrzeug:** bis v4.12 genau ein `Kind::headlight` (Radius 12, Stärke 5)
-  auf dem vorderen Drehgestell, ohne Rückleuchten. Jetzt `addVehicleLamps` in
-  `PaintVehicle.cpp`: Lampen (`headBulb`, 2×2 Pixel bei Zoom 0) links und rechts an der Nase,
-  „links/rechts" aus vorderem minus hinterem Drehgestell des Wagens, ein kleinerer Kegel
-  (`headBeam`, Radius 8, Stärke 3) **vor** dem Fahrzeug, zwei rote `tailLight` am letzten
-  Wagen. Lichtbild je Lok über `layoutOf` (Tabelle nach Objektname, Entwurf in
-  `docs\entwuerfe\fahrzeuglichter-v5.md`): Paar, Dreieck, eine große Lampe
-  (`headBulbLarge`, 3×3) oder zwei Paare. Straßenfahrzeuge immer ein Paar.
-- **Nur eine von zwei Lampen sichtbar:** Der Verdeckungspuffer bekam für jedes Teil eines
-  Fahrzeugs (Drehgestelle, Karosserie-Abschnitte) eine eigene Kennung, eine Lampe durfte nur
-  auf ihrem eigenen Teil leuchten. Jetzt taggt `Paint.cpp::drawTag` alle Teile eines Zugs mit
-  der Kennung des Zugkopfs, und die Lampen tragen dieselbe. Andere Züge und Häuser verdecken
-  weiterhin.
-- **„Wie ein Geist":** Im ersten Beta-Stand saßen die Lampen 4 Einheiten vor bzw. hinter den
-  Drehgestellen und 4 hoch – auf dem Bild schwebten sie vor der Nase und auf der Straße hinter
-  dem Heck. Jetzt 1,5 Einheiten, auf Pufferhöhe (6), obere Lampe 12 (`kNoseAhead`,
-  `kLampHeight`, `kTopLampHeight`). In den Einzelbildern folgten die Lampen dem Fahrzeug
-  Bild für Bild; ein Nachziehen über mehrere Bilder war nicht zu sehen.
-- **Licht durch Berge:** Fahrzeuge im Tunnel meldeten ihre Lampen wie andere, der Kegel lag
-  dann auf dem Hang darüber (der zählt als Boden). Jetzt `isUnderground` (Höhe unter der
-  Geländeoberfläche): keine Lampen, kein Kegel, keine Fensterlichter.
-- **Grenze 4096 Lichter pro Bild** auf 16384 angehoben, Überlauf meldet `LIGHTS-CAP`
-  (einmal pro Minute). In den Aufnahmen kam die neue Grenze nicht vor.
-
-Präsentationsbilder und GIFs für die Seite der Spieler liegen außerhalb von Git unter
-`C:\OL\_lokal\testbilder\praesentation` (Abendstufe 6 – Stufe 8 ist für Bilder zu dunkel und
-körnig). Beta-Paket mit Zip: `C:\OL\_lokal\verteilung\v4.13-beta1`.
+Die neuen Fahrzeuglichter (zwei Scheinwerfer, Lichtbilder je Modell, Rückleuchten, kein Licht
+im Tunnel, eine Kennung je Zug im Verdeckungspuffer, Grenze 16384 mit `LIGHTS-CAP`) sind noch
+nicht fertig: Die Lampen werden aus der stufenlosen Lage der Drehgestelle gerechnet, das
+Fahrzeugbild dreht aber in 64 festen Stufen – die Lampen verrutschen gegenüber dem Bild („wie
+beim Objekt-Tracking im Videoschnitt", Spieler). Darum liegen sie auf dem Zweig
+**`experimentell`** (dort Abschnitt 36 mit allen Befunden) und **nicht** auf `main`. Weg dahin:
+Lampen an die Richtungsstufe des Bilds koppeln, für Version 5 Lichtpunkte je Objekt und
+Einzelbild (`docs\entwuerfe\fahrzeuglichter-v5.md`).
 
 ---
 
@@ -1888,6 +1862,13 @@ Vergleich (so geschehen am 23.11.2026, Abschnitt 26).
 Oasis nicht auch abdeckt, und jeder Lauf kostet Zeit. Dauerlauf nur, wenn sich
 KI oder Langzeit-Simulation geändert hat.
 
+**Seit 05.12.2026 Standard: `aerophobia_2026-11-28.SV5`** (Vorgabe von `selbsttest.ps1`
+und `release.ps1`, kein `-Spielstand` mehr nötig). Wunsch der Spieler: Aerophobia hat
+Schiffe, Flugzeuge, alle Zugarten und über sechs KI-Firmen und deckt damit mehr ab als Oil
+Oasis, das nicht mehr verwendet wird. Erster Lauf am 05.12.2026: bestanden, Befehlsströme
+23/23 ohne Unterschied, Dauer rund 11 Minuten (feste Pausen von 600 Ticks zwischen den
+Schritten).
+
 Gespeichert wird am Ende eines Ticks, auf beiden Seiten am selben Tick, nach
 `%AppData%\OpenLoco\save\selftest\`. Ein Wächter beendet eine hängende Instanz
 nach 600 s plus Dauerlauf/50 s.
@@ -1943,7 +1924,6 @@ lässt sich nur im Vergleich finden.
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (seit v4.0 nur noch Industrie, Typ 8) — Verdachtsfall für den nächsten Mismatch |
 | `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
 | `CMD-DROP` | v4.12: ein Befehl kam an, der schon gelaufen ist oder schon in der Warteschlange steht – verspätete Wiederholung, wird verworfen. Einzelne sind harmlos, viele heißen Paketchaos |
-| `LIGHTS-CAP` | v4.13: in einem Bild gab es mehr Lichter als die Grenze (16384); die übrigen fehlten. Einmal pro Minute |
 | `NET-BAD-PACKET` | v4.12: ein Weltdaten-Paket gab mehr Daten an, als hineinpassen – beschädigt, gekürzt verarbeitet |
 | `NET-DUP` | einmal pro Minute: so viele Pakete wurden als Duplikat verworfen. Einzelne sind normal (verlorene Bestätigung), Hunderte heißen, dass echte Pakete verloren gehen (Abschnitt 15). Zeigt auch den Teststart `OPENLOCO_NET_SEQ_START` |
 | `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund); beim Szenariostart `N scenario town(s) renamed with '…'` |

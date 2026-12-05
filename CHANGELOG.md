@@ -7,20 +7,6 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
-Fahrzeuglichter neu (zuerst als v4.13-beta1 zum Ansehen). Keine Netzwerkänderung:
-spielt weiter mit v4.12 (Netz 17).
-
-- **Zwei Scheinwerfer statt einem Fleck:** Busse, LKW und Trams haben zwei Scheinwerfer,
-  Züge je nach Modell zwei Lampen unten, das Dreilicht-Spitzensignal (zwei unten, eine oben)
-  oder eine große Lampe wie die alten amerikanischen Loks. Dazu zwei rote Rückleuchten am
-  Ende jedes Zugs und Straßenfahrzeugs.
-- **Kleinere Lichtkegel:** Der Kegel liegt jetzt vor dem Fahrzeug auf Straße oder Gleis und
-  ist kleiner und schwächer – mit vielen Fahrzeugen wurde es vorher ein heller Teppich.
-- **Lampen sitzen am Fahrzeug:** Sie sind jetzt an der Karosserie verankert und auch dort zu
-  sehen, wo ein anderes Teil derselben Lok davor liegt. Vorher war oft nur eine von zwei
-  Lampen zu sehen.
-- **Kein Licht mehr durch Berge:** Fahrzeuge im Tunnel leuchten nicht mehr durch den Berg.
-
 ## v4.12 - 2026-12-05
 
 Stabilität im Netzwerk, Fehler aus dem Review und der Routen-Manager als Menü.

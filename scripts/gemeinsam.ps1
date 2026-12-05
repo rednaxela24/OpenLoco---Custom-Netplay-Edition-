@@ -95,6 +95,7 @@ Konfiguration  : Release / x64, Visual Studio 2022
 Netzwerkversion: $net (Instanzen mit abweichender Netzwerkversion werden abgelehnt;
                  im Titelbildschirm als "(Netz $net)" neben der Version)
 Quelle         : $Workspace (engine\)
+Git-Zweig      : $(git -C $Workspace rev-parse --abbrev-ref HEAD 2>$null) @ $(git -C $Workspace rev-parse --short HEAD 2>$null)
 
 Neueste Quelldatei: $relName ($($neueste.LastWriteTime.ToString('dd.MM.yyyy HH:mm')) Ortszeit)
 

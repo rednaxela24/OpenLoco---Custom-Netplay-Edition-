@@ -6,8 +6,6 @@
 #include "Map/Tile.h"
 #include "RenderTarget.h"
 #include "SoftwareDrawingEngine.h"
-#include "Logging.h"
-#include <OpenLoco/Platform/Platform.h>
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -26,10 +24,6 @@ namespace OpenLoco::Lights
 
     static bool _capturing = false;
     static std::vector<Light> _lights;
-    // v4.13: was 4096 - too few for a big town at night (see addAtViewport).
-    static constexpr size_t kMaxLights = 16384;
-    static size_t _lightsDropped = 0;
-    static uint32_t _lastCapLogTime = 0;
     // Viewport::paint draws the world in several threads at once (chunks of the render target),
     // and each of them reports its lights - the first version crashed in vector::push_back.
     static std::mutex _lightsMutex;
@@ -52,18 +46,6 @@ namespace OpenLoco::Lights
 
     void beginCapture()
     {
-        // Lights the last frame had no room for: once a minute in the log, so a too small limit
-        // shows up instead of lamps quietly missing.
-        if (_lightsDropped > 0)
-        {
-            const auto now = Platform::getTime();
-            if (now - _lastCapLogTime > 60000)
-            {
-                _lastCapLogTime = now;
-                Diagnostics::Logging::warn("LIGHTS-CAP: {} light(s) dropped in one frame, limit {}", _lightsDropped, kMaxLights);
-            }
-            _lightsDropped = 0;
-        }
         _lights.clear();
         const auto& screen = Gfx::getDrawingEngine().getScreenRT();
         _screenBits = screen.bits;
@@ -172,15 +154,9 @@ namespace OpenLoco::Lights
             return;
         }
         std::lock_guard lock(_lightsMutex);
-        // v4.13: 4096 was too few. A big town at night (house windows, lamps, airfields) filled
-        // it before the vehicles were drawn, and their lamps were dropped without a trace.
-        if (_lights.size() < kMaxLights)
+        if (_lights.size() < 4096)
         {
             _lights.push_back(Light{ pos, kind, owner });
-        }
-        else
-        {
-            _lightsDropped++;
         }
     }
 
@@ -235,12 +211,6 @@ namespace OpenLoco::Lights
             case Kind::signalGreen: return { kTagGround, 3, 80, 0, 2, Bulb::green, 1 };
             case Kind::crossingRed: return { kTagGround, 4, 80, 0, 2, Bulb::red, 1 };
             case Kind::houseWindow: return { kTagObject, 8, 110, 0, 3, Bulb::none, 0 }; // upright: a lit facade
-            // v4.13: smaller and dimmer than the old headlight (radius 12, strength 5) - with many
-            // vehicles on screen the old pools merged into one bright carpet.
-            case Kind::headBulb: return { kTagGround, 3, 70, 0, 2, Bulb::white, 2 };
-            case Kind::headBulbLarge: return { kTagGround, 4, 70, 0, 2, Bulb::white, 3 };
-            case Kind::headBeam: return { kTagGround, 8, 55, 0, 3, Bulb::none, 0 };
-            case Kind::tailLight: return { kTagGround, 2, 70, 0, 1, Bulb::red, 2 };
         }
         return { kTagGround, 8, 60, 0, 3, Bulb::none, 0 };
     }
@@ -345,38 +315,32 @@ namespace OpenLoco::Lights
             {
                 continue;
             }
-            // v4.13: square lamps (2x2 at zoom 0 for vehicle lamps) - a single pixel per lamp was
-            // lost in the night picture, the players saw one headlight or none.
             const int width = std::max(1, shape.bulbWidth - viewport.zoom);
-            const int height = width;
             const auto screen = viewport.viewportToScreen(light.pos);
-            const auto colour = bulbColour(shape.bulb);
-            for (int row = 0; row < height; row++)
+            const int y = screen.y - rt.y;
+            if (y < 0 || y >= rt.height)
             {
-                const int y = screen.y - rt.y - height / 2 + row;
-                if (y < 0 || y >= rt.height)
+                continue;
+            }
+            // A lamp behind a house is hidden by it: its bulb only shows where ground was drawn
+            // last (the lamp post counts as road). Headlights sit on their vehicle, an object.
+            const uint8_t* tagRow = tagOffset ? _tags.data() + *tagOffset + static_cast<size_t>(y) * (rt.width + rt.pitch) : nullptr;
+            const auto colour = bulbColour(shape.bulb);
+            for (int i = 0; i < width; i++)
+            {
+                const int x = screen.x - rt.x - width / 2 + i;
+                if (x < 0 || x >= rt.width)
                 {
                     continue;
                 }
-                // A lamp behind a house is hidden by it: its bulb only shows where ground was
-                // drawn last (the lamp post counts as road), or on its own vehicle.
-                const uint8_t* tagRow = tagOffset ? _tags.data() + *tagOffset + static_cast<size_t>(y) * (rt.width + rt.pitch) : nullptr;
-                for (int i = 0; i < width; i++)
+                if (tagRow != nullptr && shape.lights == kTagGround && tagRow[x] != kTagGround
+                    && !(light.owner != 0 && tagRow[x] == light.owner))
                 {
-                    const int x = screen.x - rt.x - width / 2 + i;
-                    if (x < 0 || x >= rt.width)
-                    {
-                        continue;
-                    }
-                    if (tagRow != nullptr && shape.lights == kTagGround && tagRow[x] != kTagGround
-                        && !(light.owner != 0 && tagRow[x] == light.owner))
-                    {
-                        // v4.10: hidden by what is in front - also the headlight, which until
-                        // then shone through bridge girders and the cars of other trains.
-                        continue;
-                    }
-                    rt.bits[y * stride + x] = colour;
+                    // v4.10: hidden by what is in front - also the headlight, which until
+                    // then shone through bridge girders and the cars of other trains.
+                    continue;
                 }
+                rt.bits[y * stride + x] = colour;
             }
         }
         _lights.clear();

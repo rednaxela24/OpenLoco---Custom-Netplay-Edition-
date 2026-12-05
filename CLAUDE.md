@@ -46,6 +46,17 @@ ansteht - **nie** den Quellcode mit Extras in das V1.0-Repository spiegeln.
 **Netzwerkversionen** dürfen sich zwischen den Ausgaben nie überschneiden: V1.0 = 16,
 Netplay Edition seit v4.12 = 17; die nächste Protokolländerung nimmt 18.
 
+## Zweige
+
+| Zweig | Zweck |
+|---|---|
+| `main` | Netplay Edition. **Nur von hier wird veröffentlicht** (`release.ps1` bricht sonst ab). |
+| `experimentell` | Unfertiges zum Ansehen (z. B. die neuen Fahrzeuglichter). Wird gebaut und getestet, aber nie als Release hochgeladen. Fertiges wird nach `main` übernommen (merge oder cherry-pick), danach `experimentell` wieder auf `main` aufsetzen. |
+| `v1` | Eingefrorene V1.0 (siehe unten). |
+
+Vor dem Arbeiten `git branch --show-current` prüfen. Der Spielordner `_lokal\verteilung\aktuell`
+zeigt immer den zuletzt gebauten Zweig – `BUILD-INFO.txt` nennt ihn.
+
 ## Erst lesen, dann arbeiten
 
 Vor der ersten Änderung am Netzwerk- oder Simulationscode `docs\MULTIPLAYER-STAND.md`
