@@ -3,8 +3,7 @@
 #include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "Localisation/StringIds.h"
-#include "Activity.h"
-#include "ExpenseGuard.h"
+#include "CommandExecution.h"
 #include "Logging.h"
 #include "Map/TileManager.h"
 #include "Message.h"
@@ -697,97 +696,22 @@ void NetworkServer::runGameCommands(uint32_t completedTick)
     {
         auto& gc = _gameCommands.front();
 
-        // A replicated command must never see this machine's own construction previews. The
-        // ghost elements are local only - they are placed every frame while a player hovers the
-        // build tool and are never sent over the network. But they sit in the tile like real
-        // elements: getStationElement() happily returns a ghost station, so the placing player's
-        // instance takes the "replace the existing station" branch while every other instance
-        // takes "create a new one". Same command, same tick, two different worlds - and the
-        // station ends up missing on exactly the machine that placed it.
-        Ui::Windows::Construction::removeConstructionGhosts();
-        VehicleManager::removeGhostPlacements();
-        // ...and a belt-and-braces sweep for previews whose bookkeeping was lost, which
-        // would otherwise sit in the tile and quietly change what this command costs.
-        World::TileManager::removeAllGhostElements();
-
-        // The balance the command is about to see. A cost that matches on both machines
-        // while the balances behind it do not is the difference between a command that
-        // went wrong and a world that had already drifted before the command arrived.
-        const auto describeMoney = [](CompanyId id) {
-            const auto* company = CompanyManager::get(id);
-            if (company == nullptr)
-            {
-                return std::string("?/?");
-            }
-            return std::to_string(company->cash.asInt64()) + "/" + std::to_string(static_cast<int32_t>(company->currentLoan));
-        };
-        const auto moneyBefore = describeMoney(gc.company);
-        const auto* companyBefore = CompanyManager::get(gc.company);
-        const int64_t loanBefore = companyBefore != nullptr ? static_cast<int64_t>(companyBefore->currentLoan) : 0;
-
-        const auto orderTableBefore = Vehicles::OrderManager::orderTableLength();
-        // Same reason as on the client: company 0 is shared, so a failing client command
-        // would pop up an error box here with a stale title. Only the host's own commands
-        // (origin 0) may show one, and with a neutral title.
+        // Same reason as on the client: company 0 is shared, so only the host's own commands
+        // (origin 0) count as this player's (error window, balance, expense notice).
         const client_id_t origin = _gameCommandOrigins.empty() ? client_id_t{ 0 } : _gameCommandOrigins.front();
-        auto execRegs = gc.regs;
-        if (origin != 0)
-        {
-            execRegs.bx |= GameCommands::Flags::noErrorWindow;
-        }
-        else
-        {
-            GameCommands::setErrorTitle(StringIds::cannot_carry_out_action);
-        }
-        auto result = GameCommands::doCommandForReal(static_cast<GameCommands::GameCommand>(gc.regs.esi), gc.company, execRegs);
-        // Up/down/reverse move orders of different sizes around without changing the table
-        // length - the cached label offsets go stale all the same (client crash after
-        // vehicleOrderUp, 20.11.2026).
-        const auto executedCommand = static_cast<GameCommands::GameCommand>(gc.regs.esi);
-        const bool ordersReshuffled = executedCommand == GameCommands::GameCommand::vehicleOrderUp
-            || executedCommand == GameCommands::GameCommand::vehicleOrderDown
-            || executedCommand == GameCommands::GameCommand::vehicleOrderReverse
-            || executedCommand == GameCommands::GameCommand::vehicleOrdersCopy
-            || executedCommand == GameCommands::GameCommand::vehicleReplace;
-        if (ordersReshuffled || Vehicles::OrderManager::orderTableLength() != orderTableBefore)
-        {
-            // The vehicle order windows build their map labels from raw offsets into the global
-            // order table. In a network game the ui built them before this command was
-            // acknowledged, so they describe the table as it looked one command ago; now that
-            // the table has shifted they point into the middle of other orders, and the
-            // drawing code reads a garbage order type from them. Throw them away.
-            Vehicles::OrderManager::clearNumDisplayFrames();
-        }
-
-        // The result matters as much as the fact that the command ran. Both sides execute
-        // the identical command, but if it succeeds here and fails there - not enough money,
-        // a tile that differs, a precondition that only holds on one side - the two worlds
-        // part ways without a single packet being lost.
-        // The tile element count is a blunt but effective canary: two worlds that hold a
-        // different number of elements have already parted ways, whatever the costs say.
         if (!_gameCommandOrigins.empty())
         {
             _gameCommandOrigins.pop();
         }
-        Logging::info("CMD-EXEC server: idx={} cmd={} tick={} company={} result={} money={}->{} els={} name={} by={}",
-            gc.index, gc.regs.esi, tick, static_cast<int>(gc.company),
-            result == GameCommands::kFailure
-                ? "FAILED(err=" + std::to_string(GameCommands::getErrorText()) + ")"
-                : std::to_string(static_cast<int32_t>(result)),
-            moneyBefore, describeMoney(gc.company),
-            World::TileManager::countUsedElements(),
-            GameCommands::getCommandName(gc.regs.esi),
-            describeOrigin(origin));
-
-        {
-            const auto* companyAfter = CompanyManager::get(gc.company);
-            const int64_t loanAfter = companyAfter != nullptr ? static_cast<int64_t>(companyAfter->currentLoan) : 0;
-            Activity::onCommandExecuted(gc.regs.esi, origin == 0, result, loanBefore, loanAfter);
-            if (origin == 0)
-            {
-                ExpenseGuard::recordExecuted(gc.regs.esi, result);
-            }
-        }
+        ReplicatedCommand command;
+        command.index = gc.index;
+        command.tick = tick;
+        command.company = gc.company;
+        command.regs = gc.regs;
+        command.ownCommand = origin == 0;
+        command.role = "server";
+        command.by = describeOrigin(origin);
+        const auto result = executeReplicatedCommand(command);
 
         _executedGameCommandIndex = gc.index;
 

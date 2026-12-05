@@ -4,8 +4,7 @@
 #include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "Localisation/StringIds.h"
-#include "Activity.h"
-#include "ExpenseGuard.h"
+#include "CommandExecution.h"
 #include "Logging.h"
 #include "Map/TileManager.h"
 #include "Objects/ObjectIndex.h"
@@ -750,96 +749,17 @@ void NetworkClient::runGameCommandsForTick(uint32_t tick)
         {
             _localGameCommandIndex++;
 
-            // A replicated command must never see this machine's own construction previews. The
-            // ghost elements are local only - they are placed every frame while a player hovers the
-            // build tool and are never sent over the network. But they sit in the tile like real
-            // elements: getStationElement() happily returns a ghost station, so the placing player's
-            // instance takes the "replace the existing station" branch while every other instance
-            // takes "create a new one". Same command, same tick, two different worlds - and the
-            // station ends up missing on exactly the machine that placed it.
-            Ui::Windows::Construction::removeConstructionGhosts();
-            VehicleManager::removeGhostPlacements();
-            // ...and a belt-and-braces sweep for previews whose bookkeeping was lost, which
-            // would otherwise sit in the tile and quietly change what this command costs.
-            World::TileManager::removeAllGhostElements();
-
-            // The balance the command is about to see. A cost that matches on both machines
-            // while the balances behind it do not is the difference between a command that
-            // went wrong and a world that had already drifted before the command arrived.
-            const auto describeMoney = [](CompanyId id) {
-                const auto* company = CompanyManager::get(id);
-                if (company == nullptr)
-                {
-                    return std::string("?/?");
-                }
-                return std::to_string(company->cash.asInt64()) + "/" + std::to_string(static_cast<int32_t>(company->currentLoan));
-            };
-            const auto moneyBefore = describeMoney(nextPacket.company);
-            const auto* companyBefore = CompanyManager::get(nextPacket.company);
-            const int64_t loanBefore = companyBefore != nullptr ? static_cast<int64_t>(companyBefore->currentLoan) : 0;
-
-            const auto orderTableBefore = Vehicles::OrderManager::orderTableLength();
-            // Both players run company 0, so a failing command of the host would open an error
-            // window on this screen too - titled with whatever this player last set, which right
-            // after joining is "Can't rename this company". The host already saw the error on his
-            // own screen. A client only knows the host as sender 0; with two players everything
-            // else is its own command, for which a neutral title replaces the stale one.
-            auto execRegs = nextPacket.regs;
-            if (nextPacket.sender == 0)
-            {
-                execRegs.bx |= GameCommands::Flags::noErrorWindow;
-            }
-            else
-            {
-                GameCommands::setErrorTitle(StringIds::cannot_carry_out_action);
-            }
-            const auto result = GameCommands::doCommandForReal(static_cast<GameCommands::GameCommand>(nextPacket.regs.esi), nextPacket.company, execRegs);
-            // Up/down/reverse move orders of different sizes around without changing the table
-            // length - the cached label offsets go stale all the same (client crash after
-            // vehicleOrderUp, 20.11.2026).
-            const auto executedCommand = static_cast<GameCommands::GameCommand>(nextPacket.regs.esi);
-            const bool ordersReshuffled = executedCommand == GameCommands::GameCommand::vehicleOrderUp
-                || executedCommand == GameCommands::GameCommand::vehicleOrderDown
-                || executedCommand == GameCommands::GameCommand::vehicleOrderReverse
-            || executedCommand == GameCommands::GameCommand::vehicleOrdersCopy
-            || executedCommand == GameCommands::GameCommand::vehicleReplace;
-            if (ordersReshuffled || Vehicles::OrderManager::orderTableLength() != orderTableBefore)
-            {
-                // The vehicle order windows build their map labels from raw offsets into the global
-                // order table. In a network game the ui built them before this command was
-                // acknowledged, so they describe the table as it looked one command ago; now that
-                // the table has shifted they point into the middle of other orders, and the
-                // drawing code reads a garbage order type from them. Throw them away.
-                Vehicles::OrderManager::clearNumDisplayFrames();
-            }
-
-            // On a failure the error string id says WHY, and "why" is the whole question when
-            // one machine refuses what the other accepted. 65535 means the command bailed out
-            // without setting one at all, which is worth knowing too.
-            const auto describeResult = [](uint32_t value) {
-                return value == GameCommands::kFailure
-                    ? "FAILED(err=" + std::to_string(GameCommands::getErrorText()) + ")"
-                    : std::to_string(static_cast<int32_t>(value));
-            };
-
-            // The tile element count is a blunt but effective canary: two worlds that hold a
-            // different number of elements have already parted ways, whatever the costs say.
-            Logging::info("CMD-EXEC client: idx={} cmd={} tick={} company={} result={} money={}->{} els={} name={} by={}",
-                nextPacket.index, nextPacket.regs.esi, tick, static_cast<int>(nextPacket.company),
-                describeResult(result), moneyBefore, describeMoney(nextPacket.company),
-                World::TileManager::countUsedElements(), GameCommands::getCommandName(nextPacket.regs.esi),
-                nextPacket.sender == 0 ? std::string("host") : "client#" + std::to_string(nextPacket.sender));
-
-            {
-                // With two players everything that is not the host's is this client's own.
-                const auto* companyAfter = CompanyManager::get(nextPacket.company);
-                const int64_t loanAfter = companyAfter != nullptr ? static_cast<int64_t>(companyAfter->currentLoan) : 0;
-                Activity::onCommandExecuted(nextPacket.regs.esi, nextPacket.sender != 0, result, loanBefore, loanAfter);
-                if (nextPacket.sender != 0)
-                {
-                    ExpenseGuard::recordExecuted(nextPacket.regs.esi, result);
-                }
-            }
+            // A client only knows the host as sender 0; with two players everything else is
+            // this client's own command.
+            ReplicatedCommand command;
+            command.index = nextPacket.index;
+            command.tick = tick;
+            command.company = nextPacket.company;
+            command.regs = nextPacket.regs;
+            command.ownCommand = nextPacket.sender != 0;
+            command.role = "client";
+            command.by = nextPacket.sender == 0 ? std::string("host") : "client#" + std::to_string(nextPacket.sender);
+            const auto result = executeReplicatedCommand(command);
 
             // The same command on the same tick has to cost the same on both machines. When it
             // does not, the worlds have already parted ways - the rng only notices later, once
@@ -850,7 +770,7 @@ void NetworkClient::runGameCommandsForTick(uint32_t tick)
                 _desynced = true;
                 Logging::error("CMD-MISMATCH: idx={} cmd={} tick={} company={} local={} host={}",
                     nextPacket.index, nextPacket.regs.esi, tick, static_cast<int>(nextPacket.company),
-                    describeResult(result), describeResult(nextPacket.result));
+                    describeCommandResult(result), describeCommandResult(nextPacket.result));
                 DesyncGuard::onDesyncDetectedAsClient(tick);
             }
             _receivedGameCommands.pop_front();

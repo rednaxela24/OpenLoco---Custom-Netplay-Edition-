@@ -1037,6 +1037,29 @@ Phase 2 und 3 der Liste (gemeinsame Befehlsausführung, Steuerkanal statt `SYS`-
 Spieler-Verwaltung, anpassbares Wiedersenden, Cursor des Mitspielers, Rechte, rollierende
 Weltprüfsumme, Passwort, eigene Firmen) sind Protokolländerungen für eine spätere 4.x.
 
+### 35. Gemeinsame Befehlsausführung für Host und Client (05.12.2026, ohne Protokolländerung)
+
+Aufräumen vor neuen Funktionen, Punkt 1 aus Phase 2 der Härtungsliste – der einzige ohne
+Protokolländerung. `NetworkServer::runGameCommands` und `NetworkClient::runGameCommandsForTick`
+trugen je eine eigene Kopie desselben Blocks (Vorschauen wegräumen, Geld und Auftragstabelle
+vorher, Fehlerfenster nur für eigene Befehle, ausführen, veraltete Auftrags-Beschriftungen
+verwerfen, `CMD-EXEC`, Bilanz und Ausgaben-Hinweis). Jede Korrektur musste zweimal gemacht
+werden, und die Liste der Befehle, die Aufträge umsortieren, war im Client schon einmal
+nachgezogen worden. Jetzt `Network/CommandExecution.cpp/.h`: `executeReplicatedCommand`
+mit einem `ReplicatedCommand` (Index, Tick, Firma, Register, `ownCommand`, Rolle für das
+Log, Absender). Verschieden bleiben nur die Ränder: Der Host nimmt den Absender aus
+`_gameCommandOrigins` und verschickt danach den Befehl mit Ergebnis; der Client zählt den
+Index hoch und vergleicht danach mit dem Ergebnis des Hosts (`CMD-MISMATCH`, Text über
+`describeCommandResult`). Die `CMD-EXEC`-Zeile ist Zeichen für Zeichen gleich geblieben –
+`selbsttest.ps1` und die Log-Vergleiche lesen sie. Selbsttest bestanden (Host 22/22,
+Client 21/21, Befehlsströme 20/20 ohne Unterschied, beide Welten gleich).
+
+Geprüft und bewusst **nicht** angefasst: die Lichter. Die Rechnung je Lampe ist klein
+(höchstens 4096 Lampen mal ein paar hundert Pixel); teuer ist, dass `Main.cpp` nachts jedes
+Bild die ganze Ansicht neu zeichnen lässt. Das ist nötig, sonst fehlen Lichtkegel in den
+Streifen, die nicht neu gezeichnet werden. Ob es auf schwächeren Rechnern bremst, ist nie
+gemessen worden – erst messen, dann umbauen.
+
 ---
 
 ## Funktionen, die dazugekommen sind
@@ -2049,6 +2072,7 @@ src/OpenLoco/src/Map/TileManager.cpp/.h              removeAllGhostElements (ink
 src/OpenLoco/src/Map/TreeElement.cpp                 Baumausbreitung als CompanyId::neutral
 src/OpenLoco/src/Network/Network.cpp/.h              Version 6 (Mod-Abgleich), Stats, Resync-Fassade, Startguthaben beim Serverstart, Chat an Selbsttest, Chat anzeigen
 src/OpenLoco/src/Network/NetworkClient.cpp/.h        Szenen-Flag, Resync, CMD-MISMATCH, Diagnose, Mod-Abgleich (receiveModListPacket), RESYNC-IMPORTED, NET-XFER
+src/OpenLoco/src/Network/CommandExecution.cpp/.h     executeReplicatedCommand: ein replizierter Befehl, wie Host und Client ihn ausführen (Abschnitt 35)
 src/OpenLoco/src/Network/NetworkServer.cpp/.h        Mod-Abgleich und sendStateToClient, RESYNC-EXPORT, Zeitungsmeldung beim Gehen des Clients, runGameCommands(completedTick), Ping mit Tick-Ende-Zufall, Ergebnis im Paket, Join-Index, Diagnose, Absender je Befehl (by=)
 src/OpenLoco/src/S5/S5.cpp                           Speichern ohne Schreibrecht: false statt Absturz
 src/OpenLoco/src/Network/Packet.h                    PongPacket, result im GameCommandPacket, chatText (Nullterminator), ModListPacket, RequestStatePacket Phase 1
