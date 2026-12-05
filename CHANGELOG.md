@@ -7,6 +7,8 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.12 - 2026-12-05
+
 Stabilität im Netzwerk, Fehler aus dem Review und der Routen-Manager als Menü.
 **Netzwerkversion 17:** Host und Mitspieler brauchen beide v4.12.
 
