@@ -67,6 +67,11 @@ try {
     $verteilungSlug = if (Test-Path $verteilungDatei) { ([IO.File]::ReadAllText($verteilungDatei)).Trim() } else { '' }
     if (-not $Probelauf -and -not $verteilungSlug) { Stop-Release "scripts\verteilung-repo.txt fehlt (eine Zeile besitzer/repo des Verteilungs-Repositorys)." }
     if (-not $Probelauf -and (git status --porcelain)) { Stop-Release "Es gibt uncommittete Aenderungen - erst committen, dann veroeffentlichen." }
+    # Vor dem Bauen pruefen, nicht erst beim Commit: das erste Release aus dem Monorepo (v4.12)
+    # lief durch Bau und Selbsttest und scheiterte dann am fehlenden user.name des frischen Klons.
+    if (-not (git config user.name) -or -not (git config user.email)) {
+        Stop-Release "Git kennt keinen Namen/keine E-Mail: git config user.name ... und git config user.email <noreply-Adresse> setzen."
+    }
 
     # --- 1. Versionsnummer ---------------------------------------------------------
     $net = Get-NetworkVersion
