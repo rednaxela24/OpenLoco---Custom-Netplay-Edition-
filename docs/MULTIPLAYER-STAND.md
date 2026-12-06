@@ -1795,6 +1795,19 @@ Befehl ausgeführt hat, bevor das Ergebnis geprüft wird.
    Lebensmittelfabriken und die mit Marke (`foodbrand-all-branded`) und
    schreiben die Namen ins Log. Ohne Fabrik auf der Karte entfällt der Fall
    (Oil Oasis hat keine).
+1a'. **Bau-Bild** (`buildshot-*`, seit 06.12.2026, nur ein Bild, nichts wird
+   geprüft): noch bei normaler Geschwindigkeit sucht der Host neben Kandidat 0
+   eine ebene, freie Linie für zehn gerade Gleisstücke (Probe ohne `apply`,
+   also nur lokal), öffnet das Gleisbau-Fenster und baut die Stücke im
+   Abstand von 16 Ticks als echte, replizierte Befehle. Der Client bekommt
+   `BUILDSHOT x y z` und richtet seine Kamera auf dieselbe Stelle. So zeigt
+   eine Aufnahme beider Fenster, wie das Gleis bei beiden gleichzeitig wächst
+   (Bild für die Startseite). Danach reißt der Host alles wieder ab, damit die
+   folgenden Schritte dieselbe Welt sehen wie vorher. Kostet etwa 10 Sekunden
+   (380 Ticks bei normaler Geschwindigkeit). Mit den ersten, längeren Pausen
+   (1080 Ticks) riss der Lauf auf Aerophobia die 600-Sekunden-Grenze des
+   Wächters, der vorher schon etwa 560 s brauchte; die Grenze liegt seitdem
+   bei 660 s.
 1b. **Bahnhofs-Vorschau** (seit v4.0, nur Host, am letzten Kandidaten):
    `stationghost-clearz` setzt und entfernt für jeden passenden Bahnhofstyp
    eine Vorschau wie das Werkzeug und vergleicht die `clearZ` des Gleises
@@ -1967,7 +1980,7 @@ lässt sich nur im Vergleich finden.
 | `SELFTEST:` | Ablauf des Selbsttests: Kandidaten, Schritte, gesendete Absprachen, gesetzte Vorschauen mit Zustand der Kachel |
 | `SELFTEST-RESULT` | ein Prüfpunkt, `PASS` oder `FAIL`, mit dem gesehenen Signalzustand in Klammern. Host und Client prüfen jeweils ihre eigene Welt |
 | `SELFTEST-SAVE` | Spielstand für den Weltvergleich geschrieben, mit Tick |
-| `SELFTEST-SHOT` | Bild für Menschen: nach dem Wagenverkauf pingt der Host eine Gleisstelle an, beide machen einen Screenshot (Ping-Markierung, beim Host zusätzlich der Ticker). Liegen im Screenshot-Ordner, werden nicht automatisch geprüft |
+| `SELFTEST-SHOT` | Bild für Menschen: nach dem Wagenverkauf pingt der Host eine Gleisstelle an, beide machen einen Screenshot (Ping-Markierung, beim Host zusätzlich der Ticker). Liegen im Screenshot-Ordner, werden nicht automatisch geprüft. Seit 06.12.2026 auch `buildshot starts/complete` (Host) und `client watches the build shot` (Client) für das Bau-Bild |
 | `SELFTEST-SUMMARY` | letzte Zeile des Selbsttests: Anzahl PASS/FAIL und wie er endete (`done` oder `watchdog`) |
 | `CLIENT-STATE` | Client übernimmt den vollständigen Weltzustand (Beitritt oder Resync), mit Tick |
 | `Step 1` … `Step 5` | Ablauf eines Verbindungsaufbaus (Empfangsschleife, Connect-Paket, Status). Folgt nach 5 s „Failed to connect to server", war der Server noch nicht offen |

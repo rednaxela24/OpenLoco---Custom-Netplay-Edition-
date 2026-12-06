@@ -8,6 +8,8 @@
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/General/SetGameSpeed.h"
 #include "GameCommands/Track/CreateSignal.h"
+#include "GameCommands/Track/CreateTrack.h"
+#include "GameCommands/Track/RemoveTrack.h"
 #include "GameCommands/Track/CreateTrainStation.h"
 #include "GameCommands/Track/RemoveSignal.h"
 #include "GameCommands/Track/RemoveTrainStation.h"
@@ -631,6 +633,70 @@ namespace OpenLoco::Network::SelfTest
         send("PINGSHOT");
     }
 
+    // A picture for the README, nothing is checked: the host builds a line of track piece by
+    // piece while the client's camera watches the same spot, so a capture of both windows
+    // shows the track growing on both screens at once. Built on free land next to the first
+    // candidate and torn down again, so the steps after it see the world they always saw.
+    static std::vector<GameCommands::TrackPlacementArgs> _buildShotPieces;
+    static constexpr int kBuildShotPieces = 10;
+    static constexpr uint32_t kBuildShotPieceTicks = 16;
+
+    static void findBuildShotLine()
+    {
+        _buildShotPieces.clear();
+        if (_candidates.empty())
+        {
+            return;
+        }
+        const auto& c = _candidates.front();
+        const auto dir = kRotationOffset[c.rotation];
+        const auto perp = kRotationOffset[(c.rotation + 1) & 3];
+        GameCommands::setUpdatingCompanyId(CompanyManager::getControllingId());
+        for (const int offset : { 3, -3, 4, -4, 5, -5, 6, -6, 8, -8 })
+        {
+            std::vector<GameCommands::TrackPlacementArgs> line;
+            const int back = kBuildShotPieces / 2;
+            const Pos2 start(static_cast<coord_t>(c.pos.x + perp.x * offset - dir.x * back),
+                static_cast<coord_t>(c.pos.y + perp.y * offset - dir.y * back));
+            const auto z = TileManager::getHeight(start).landHeight;
+            for (int i = 0; i < kBuildShotPieces; i++)
+            {
+                const Pos2 p(static_cast<coord_t>(start.x + dir.x * i), static_cast<coord_t>(start.y + dir.y * i));
+                if (!validCoords(p) || TileManager::getHeight(p).landHeight != z)
+                {
+                    break;
+                }
+                GameCommands::TrackPlacementArgs args;
+                args.pos = Pos3(p, z);
+                args.rotation = c.rotation;
+                args.trackId = 0;
+                args.mods = 0;
+                args.unkFlags = 0;
+                args.bridge = 0xFF;
+                args.trackObjectId = c.trackObjType;
+                args.unk = false;
+                if (GameCommands::doCommand(args, GameCommands::Flags::noErrorWindow) == GameCommands::kFailure)
+                {
+                    break;
+                }
+                line.push_back(args);
+            }
+            if (line.size() == kBuildShotPieces)
+            {
+                _buildShotPieces = std::move(line);
+                return;
+            }
+        }
+        Logging::info("SELFTEST-SHOT: no flat free line next to candidate 0 - build shot skipped");
+    }
+
+    static Pos3 buildShotCentre()
+    {
+        const auto& a = _buildShotPieces.front().pos;
+        const auto& b = _buildShotPieces.back().pos;
+        return Pos3((a.x + b.x) / 2, (a.y + b.y) / 2, a.z);
+    }
+
     static void checkGhostGone(const std::string& name)
     {
         const auto s = inspect(ownCandidate());
@@ -920,6 +986,52 @@ namespace OpenLoco::Network::SelfTest
     {
         const auto soak = soakTicks();
         const bool haveSignals = _candidates.size() >= 2;
+
+        // Still at normal speed, so the picture shows the track growing at a human pace.
+        addStep("buildshot-start", 60, []() {
+            findBuildShotLine();
+            if (_buildShotPieces.empty())
+            {
+                return;
+            }
+            const auto centre = buildShotCentre();
+            if (auto* main = Ui::WindowManager::getMainWindow(); main != nullptr)
+            {
+                main->viewportCentreOnTile(centre);
+            }
+            // The construction window marks the host as the one building.
+            Ui::Windows::Construction::openWithFlags(_buildShotPieces.front().trackObjectId);
+            send(fmt::format("BUILDSHOT {} {} {}", centre.x, centre.y, centre.z));
+            Logging::info("SELFTEST-SHOT: buildshot starts at ({}, {}, {})", centre.x, centre.y, centre.z);
+        });
+        for (int i = 0; i < kBuildShotPieces; i++)
+        {
+            addStep(fmt::format("buildshot-piece-{}", i), kBuildShotPieceTicks, [i]() {
+                if (static_cast<size_t>(i) < _buildShotPieces.size())
+                {
+                    issue(fmt::format("createTrack buildshot piece {}", i), _buildShotPieces[i]);
+                }
+            });
+        }
+        addStep("buildshot-hold", 100, []() {
+            if (!_buildShotPieces.empty())
+            {
+                Logging::info("SELFTEST-SHOT: buildshot complete");
+            }
+        });
+        addStep("buildshot-remove", 60, []() {
+            Ui::WindowManager::close(Ui::WindowType::construction);
+            for (const auto& piece : _buildShotPieces)
+            {
+                GameCommands::TrackRemovalArgs remove;
+                remove.pos = piece.pos;
+                remove.rotation = piece.rotation;
+                remove.trackId = piece.trackId;
+                remove.index = 0;
+                remove.trackObjectId = piece.trackObjectId;
+                issue("removeTrack buildshot piece", remove);
+            }
+        });
 
         addStep("speed-fast", kGap, []() { setSpeed(GameSpeed::FastForward, "test pace"); });
 
@@ -1251,6 +1363,17 @@ namespace OpenLoco::Network::SelfTest
             Logging::info("SELFTEST-SHOT: client jumped to the ping and takes a screenshot");
             return;
         }
+        if (verb == "BUILDSHOT" && args.size() >= 3)
+        {
+            const Pos3 centre(static_cast<coord_t>(std::stoi(args[0])), static_cast<coord_t>(std::stoi(args[1])),
+                static_cast<coord_t>(std::stoi(args[2])));
+            if (auto* main = Ui::WindowManager::getMainWindow(); main != nullptr)
+            {
+                main->viewportCentreOnTile(centre);
+            }
+            Logging::info("SELFTEST-SHOT: client watches the build shot at ({}, {}, {})", centre.x, centre.y, centre.z);
+            return;
+        }
         if (verb == "COPYORDERS" && args.size() >= 2)
         {
             _copyTarget = EntityId(static_cast<uint16_t>(std::stoul(args[0])));
@@ -1521,7 +1644,9 @@ namespace OpenLoco::Network::SelfTest
             Logging::info("SELFTEST: enabled, soak {} ticks", soakTicks());
         }
 
-        const uint32_t limitMs = (600 + soakTicks() / 50) * 1000;
+        // 660 s: the plain run took about 560 s before the build shot (06.12.2026) added
+        // another 10 s at normal speed, which left too little room for a slow machine.
+        const uint32_t limitMs = (660 + soakTicks() / 50) * 1000;
         if (nowMs - _startMs > limitMs)
         {
             result("watchdog", false, fmt::format("still running after {} s, step {}/{}", limitMs / 1000, _nextStep, _steps.size()));
