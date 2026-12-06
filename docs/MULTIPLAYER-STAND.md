@@ -646,6 +646,9 @@ Weitergabe bisher mitschickte:
   `RECHTE.txt`). OpenLocos MIT-Lizenz (`build/LICENSE.txt`) und
   `CONTRIBUTORS.md` bleiben unverändert dabei, wie die MIT-Lizenz es verlangt;
   sie erlaubt die Weitergabe als exe ohne Quellcode.
+  **Seit dem 06.12.2026 wieder MIT, und zwar für das ganze Projekt** (Entscheidung
+  des Nutzers): `LICENSE` ist der MIT-Text mit beiden Copyright-Zeilen (OpenLoco
+  developers, rednaxela24), `RECHTE.txt` in der Zip erklärt das nur noch kurz.
 - **Repository:** Das bisherige Repository bleibt das private
   Arbeits-Repository (Doku, Skripte, Historie, Releases v3.3–v3.8 mit pdb).
   Geteilt wird ein **neues** Verteilungs-Repository ohne Historie, das nur

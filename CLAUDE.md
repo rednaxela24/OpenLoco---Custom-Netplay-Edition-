@@ -12,7 +12,7 @@ mit Visual Studio 2022 in **Release / x64**.
 |---|---|
 | `engine\` | Der **eine** C++-Quellcode (OpenLoco + Mehrspieler + Extras). CMake-Projekt. `engine\README-OpenLoco.md` und `engine\CHANGELOG-OpenLoco.md` sind die Dateien des Original-OpenLoco. |
 | `mods\custom-buildings\` | Eigene Gebäude-Objekte (`.DAT`), Vorschauen, Python-Werkzeuge. `previews\originals` sind Renderings der Original-Locomotion-Gebäude: **nur privat, nie veröffentlichen**. |
-| `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (bauen, testen, Aufbau), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren). |
+| `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (Aufbau, Zweige, bauen, testen), `bilder\` (Bildschirmfotos für `README.md`), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren). |
 | `scripts\` | `build.ps1`, `selbsttest.ps1`, `release.ps1`, gemeinsame Pfade in `gemeinsam.ps1`, Ziel-Repo der Spieler-Releases in `verteilung-repo.txt`. |
 | `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
 | Wurzel | `CLAUDE.md`, `README.md`, `CHANGELOG.md` (Release-Notizen der Netplay Edition), `LICENSE`. |
@@ -30,7 +30,8 @@ letzten Baus, dorthin zeigt die Desktop-Verknüpfung „OpenLoco Mehrspieler"),
   `git show v4.11:engine/...`).
 - **Keine Binärdateien committen:** `.exe`, `.dll`, `.pdb`, `.rar`, `.7z`, `.zip`, `.SV5`/`.SC5`
   (Testspielstände), Logs. `.gitignore` fängt das ab, umgehen ist verboten. Ausnahme:
-  die Mod-Objekte (`.DAT`) und Bilder unter `mods\` und `docs\entwuerfe\` - sie *sind* der Inhalt.
+  die Mod-Objekte (`.DAT`) und Bilder unter `mods\` und `docs\entwuerfe\` - sie *sind* der Inhalt -
+  sowie die Bildschirmfotos der Startseite unter `docs\bilder\` (klein halten, PNG).
 - **Nichts veröffentlichen ohne ausdrückliches OK** des Nutzers (Push von Releases, GitHub-
   Releases, öffentliche Repos).
 

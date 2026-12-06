@@ -1,14 +1,24 @@
-OpenLoco – Custom Netplay Edition
-Copyright (c) 2026 rednaxela24. Alle Rechte vorbehalten. / All rights reserved.
+MIT License
 
-Diese Rechte gelten für die eigenen Ergänzungen und Änderungen der Netplay Edition
-(Mehrspielermodus, Dokumentation, Skripte, Build). Ohne ausdrückliche schriftliche
-Erlaubnis dürfen sie weder vervielfältigt, weitergegeben, verändert noch
-veröffentlicht werden.
+Copyright (c) 2018 OpenLoco developers
+Copyright (c) 2026 rednaxela24 (OpenLoco Netplay Edition)
 
-Die Netplay Edition baut auf OpenLoco auf. OpenLoco steht unter der MIT-Lizenz;
-deren Text liegt unverändert in build/LICENSE.txt, die Mitwirkenden in
-build/CONTRIBUTORS.md. Für die darin enthaltenen Teile von OpenLoco gilt
-ausschließlich diese MIT-Lizenz.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Nicht enthalten sind die Originaldaten von Chris Sawyer's Locomotion.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Chris Sawyer's Locomotion and its original data are not part of this software.

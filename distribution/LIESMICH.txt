@@ -267,8 +267,8 @@ ein Desync laesst sich nur im Vergleich finden.
 
 Lizenzen
 --------
-OpenLoco steht unter der MIT-Lizenz (LICENSE.txt), die Aenderungen dieser
-Ausgabe unter RECHTE.txt. Die mitgelieferten Bibliotheken und ihre
+OpenLoco und diese Ausgabe stehen unter der MIT-Lizenz (LICENSE.txt, mehr
+dazu in RECHTE.txt). Die mitgelieferten Bibliotheken und ihre
 Lizenzen stehen im Ordner LIZENZEN.
 
 Stand

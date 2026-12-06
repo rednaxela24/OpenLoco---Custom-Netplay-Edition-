@@ -1,17 +1,15 @@
 OpenLoco - Custom Netplay Edition
 =================================
 
-Copyright (c) 2026 rednaxela24. Alle Rechte vorbehalten. / All rights reserved.
+Copyright (c) 2026 rednaxela24
 
-Die Ergaenzungen und Aenderungen der Netplay Edition (Mehrspielermodus und alles,
-was ueber OpenLoco hinausgeht) duerfen zum eigenen Spielen genutzt werden. Ohne
-ausdrueckliche Erlaubnis duerfen sie nicht weitergegeben, veraendert,
-zurueckentwickelt oder veroeffentlicht werden.
+Die Netplay Edition steht vollstaendig unter der MIT-Lizenz, genau wie OpenLoco,
+auf dem sie aufbaut (https://github.com/OpenLoco/OpenLoco). Das gilt auch fuer
+den Mehrspielermodus und alles, was ueber OpenLoco hinausgeht. Den Lizenztext
+findest du in LICENSE.txt, die Mitwirkenden an OpenLoco in CONTRIBUTORS.md.
 
-Dieses Programm baut auf OpenLoco auf (https://github.com/OpenLoco/OpenLoco).
-OpenLoco steht unter der MIT-Lizenz, ihr Text liegt unveraendert in LICENSE.txt,
-die Mitwirkenden in CONTRIBUTORS.md. Fuer die Teile von OpenLoco gilt
-ausschliesslich diese MIT-Lizenz.
+Kurz gesagt: Du darfst das Spiel benutzen, veraendern und weitergeben, solange
+der Lizenztext dabei bleibt.
 
 Nicht enthalten sind die Originaldaten von Chris Sawyer's Locomotion. Die braucht
 jeder Spieler selbst (GOG oder Steam).

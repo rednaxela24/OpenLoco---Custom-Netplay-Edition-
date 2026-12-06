@@ -5,6 +5,39 @@ Warum hinter dem Netzwerkcode – jeder Fehler, jede Entscheidung – ist
 [`MULTIPLAYER-STAND.md`](MULTIPLAYER-STAND.md) das Hauptdokument. Für alles am normalen
 OpenLoco ist das [OpenLoco-Repository](https://github.com/OpenLoco/OpenLoco) die bessere Quelle.
 
+## Aufbau des Repositorys
+
+Seit dem 04.12.2026 liegt alles in diesem einen Repository: Quellcode, Mods, Unterlagen,
+Entwürfe und Skripte. Gespielt wird mit den Zips aus den Releases; Mitspieler bekommen sie aus
+dem Verteilungs-Repository (`scripts\verteilung-repo.txt`), ohne Code.
+
+| Pfad | Zweck |
+|---|---|
+| `engine\` | Der C++-Quellcode (OpenLoco + Mehrspieler + Extras), CMake-Projekt. |
+| `mods\custom-buildings\` | Eigene Gebäude-Objekte mit Vorschauen und Python-Werkzeugen. |
+| `docs\MULTIPLAYER-STAND.md` | Das Hauptdokument: Grundprinzip des Netzwerkcodes, jeder behobene Fehler mit Begründung, Log-Marker, Selbsttest, offene Punkte. |
+| `docs\ENTWICKLER.md` | Diese Datei. |
+| `docs\bilder\` | Bildschirmfotos für die Startseite (`README.md`). |
+| `docs\entwuerfe\` | Konzepte und Symbol-Entwürfe, mit den Generatoren dazu. |
+| `scripts\` | `build.ps1`, `selbsttest.ps1`, `release.ps1` (und `gemeinsam.ps1` mit allen Pfaden). |
+| `distribution\` | Vorlagen fürs Spielpaket: `LIESMICH.txt` (Spieler-Anleitung), `openloco.yml`, Lizenzen. |
+| `CHANGELOG.md` | Was sich in welcher Version geändert hat. Oben `Unveröffentlicht`, darunter die Releases. |
+| `CLAUDE.md` | Arbeitsregeln und Ordner-Karte. |
+
+Bau-Ergebnisse, Symboldateien und Release-Pakete liegen **nicht** im Repository, sondern
+unter `C:\OL\_lokal\` (siehe `CLAUDE.md`).
+
+## Zweige und Versionen
+
+| Zweig | Zweck |
+|---|---|
+| `main` | Die Netplay Edition (v4.x). Nur von hier wird veröffentlicht, Releases als Tags `v3.1` … `v4.12` … |
+| `experimentell` | Unfertiges zum Ansehen und Testen, wird nie als Release hochgeladen. Wie Änderungen zwischen `main` und `experimentell` wandern, steht in `CLAUDE.md`. |
+| `v1` | Die eingefrorene öffentliche **V1.0** (Original-OpenLoco plus Mehrspieler, ohne Extras, Tag `v1.0`, öffentlich unter `rednaxela24/OpenLoco-Multiplayer`). |
+
+Ob zwei Builds zusammen spielen, entscheidet allein die Netzwerkversion („(Netz N)“ im
+Titelbildschirm). Aktuell: Netplay Edition 17, V1.0 16.
+
 ## Bauen (Windows)
 
 Voraussetzung: **Visual Studio 2022** mit „Desktopentwicklung mit C++“. Die Bibliotheken

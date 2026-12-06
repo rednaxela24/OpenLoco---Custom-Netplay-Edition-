@@ -7,6 +7,10 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+- **Lizenz:** Die Netplay Edition steht jetzt vollständig unter der MIT-Lizenz, auch der
+  Mehrspielermodus und die Erweiterungen. Bisher galt für die eigenen Ergänzungen „Alle
+  Rechte vorbehalten“. `RECHTE.txt` im Spielordner erklärt das kurz.
+
 ## v4.12 - 2026-12-05
 
 Stabilität im Netzwerk, Fehler aus dem Review und der Routen-Manager als Menü.
