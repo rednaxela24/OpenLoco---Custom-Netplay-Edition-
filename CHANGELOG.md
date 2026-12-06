@@ -10,6 +10,8 @@ den Abschnitt in die Versionsnummer um.
 - **Lizenz:** Die Netplay Edition steht jetzt vollständig unter der MIT-Lizenz, auch der
   Mehrspielermodus und die Erweiterungen. Bisher galt für die eigenen Ergänzungen „Alle
   Rechte vorbehalten“. `RECHTE.txt` im Spielordner erklärt das kurz.
+- **Tag und Nacht heißt jetzt „Tag und Nacht (experimentell)“** im Ansichts-Menü. Die
+  Lichter sind noch nicht fertig, und das soll man vor dem Einschalten wissen.
 
 ## v4.12 - 2026-12-05
 

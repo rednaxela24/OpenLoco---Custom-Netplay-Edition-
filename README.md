@@ -7,9 +7,10 @@ und einer gemeinsamen Kasse. Einer von euch eröffnet das Spiel, der andere verb
 direkt über die öffentliche IPv4-Adresse des Hosts oder über ein gemeinsames VPN. Das
 Spielgefühl ist das von Locomotion geblieben.
 
-![Host und Mitspieler sehen dieselbe Stadt, dasselbe Datum und denselben Kontostand](docs/bilder/host-und-mitspieler.png)
+![Der Host baut ein Gleis Stück für Stück, beim Mitspieler erscheint jedes Stück im selben Moment](docs/bilder/bauen-live.gif)
 
-*Links der Host, rechts der Mitspieler: dieselbe Welt, derselbe Tag, dieselbe Kasse.*
+*Links baut der Host mit dem Gleisbau-Werkzeug, rechts schaut der Mitspieler zu. Jedes Stück
+erscheint bei beiden im selben Moment, und die Kosten gehen von derselben Kasse ab.*
 
 ## Zu zweit spielen
 
@@ -51,10 +52,6 @@ dorthin, und „Zum Mitspieler springen“ zeigt dir, wo der andere gerade hinsc
 Neben dem Mehrspieler haben wir das Spiel an den Stellen erweitert, die uns beim
 gemeinsamen Spielen gefehlt haben:
 
-- **Tag und Nacht:** Die Landschaft wird über einen Spielmonat dunkel und wieder hell.
-  Nachts leuchten Straßenlaternen, Bahnsteige und Flughäfen, Züge und Busse fahren mit
-  Scheinwerfern, Signale leuchten, Bahnübergänge blinken, und in den Städten gehen die
-  Fenster an.
 - **Routen-Manager:** Alle Fahrzeuge einer Art mit ihren Fahrplänen auf einen Blick. Routen
   lassen sich gesammelt löschen oder von einem Fahrzeug auf viele übertragen.
 - **Fahrzeuge erneuern:** Ein Fahrzeug durch ein neueres Modell ersetzen und dabei Fahrplan
@@ -70,8 +67,6 @@ gemeinsamen Spielen gefehlt haben:
 - **Kleinigkeiten:** Ein eigener Knopf für Bahnhöfe und Haltestellen, Karte mit W A S D
   bewegen, Router-Port per UPnP öffnen und Lebensmittelfabriken als Ketten mit eigenem Namen.
 
-![Hopeley bei Nacht mit beleuchtetem Flughafen](docs/bilder/nacht.png)
-
 ## Wie das unter der Haube funktioniert
 
 Beide Rechner berechnen die komplette Spielwelt selbst. Über das Netz gehen nur die Aktionen
@@ -81,9 +76,6 @@ führen dieselben Aktionen im selben Moment aus und kommen so zum selben Ergebni
 Weichen die beiden Welten trotzdem einmal voneinander ab, merkt das Spiel das nach etwa einer
 Sekunde. Neben dem Datum erscheint dann ein rotes „DESYNC“, und der Mitspieler holt sich
 automatisch eine frische Kopie der Welt vom Host. Nach einer kurzen Pause geht es weiter.
-
-Wie das im Einzelnen gebaut ist und welche Fehler auf dem Weg dorthin gefunden wurden, steht
-in [docs/MULTIPLAYER-STAND.md](docs/MULTIPLAYER-STAND.md).
 
 ## Herunterladen und losspielen
 
@@ -128,23 +120,6 @@ Wer lieber mit der Kommandozeile arbeitet:
 OpenLoco.exe host "C:\Pfad\zum\Spielstand.SV5"
 OpenLoco.exe join 26.123.45.67
 ```
-
-## Mitmachen und Quellcode
-
-Dieses Repository ist der Arbeitsstand der Netplay Edition: Quellcode, Unterlagen und
-Skripte an einem Ort. Fehler und Ideen bitte als [Issue](../../issues). Bei einem Desync hilft
-es sehr, wenn beide Spieler im Kartenmenü „Alle Logs exportieren“ wählen und beide Zips
-anhängen, denn ein Desync lässt sich nur im Vergleich beider Seiten finden.
-
-Wer am Code arbeiten will, fängt mit [docs/ENTWICKLER.md](docs/ENTWICKLER.md) an: bauen,
-testen, veröffentlichen, wo was liegt und welche Zweige es gibt. Vor jeder Änderung am
-Netzwerkcode gehört [docs/MULTIPLAYER-STAND.md](docs/MULTIPLAYER-STAND.md) dazu, die
-Arbeitsregeln stehen in [CLAUDE.md](CLAUDE.md).
-
-Neben der Netplay Edition gibt es eine schlanke öffentliche Ausgabe: OpenLoco mit dem
-Mehrspielermodus, aber ohne die Erweiterungen, öffentlich auf
-[rednaxela24/OpenLoco-Multiplayer](https://github.com/rednaxela24/OpenLoco-Multiplayer). Ihr
-Stand liegt hier im Zweig `v1`.
 
 ## Wie es entstanden ist
 

@@ -2597,7 +2597,7 @@ strings:
   2542: "The router did not open the port (UPnP), see log"
   2543: "{NEWLINE 31 8} {STRINGID}"
   2544: "{NEWLINE 31 8}✓ {STRINGID}"
-  2545: "Day and night"
+  2545: "Day and night (experimental)"
   2546: "{COLOUR WINDOW_2}Upkeep: {COLOUR BLACK}{CURRENCY32} per month"
   2547: "Borrow..."
   2548: "Borrow money"
