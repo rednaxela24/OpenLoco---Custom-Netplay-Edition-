@@ -2,7 +2,7 @@
 
 OpenLoco mit selbst gebautem Zwei-Spieler-Modus: die **OpenLoco Netplay Edition** (v4.x,
 mit Extras wie Tag/Nacht, Lichter, Routen-Manager, HQ). Seit dem 04.12.2026 liegt alles in
-**diesem einen Git-Repository**, `C:\OL\OpenLoco-Workspace` (privat:
+**diesem einen Git-Repository**, `C:\OL\OpenLoco-Workspace` (seit 07.12.2026 öffentlich:
 `rednaxela24/OpenLoco---Custom-Netplay-Edition-`, SSH-Alias `github-openloco`). Gebaut wird
 mit Visual Studio 2022 in **Release / x64**.
 
@@ -11,7 +11,7 @@ mit Visual Studio 2022 in **Release / x64**.
 | Ordner | Inhalt |
 |---|---|
 | `engine\` | Der **eine** C++-Quellcode (OpenLoco + Mehrspieler + Extras). CMake-Projekt. `engine\README-OpenLoco.md` und `engine\CHANGELOG-OpenLoco.md` sind die Dateien des Original-OpenLoco. |
-| `mods\custom-buildings\` | Eigene Gebäude-Objekte (`.DAT`), Vorschauen, Python-Werkzeuge. `previews\originals` sind Renderings der Original-Locomotion-Gebäude: **nur privat, nie veröffentlichen**. |
+| `mods\custom-buildings\` | Eigene Gebäude-Objekte (`.DAT`), Vorschauen, Python-Werkzeuge. `previews\originals` sind Renderings der Original-Locomotion-Gebäude: **nur lokal, nie veröffentlichen** – per `.gitignore` ausgeschlossen und am 07.12.2026 aus der ganzen Git-Historie entfernt, Kopie in `C:\OL\_lokal\privat-originals`. |
 | `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (Aufbau, Zweige, bauen, testen), `bilder\` (Bildschirmfotos für `README.md`), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren). |
 | `scripts\` | `build.ps1`, `selbsttest.ps1`, `release.ps1`, gemeinsame Pfade in `gemeinsam.ps1`, Ziel-Repo der Spieler-Releases in `verteilung-repo.txt`. |
 | `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
@@ -102,7 +102,7 @@ Eine Änderung gilt erst als fertig, wenn die Dokumentation sie abbildet.
   `release.ps1` geschrieben und erscheint im Titelbildschirm und als `MP-VERSION` im Log.
 - `release.ps1` baut, testet, packt nach `_lokal\verteilung\vX.Y`, archiviert pdb und exe,
   committet, taggt, pusht und legt mit `gh` die GitHub-Releases an: Spiel-Zip im
-  Spieler-Repo (`scripts\verteilung-repo.txt`, ohne pdb), Zip + pdb im privaten Repo.
+  Spieler-Repo (`scripts\verteilung-repo.txt`, ohne pdb), Zip + pdb im Workspace-Repo.
 
 ## Arbeitsweise
 

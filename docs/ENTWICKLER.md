@@ -97,7 +97,7 @@ Zwei Spielstände vergleichen: `OpenLoco-Konsole.exe compare -a host.SV5 client.
 Ablauf: Version hochzählen (höchster Tag + 1), Notizen aus `## Unveröffentlicht` in
 `CHANGELOG.md`, bauen, Selbsttest, Spielpaket und Zip nach `C:\OL\_lokal\verteilung\vX.Y`,
 pdb und exe nach `C:\OL\_lokal\pdb-archiv\vX.Y`, Commit, Tag, Push, GitHub-Release mit Zip im
-Spieler-Repo und mit Zip + pdb im privaten Repo.
+Spieler-Repo und mit Zip + pdb im Workspace-Repo.
 
 ## Wo was liegt
 
