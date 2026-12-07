@@ -32,7 +32,7 @@ unter `C:\OL\_lokal\` (siehe `CLAUDE.md`).
 | Zweig | Zweck |
 |---|---|
 | `main` | Die Netplay Edition (v4.x). Nur von hier wird veröffentlicht, Releases als Tags `v3.1` … `v4.12` … |
-| `experimentell` | Unfertiges zum Ansehen und Testen, wird nie als Release hochgeladen. Wie Änderungen zwischen `main` und `experimentell` wandern, steht in `CLAUDE.md`. |
+| `experimentell` | Unfertiges zum Ansehen und Testen, nur lokal und privat (nicht auf GitHub), wird nie als Release hochgeladen. Wie Änderungen zwischen `main` und `experimentell` wandern, steht in `CLAUDE.md`. |
 | `v1` | Die eingefrorene öffentliche **V1.0** (Original-OpenLoco plus Mehrspieler, ohne Extras, Tag `v1.0`, öffentlich unter `rednaxela24/OpenLoco-Multiplayer`). |
 
 Ob zwei Builds zusammen spielen, entscheidet allein die Netzwerkversion („(Netz N)“ im
