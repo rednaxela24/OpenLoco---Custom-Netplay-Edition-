@@ -7,6 +7,8 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.13 - 2026-12-10
+
 - **Lizenz:** Die Netplay Edition steht jetzt vollständig unter der MIT-Lizenz, auch der
   Mehrspielermodus und die Erweiterungen. Bisher galt für die eigenen Ergänzungen „Alle
   Rechte vorbehalten“. `RECHTE.txt` im Spielordner erklärt das kurz.
