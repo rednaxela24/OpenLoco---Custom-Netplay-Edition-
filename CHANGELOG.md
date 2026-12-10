@@ -7,8 +7,6 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
-## Unveröffentlicht
-
 Neue Fahrzeuglichter (vorher als v4.13-beta zum Ansehen). Keine Netzwerkänderung: spielt mit
 v4.12 und v4.13 zusammen (Netz 17).
 
