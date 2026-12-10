@@ -7,6 +7,8 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v4.14 - 2026-12-10
+
 Neue Fahrzeuglichter (vorher als v4.13-beta zum Ansehen). Keine Netzwerkänderung: spielt mit
 v4.12 und v4.13 zusammen (Netz 17).
 
