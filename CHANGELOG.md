@@ -7,6 +7,29 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## Unveröffentlicht
+
+Neue Fahrzeuglichter (vorher als v4.13-beta zum Ansehen). Keine Netzwerkänderung: spielt mit
+v4.12 und v4.13 zusammen (Netz 17).
+
+- **Zwei Scheinwerfer und Rückleuchten:** Busse, LKW und Trams haben zwei Scheinwerfer unten
+  an den Ecken, Züge je nach Modell zwei Lampen, das Dreilicht-Spitzensignal oder eine große
+  Lampe wie die alten amerikanischen Loks. Am Ende jedes Zugs und Straßenfahrzeugs leuchten
+  zwei rote Rückleuchten.
+- **Jedes Modell hat eigene Lampen:** Alle 207 Fahrzeugmodelle haben einen Eintrag in
+  `data\vehicle-lights.yml`, vermessen aus den Bildern der Modelle. Von Hand nachbesserbar,
+  das Spiel liest die Datei bei Änderung ohne Neustart neu ein.
+- **Lampen kleben am Fahrzeug:** Sie folgen genau dem Bild statt über Dach und Fenster zu
+  rutschen. Man sieht nur die Lampen des Endes, das zur Kamera zeigt: von vorn die
+  Scheinwerfer, von hinten die Rückleuchten, von der Seite beide.
+- **Lichtkegel:** Züge werfen einen Kegel aufs Gleis (hell direkt vor der Lok, weiter vorn
+  breiter und schwächer), Busse und LKW einen kleinen Fleck auf die Straße. Die Nase der Lok
+  leuchtet um die Lampen herum.
+- **Kein Licht mehr durch Berge und Bahnhofsdächer:** Fahrzeuge im Tunnel oder in einer
+  Bahnhofshalle leuchten nicht mehr durch.
+- **Lichter-Teststrecke** (Werkzeug, `--lamptrack`): baut für jedes Fahrzeugmodell einen
+  eigenen Rundkurs, um die Lichter aller Modelle anzusehen.
+
 ## v4.13 - 2026-12-10
 
 - **Lizenz:** Die Netplay Edition steht jetzt vollständig unter der MIT-Lizenz, auch der

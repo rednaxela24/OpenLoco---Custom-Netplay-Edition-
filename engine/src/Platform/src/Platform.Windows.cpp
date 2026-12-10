@@ -36,6 +36,12 @@ namespace OpenLoco::Platform
 
     fs::path getUserDirectory()
     {
+        // Multiplayer edition (developer tool): OPENLOCO_USER_DIR=<folder> uses that folder for
+        // config, saves and logs, so test runs never touch the player's own settings.
+        if (auto overridePath = getEnvironmentVariable("OPENLOCO_USER_DIR"); !overridePath.empty())
+        {
+            return fs::u8path(overridePath);
+        }
         auto result = fs::path{};
         wchar_t path[MAX_PATH];
         if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA | CSIDL_FLAG_CREATE, nullptr, 0, path)))

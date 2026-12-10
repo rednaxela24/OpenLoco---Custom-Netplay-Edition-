@@ -41,6 +41,11 @@ namespace OpenLoco
         // Multiplayer edition (v4.10): --lightshot <frames>, follow a moving train and write
         // frames (Showcase.h).
         std::optional<int32_t> lightshot{};
+        // v4.13 beta 4: --lampcalibrate measures the lamp positions of every vehicle model,
+        // --lampcheck draws check sheets from data/vehicle-lights.yml (Graphics/VehicleLamps.h).
+        bool lampCalibrate = false;
+        bool lampCheck = false;
+        bool lampTrack = false;
     };
 
     std::optional<CommandLineOptions> parseCommandLine(std::vector<std::string>&& argv);

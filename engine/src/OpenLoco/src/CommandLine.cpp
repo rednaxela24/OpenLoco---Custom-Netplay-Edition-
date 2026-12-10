@@ -313,7 +313,10 @@ namespace OpenLoco
                           .registerOption("--locomotion_path", 1)
                           .registerOption("--selftest", 1)
                           .registerOption("--showcase", 1)
-                          .registerOption("--lightshot", 1);
+                          .registerOption("--lightshot", 1)
+                          .registerOption("--lampcalibrate")
+                          .registerOption("--lamptrack")
+                          .registerOption("--lampcheck");
 
         if (!parser.parse())
         {
@@ -392,6 +395,9 @@ namespace OpenLoco
         {
             options.lightshot = std::atoi(std::string(parser.getArg("--lightshot")).c_str());
         }
+        options.lampCalibrate = parser.hasOption("--lampcalibrate");
+        options.lampCheck = parser.hasOption("--lampcheck");
+        options.lampTrack = parser.hasOption("--lamptrack");
         if (parser.hasOption("--showcase"))
         {
             options.showcase = std::string(parser.getArg("--showcase"));
@@ -446,6 +452,9 @@ namespace OpenLoco
         std::cout << "--selftest <ticks>          Multiplayer self test, on host and client. Ticks = soak length (host)." << std::endl;
         std::cout << "--showcase <object>         With a save: add this building object, build all variations, screenshot." << std::endl;
         std::cout << "--lightshot <frames>        With a save: follow the fastest train, write frames to %AppData%\\OpenLoco\\lightshot." << std::endl;
+        std::cout << "--lampcalibrate             Measure the lamps of every vehicle model, write %AppData%\\OpenLoco\\lampcheck." << std::endl;
+        std::cout << "--lamptrack                 With a save: build one loop per vehicle model with an engine, save as Lichter-Teststrecke." << std::endl;
+        std::cout << "--lampcheck                 Check sheets for the lamps in data\\vehicle-lights.yml." << std::endl;
     }
 
     std::optional<int> runCommandLineOnlyCommand(const CommandLineOptions& options)

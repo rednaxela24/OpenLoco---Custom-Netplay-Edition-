@@ -18,3 +18,14 @@ namespace OpenLoco::Ui
     // (Showcase.cpp, --lightshot).
     void saveScreenshotTo(const std::string& path);
 }
+
+namespace OpenLoco::Gfx
+{
+    struct RenderTarget;
+}
+
+namespace OpenLoco::Ui
+{
+    // Any off-screen picture as PNG (the lamp check sheets, Graphics/VehicleLamps.cpp).
+    void saveRenderTargetTo(const Gfx::RenderTarget& rt, const std::string& path);
+}

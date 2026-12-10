@@ -324,6 +324,8 @@ set(OLOCO_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Ui/Windows/OwnSongs.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Ui/Windows/RouteManager.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/Lights.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/VehicleLamps.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/LampTrack.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/DayNight.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Showcase.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Ui/PixelIcons.cpp"

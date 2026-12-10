@@ -221,8 +221,9 @@ stellenweise unschoen aus. Die Landschaft wird ueber einen Spielmonat dunkel und
 hell; wie lang ein Zyklus ist, steht in der openloco.yml
 (dayNightCycleDays). Jeder schaltet es fuer sich, im Netzwerkspiel ist bei
 beiden gleichzeitig Nacht. Nachts leuchten Strassenlaternen, Bahnsteige,
-Haltestellen, Flughaefen, Haefen und das Hauptquartier, Zuege und Busse
-fahren mit Scheinwerfern, Personenwagen haben erleuchtete Fenster, Signale
+Haltestellen, Flughaefen, Haefen und das Hauptquartier, Zuege, Busse und
+LKW fahren mit zwei Scheinwerfern und roten Rueckleuchten (je Modell
+eingestellt in data\vehicle-lights.yml), Personenwagen haben erleuchtete Fenster, Signale
 leuchten rot oder gruen, Bahnuebergaenge blinken, und in den Staedten sind
 viele Fenster erleuchtet.
 

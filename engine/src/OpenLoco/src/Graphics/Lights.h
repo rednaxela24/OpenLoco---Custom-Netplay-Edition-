@@ -35,19 +35,36 @@ namespace OpenLoco::Lights
         signalGreen,
         crossingRed,   // level crossing closing or closed (v4.4)
         houseWindow,   // lit windows of town buildings (v4.5)
+        // v4.13: vehicles get a lamp per side instead of one blob in the middle (players:
+        // "a truck has one cone instead of two like every car", "modern trains have two
+        // lights and two tail lights") and a smaller beam that lies AHEAD of the vehicle.
+        headBulb,  // the lamp itself: a white point with a tiny glow
+        headBulbLarge, // one big lamp (early American engines)
+        headBeam,  // the light it throws on the road or track ahead, no bulb
+        tailLight, // red rear lamp of the last car
+        // v4.13 beta 4 (prototype): the far end of the beam - wider and fainter, so the light on
+        // the track ahead fades out like a cone instead of ending in one round pool.
+        headBeamFar,
+        headBeamNear, // the near end of a train's beam (road vehicles keep the small headBeam)
     };
 
     // Only the main window's world drawing is recorded, not the small views in other windows.
     void beginCapture();
 
     // v4.7, occlusion: while the world is drawn, every sprite is drawn a second time into a
-    // tag buffer, as a silhouette in one value - ground (surface, road, track, station) or the
+    // tag buffer, as a silhouette in one value - ground (surface, road, track), station or the
     // object it belongs to (a building tile, a tree, a vehicle; 2..255 from its position or
     // entity id). A street lamp then only lights ground pixels, so the house or tram in front of
     // it stays dark (the players: "the light goes through the houses"), and a lit window only
     // its own house, not the tower block in front of it.
     constexpr uint8_t kTagGround = 1;
-    constexpr uint8_t kTagObject = 2; // shapes: "lights its owner"; tags: 2..255 = owners
+    // v4.13 beta 2: stations (halls, roofs, platforms) were ground, so the lamps and beam of a
+    // train inside a station hall shone on top of its roof. A station is still lit by street,
+    // platform and airfield lights like ground, but it covers vehicle lamps.
+    constexpr uint8_t kTagStation = 2;
+    constexpr uint8_t kTagObject = 3; // shapes: "lights its owner"; tags: 3..255 = owners
+    // Lamps of vehicles (head, beam, tail) - they do not light or show through a station.
+    bool isVehicleLight(Kind kind);
     // For a column render target of the main viewport: the same target in the tag buffer.
     bool tagTarget(const Gfx::RenderTarget& column, Gfx::RenderTarget& out);
     bool isObjectType(Ui::ViewportInteraction::InteractionItem type);

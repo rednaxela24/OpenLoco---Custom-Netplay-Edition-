@@ -189,6 +189,12 @@ namespace OpenLoco::Ui
         saveRenderTargetToPng(rt, outputStream);
     }
 
+    void saveRenderTargetTo(const Gfx::RenderTarget& rt, const std::string& path)
+    {
+        std::fstream outputStream(fs::u8path(path), std::ios::out | std::ios::binary);
+        saveRenderTargetToPng(rt, outputStream);
+    }
+
     static std::string saveScreenshot()
     {
         auto& drawingEngine = Gfx::getDrawingEngine();

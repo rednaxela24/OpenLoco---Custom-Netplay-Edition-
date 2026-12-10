@@ -1063,16 +1063,161 @@ Bild die ganze Ansicht neu zeichnen lässt. Das ist nötig, sonst fehlen Lichtke
 Streifen, die nicht neu gezeichnet werden. Ob es auf schwächeren Rechnern bremst, ist nie
 gemessen worden – erst messen, dann umbauen.
 
-### 36. Fahrzeuglichter: Experiment auf dem Zweig `experimentell` (05.12.2026)
+### 36. Fahrzeuglichter neu (Betas auf `experimentell` ab 05.12.2026, seit v4.14 auf `main`, ohne Protokolländerung)
 
-Die neuen Fahrzeuglichter (zwei Scheinwerfer, Lichtbilder je Modell, Rückleuchten, kein Licht
-im Tunnel, eine Kennung je Zug im Verdeckungspuffer, Grenze 16384 mit `LIGHTS-CAP`) sind noch
-nicht fertig: Die Lampen werden aus der stufenlosen Lage der Drehgestelle gerechnet, das
-Fahrzeugbild dreht aber in 64 festen Stufen – die Lampen verrutschen gegenüber dem Bild („wie
-beim Objekt-Tracking im Videoschnitt", Spieler). Darum liegen sie auf dem Zweig
-**`experimentell`** (dort Abschnitt 36 mit allen Befunden) und **nicht** auf `main`. Weg dahin:
-Lampen an die Richtungsstufe des Bilds koppeln, für Version 5 Lichtpunkte je Objekt und
-Einzelbild (`docs\entwuerfe\fahrzeuglichter-v5.md`).
+Rückmeldung der Spieler nach v4.12: „Bei den Trucks existiert ein Lichtkegel statt 2",
+„moderne Züge haben 2 Lichter und 2 Rückleuchten", „die Lichter gehen durch einen ganzen
+Berg", „die Lichter bewegen sich komisch mit, wie ein Geist". Nachtaufnahmen mit dem
+Werkzeug `--lightshot` (`OPENLOCO_FORCE_NIGHT`, neu `OPENLOCO_LIGHTSHOT_TYPE=road`, und es
+wählt jetzt nur Fahrzeuge an der Oberfläche – der schnellste Zug fuhr oft im Tunnel) auf
+Aerophobia und einem Spielstand der Spieler. Befunde und Änderungen:
+
+- **Ein Fleck pro Fahrzeug:** bis v4.12 genau ein `Kind::headlight` (Radius 12, Stärke 5)
+  auf dem vorderen Drehgestell, ohne Rückleuchten. Jetzt `addVehicleLamps` in
+  `PaintVehicle.cpp`: Lampen (`headBulb`, 2×2 Pixel bei Zoom 0) links und rechts an der Nase,
+  „links/rechts" aus vorderem minus hinterem Drehgestell des Wagens, ein kleinerer Kegel
+  (`headBeam`, Radius 8, Stärke 3) **vor** dem Fahrzeug, zwei rote `tailLight` am letzten
+  Wagen. Lichtbild je Lok über `layoutOf` (Tabelle nach Objektname, Entwurf in
+  `docs\entwuerfe\fahrzeuglichter-v5.md`): Paar, Dreieck, eine große Lampe
+  (`headBulbLarge`, 3×3) oder zwei Paare. Straßenfahrzeuge immer ein Paar.
+- **Nur eine von zwei Lampen sichtbar:** Der Verdeckungspuffer bekam für jedes Teil eines
+  Fahrzeugs (Drehgestelle, Karosserie-Abschnitte) eine eigene Kennung, eine Lampe durfte nur
+  auf ihrem eigenen Teil leuchten. Jetzt taggt `Paint.cpp::drawTag` alle Teile eines Zugs mit
+  der Kennung des Zugkopfs, und die Lampen tragen dieselbe. Andere Züge und Häuser verdecken
+  weiterhin.
+- **„Wie ein Geist":** Im ersten Beta-Stand saßen die Lampen 4 Einheiten vor bzw. hinter den
+  Drehgestellen und 4 hoch – auf dem Bild schwebten sie vor der Nase und auf der Straße hinter
+  dem Heck. Jetzt 1,5 Einheiten, auf Pufferhöhe (6), obere Lampe 12 (`kNoseAhead`,
+  `kLampHeight`, `kTopLampHeight`). In den Einzelbildern folgten die Lampen dem Fahrzeug
+  Bild für Bild; ein Nachziehen über mehrere Bilder war nicht zu sehen.
+- **Beta 2 – Lampen kleben am Bild (05.12.2026, Zweig `experimentell`):** Die Spieler sahen
+  im Video die Lampen trotzdem ständig über Dach, Seitenwand und Fenster rutschen („wie
+  Objekt-Tracking im Videoschnitt"). Ursache: Die Lampen kamen aus der stufenlosen Lage der
+  Drehgestelle, das Karosseriebild dreht aber in 64 Stufen (`spriteYaw`) und 13 Neigungen
+  (`spritePitch`) und wird an `body.position` gezeichnet. Jetzt rechnet `frameOf` wie die
+  Rauchwolken des Spiels (`VehicleBody.cpp`): Bezugspunkt `body.position`, Richtung aus
+  `spriteYaw` (welches Ende vorne ist, sagen nur noch die Drehgestelle), Länge aus
+  `bodySprites[].halfLength`. **`halfLength` zählt in Viertel-Welteinheiten** (die
+  Kollisionsbox in `paintBody` rechnet so) – der erste Versuch mit Welteinheiten setzte die
+  Lampen drei Lokhälften vor die Lok aufs Gleis. `addLamp` addiert den Versatz in
+  Bildschirmpixeln zum Bildpunkt der Karosserie, so ist er für jedes Bild derselben Stufe
+  gleich (kein Pixelwackeln durch Runden der Summe). Werte: `kNoseInset` 3, `kLampHeight` 7,
+  `kTopLampHeight` 12, Abstand ±3,5 (Straße ±3). Geprüft mit `--lightshot` auf Aerophobia
+  (Diesellok mit Kesselwagen, Bus): in allen Einzelbildern beide Lampen an den unteren Ecken
+  der Nase, beim Bus vorne weiß, hinten rot. `--lightshot` sucht sich jetzt einen anderen Zug,
+  wenn der verfolgte in einen Tunnel fährt.
+- **Beta 2, Nachtrag Bus:** Die Spieler sahen beim Bus „krasse Probleme": die Rückleuchten
+  schwebten hinter und über dem Heck. `body.position` ist die Mitte zwischen den Achsen
+  (`VehicleBody::sub_4AC255`), nicht die Mitte der Karosserie – bei ungleichen Überhängen
+  reicht die Karosserie an einem Ende weiter hinaus. `frameOf` verschiebt die Mitte jetzt wie
+  die Kollisionsbox in `paintBody` um `(frontBogiePosition - backBogiePosition) / 8` (Vorzeichen
+  gedreht bei `Flags38::isReversed` und `SpriteIndex::isReversed`). Danach saßen beim Bus alle
+  vier Lampen in allen Bildern an Front und Heck; die Lok blieb unverändert.
+- **Beta 2, Lampen auf dem Bahnhofsdach:** Bahnhöfe zählten im Verdeckungspuffer als Boden.
+  Fuhr ein Zug durch eine Bahnhofshalle, lagen seine Scheinwerfer und sein Lichtkegel oben auf
+  dem Dach (Bildschirmfoto der Spieler). Neue Kennung `kTagStation` (2) für Bahnhof,
+  Haltestelle, Flughafen und Hafen (`Paint.cpp::drawTag`); Besitzer-Kennungen jetzt 3..255.
+  Straßen-, Bahnsteig- und Flughafenlichter beleuchten Bahnhöfe weiter wie Boden,
+  Fahrzeuglichter (`Lights::isVehicleLight`) werden von ihnen verdeckt und beleuchten sie nicht.
+- **Licht durch Berge:** Fahrzeuge im Tunnel meldeten ihre Lampen wie andere, der Kegel lag
+  dann auf dem Hang darüber (der zählt als Boden). Jetzt `isUnderground` (Höhe unter der
+  Geländeoberfläche): keine Lampen, kein Kegel, keine Fensterlichter.
+- **Grenze 4096 Lichter pro Bild** auf 16384 angehoben, Überlauf meldet `LIGHTS-CAP`
+  (einmal pro Minute). In den Aufnahmen kam die neue Grenze nicht vor.
+- **Beta 3 – welche Lampen man sieht, und wo (07.12.2026):** Die Spieler sahen beim Bus von
+  vorne die Rückleuchten. Ursache: Lampen werden vom eigenen Fahrzeug nicht verdeckt (alle
+  Teile tragen dieselbe Besitzer-Kennung), also schienen die Rückleuchten am hinteren Ende
+  durch den ganzen Bus. Neu `facingViewer(frame)`: die Fahrtrichtung durch dieselbe
+  Ansichtsdrehung wie `gameToScreen`; ihr Anteil an x+y sagt, ob die Front (> 0) oder das
+  Heck (< 0) zur Kamera zeigt. Scheinwerfer nur bei `> -kSideOn`, Rückleuchten nur bei
+  `< kSideOn` (0,1, etwa ein Gierschritt); von der Seite sind beide zu sehen. Der Lichtkegel
+  auf dem Boden bleibt immer. Außerdem nach den Referenzbildern der Spieler: Straßenfahrzeuge
+  tragen die Lampen auf Stoßstangenhöhe 3 (vorher 7, das war die Windschutzscheibe) und in den
+  äußeren Ecken (halbe Breite 3,5 statt 3); bei Zügen sitzen die Lampen 1,5 statt 3 hinter
+  dem Ende (bei der Diesellok rutschte die rechte Lampe sonst unter die Seitenwand statt auf
+  die Stirnfläche). Geprüft mit `--lightshot` (Bus von vorn, Bus von hinten mit
+  `OPENLOCO_LIGHTSHOT_ROTATE=2`, die Diesellok aus dem Spielerbild). Nicht geprüft:
+  Dreilicht-Loks, Steigungen, LKW, Trams.
+- **Beta 4 – ein Eintrag pro Modell (07.12.2026):** Die Spieler fanden die Lampen der
+  Diesellok immer noch an einer Ecke. Statt die Formel weiter zu drehen, hat jetzt jedes
+  Modell einen Eintrag in `engine\data\vehicle-lights.yml` (im Spiel `data\`, wird bei
+  Änderung alle 2 s neu gelesen): pro Karosseriebild `nose`/`back` = `[reach, side, low, top]`
+  plus `layout` (single, pair, triangle, quad, none). Code in `Graphics/VehicleLamps.cpp`;
+  `PaintVehicle` nimmt den Eintrag, wenn es einen gibt, sonst die alte Formel.
+  Die Werte misst `--lampcalibrate` aus den Bildern der Modelle: Seitenbild (Fahrtrichtung
+  waagerecht) für Länge und Höhe, Bild von vorn/hinten für die Breite. Zwei Fallen dabei: Im
+  Seitenbild erscheint die Breite als Höhe (die nahe Ecke liegt um halbe Breite/√2 tiefer, die
+  ferne höher) – ohne Abzug saßen die Lampen auf Pufferhöhe. Und Puffer/Kupplungen ragen über
+  die Stirn hinaus: die Stirn ist die äußerste Spalte, die mindestens ein Drittel so hoch ist
+  wie die höchste (eine Bus-Motorhaube zählt, ein Puffer nicht). `--lampcheck` zeichnet nur
+  die Prüfbögen (4 Ansichten je Modell, weiß = Scheinwerfer, rot = Rückleuchten) nach
+  `%AppData%\OpenLoco\lampcheck`; `OPENLOCO_LAMPDUMP=<Modellname>` legt dort zusätzlich die
+  Messbilder ab. Geprüft mit `--lightshot`: Doppeldecker von vorn (Lampen unten an der Front)
+  und von hinten (nur Rückleuchten), Triebwagen mit gelber Nase (Lampen auf der Stirn). Nicht
+  einzeln geprüft: die übrigen Modelle – Korrekturen von Hand in der yml.
+- **Beta 5 – Prototyp „sieht gut aus" (07.12.2026):** Fahrzeuglampen (`headBulb`,
+  `headBulbLarge`, `tailLight`) heben im Lichtplan auch Pixel ihres eigenen Fahrzeugs an
+  (Tag == Besitzer), Radius 5/6/4 – die Nase glüht um die Lampe. Kerne weiß Stufe 9 (Stufe 8
+  wirkte grau; Stufen über 9 gibt es nicht, `getShade` liest dann fremde Einträge – schwarz),
+  Rot Stufe 6 (8 und 9 wirken rosa). Züge: Kegel aus `headBeamNear` (r 10, Stärke 6) bei
+  halfLength+8 und `headBeamFar` (r 14, Stärke 4) bei +20; Straßenfahrzeuge nur `headBeam`
+  (r 8, Stärke 3) bei +10 – ein größerer Fleck lag neben der Fahrbahn im Gras.
+  Prüfwerkzeug: `OPENLOCO_LIGHTSHOT_MODEL=<Name>` folgt einem Fahrzeug dieses Modells; gibt
+  es keins, wird der Führungswagen eines Zuges mit gleich vielen Teilen als dieses Modell
+  gezeichnet (Objekt wird nachgeladen; nur zum Ansehen, der Lauf wird nie gespeichert).
+  `OPENLOCO_LIGHTSHOT_TOUR=1`: folgt 60 Bilder lang, hält an, sobald beide Drehgestelle frei
+  stehen (kein Bahnhof, keine Brücke, kein Gebäude), und schießt das Fahrzeug von allen vier
+  Seiten. `OPENLOCO_LIGHTSHOT_TOUR=2`: dieselbe Wartezeit, dann läuft das Spiel weiter und
+  jedes zweite Bild wird gespeichert (Clip für GIFs). `OPENLOCO_LIGHTSHOT_TRAIN=<id>` nimmt
+  zum Umzeichnen diesen Zug statt des schnellsten (in Aerophobia fährt 1088 gleich unter eine
+  Fachwerkbrücke, 104 kommt mit `OPENLOCO_LIGHTSHOT_ROTATE=2` frei auf die Kamera zu).
+  Geprüft (Übersichten und GIFs im Ordner unten): 508, APT1, CL86, 2EPB, CL47 (fahren dort)
+  und umgezeichnet CL37, 4MT, JINTY, E8, DASH7, HST, CL20 – Lampen sitzen überall auf der
+  Stirn bzw. bei Dampfloks über der Pufferbohle. Nicht gelungen: A4, V2, BALDWIN1 – passen
+  nur auf den APT-Zug, und dort greift das Umzeichnen nicht (Ursache offen). Hinweis: mit `scale_factor` ≠ 1 liegen die Bilder nur oben links im Puffer –
+  für Aufnahmen 1 einstellen. Vergleichsbild: `C:\OL\_lokal\testbilder\lichter-prototyp`.
+
+- **Lichter-Teststrecke (08.12.2026):** `OpenLoco.exe "<Spielstand>" --lamptrack` (Code
+  `LampTrack.cpp`) lädt alle Fahrzeugmodelle mit eigenem Antrieb (Loks, Triebwagen, Busse,
+  Trams, LKW – 116 Stück) samt Gleis/Straße/Oberleitung nach, legt für jedes einen eigenen
+  Rundkurs (2 Geraden + enge Kurve je Seite, 7×7 Felder; zu lange Fahrzeuge – E8, HGE442 –
+  bekommen 6 Geraden je Seite) und lässt es ohne Fahrplan im Kreis fahren. Gesucht wird vom
+  Kartenmittelpunkt aus; reicht der Boden nicht, wird ein Feld mit nur Wiese/Bäumen
+  eingeebnet (Städte, Gleise, Industrie, Wasser bleiben). Gespeichert als
+  `%AppData%\OpenLoco\save\Lichter-Teststrecke.SV5`, der geladene Spielstand bleibt
+  unverändert. Aus Aerophobia: 116 von 116. Start bei Dauer-Nacht:
+  `C:\OL\_lokal\Lichter-Teststrecke-Nacht.bat`. Log-Präfix `LAMPTRACK:`.
+  Nachbesserung (08.12.2026 abends): Die Höhe für den Rundkurs wurde *vor* dem Einebnen
+  gelesen – eingeebnet wurde aber auf die Höhe der Eckkachel, so lagen manche Kurse in
+  Gruben oder halb unter der Erde (Busse unsichtbar, Lightshot meldete „went underground").
+  Jetzt: Höhe nach dem Einebnen neu lesen, auf die *mittlere* Höhe des Felds einebnen und
+  Felder mit mehr als 4 Höhenstufen Unterschied auslassen. Dritte Kursgröße (10 Geraden je
+  Seite) als letzte Rückfallstufe, das HST fand sonst keinen Platz. Das Log nennt je Modell
+  die Zug-ID und Kachel (`LAMPTRACK: <Modell> runs as train <id> at tile x,y`).
+  Für Aufnahmen: `OPENLOCO_USER_DIR=<Ordner>` (Platform.Windows.cpp) lässt das Spiel einen
+  eigenen Benutzerordner benutzen – Testläufe berühren so weder Einstellungen noch
+  Spielstände des Spielers (Test-Ordner `C:\OL\_lokal\testdaten\user`, Fenster 1012×720,
+  `scale_factor: 1`). `OPENLOCO_LIGHTSHOT_STATIC=1` (Clip-Modus): Kamera zielt 20 Bilder
+  lang auf das Fahrzeug und bleibt dann stehen; sie wird trotzdem jedes Bild auf denselben
+  Punkt gesetzt, weil das Fenster außerhalb des Bildschirms liegt und das Spiel sonst
+  randscrollt. `OPENLOCO_LIGHTSHOT_ZOOM=n` zoomt heraus (ab 1 sind die Lampen kaum noch zu
+  sehen). `OPENLOCO_LIGHTSHOT_TRAIN=<id>` gilt jetzt immer (auch Straße, auch stehend) und
+  überspringt Tunnel- und Freistreckenprüfung. Gute Gruppe in Aerophobia: Zug 1824 (CL47),
+  daneben 5 weitere Kurse. GIFs `teststrecke-*.gif` im Ordner `lichter-prototyp`.
+
+Präsentationsbilder und GIFs für die Seite der Spieler liegen außerhalb von Git unter
+`C:\OL\_lokal\testbilder\praesentation` (Abendstufe 6 – Stufe 8 ist für Bilder zu dunkel und
+körnig). Beta-Paket mit Zip: `C:\OL\_lokal\verteilung\v4.13-beta1`.
+
+**Übernahme nach `main` (10.12.2026, v4.14):** Die Spieler fanden den Stand von Beta 5
+releasereif. Dateiweise von `experimentell` übernommen (`git checkout experimentell -- …`):
+`VehicleLamps.*`, `LampTrack.*`, `Lights.*`, `Paint.cpp`, `PaintVehicle.cpp`, `Showcase.cpp`,
+`CommandLine.*`, `Screenshot.*`, `Platform.Windows.cpp`, `CMakeLists.txt`,
+`engine\data\vehicle-lights.yml`. Nicht übernommen: Lizenztexte von `experimentell`
+(„Alle Rechte vorbehalten“), die HD-Grafik (`HdSprites.*`, `mods\hd-grafik`, noch nicht
+committet) und die älteren Stände von `SelfTest.cpp` und den Sprachdateien (auf `main`
+neuer). Ohne Selbsttest veröffentlicht (Wunsch des Nutzers); die Lichter sind reine
+Darstellung, jeder Rechner zeichnet sie für sich.
 
 ---
 
@@ -1930,7 +2075,9 @@ lässt sich nur im Vergleich finden.
 | `WINDOW-CRASH` | ein Fenster warf beim Aktualisieren oder Zeichnen eine Ausnahme und wurde geschlossen, statt das Spiel zu beenden. Der Stack steht im `THROW-STACK` davor |
 | `EXPENSE-WARNING` | große Ausgabe (Grenzen in `openloco.yml`); bis v4.9 Rückfrage mit Antwort, seit v4.10 nur Hinweis (`notice shown`) |
 | `ORDER-OFFSET` | seit v4.10: Löschen/Hoch/Runter mit einem Offset, der keinen Auftrag mehr beginnt – abgelehnt, oder beim Löschen der Auftrag an anderer Stelle gefunden (`order moved from offset … to …`, Abschnitt 31) |
+| `LAMPTRACK:` | Werkzeug `--lamptrack`: Zahl der Modelle, gebaute Rundkurse, nicht gebaute mit Grund, Speicherort |
 | `LIGHTSHOT:` | Werkzeug `--lightshot`: verfolgter Zug, fertig mit Zahl der Bilder |
+| `LAMPS:` | Werkzeuge `--lampcalibrate` / `--lampcheck`: Zahl der Modelle und Prüfbögen, Ablageordner; beim Spielen: `vehicle-lights.yml` geladen (Zahl der Einträge) oder Lesefehler |
 | `NET-NAME` | Name, mit dem ein Client beitritt (Client: `joining as`, Host: `client #N joined as`) |
 | `SAVE-FAILED` | Spielstand konnte nicht geschrieben werden (z.B. keine Schreibrechte im Ordner); das Spiel zeigt „Speichern fehlgeschlagen" statt abzustürzen |
 | `CMD-MISMATCH` | derselbe Befehl lieferte auf Host und Client verschiedene Ergebnisse — **die früheste und genaueste Desync-Meldung** |
@@ -1940,6 +2087,7 @@ lässt sich nur im Vergleich finden.
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (seit v4.0 nur noch Industrie, Typ 8) — Verdachtsfall für den nächsten Mismatch |
 | `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
 | `CMD-DROP` | v4.12: ein Befehl kam an, der schon gelaufen ist oder schon in der Warteschlange steht – verspätete Wiederholung, wird verworfen. Einzelne sind harmlos, viele heißen Paketchaos |
+| `LIGHTS-CAP` | v4.14: in einem Bild gab es mehr Lichter als die Grenze (16384); die übrigen fehlten. Einmal pro Minute |
 | `NET-BAD-PACKET` | v4.12: ein Weltdaten-Paket gab mehr Daten an, als hineinpassen – beschädigt, gekürzt verarbeitet |
 | `NET-DUP` | einmal pro Minute: so viele Pakete wurden als Duplikat verworfen. Einzelne sind normal (verlorene Bestätigung), Hunderte heißen, dass echte Pakete verloren gehen (Abschnitt 15). Zeigt auch den Teststart `OPENLOCO_NET_SEQ_START` |
 | `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund); beim Szenariostart `N scenario town(s) renamed with '…'` |
