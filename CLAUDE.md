@@ -43,7 +43,8 @@ letzten Baus, dorthin zeigt die Desktop-Verknüpfung „OpenLoco Mehrspieler"),
   starten mit „Original“** (Wunsch vom 30.12.2026: Hauptsache ist der Mehrspieler, auch auf der Startseite). Die
   Werkzeuge, mit denen sie entstehen (`mods\hd-grafik`), gibt es nur auf dem Zweig `experimentell`.
 - Die **Startseite** auf GitHub ist `README.md`. Bewegte Vorschauen sind animierte WebP in `docs\bilder\` (GitHub
-  zeigt keine Videodateien aus dem Repository an). Der ganze Trailer hängt als Datei am Release v5.0, nie in Git.
+  zeigt keine Videodateien aus dem Repository an). Der Player mit Ton ganz oben ist ein `user-attachments`-Link: Den gibt es
+  nur, wenn der Nutzer das Video (bis 10 MB) im Browser in ein Textfeld auf github.com zieht. Der ganze Trailer hängt als Datei am Release v5.0, nie in Git.
 - Eine eigene Webseite kommt später (Wunsch vom 30.12.2026). Ein fertiger Entwurf liegt unter `C:\OL\_lokal\seite`, der
   Quelltext dazu auf `experimentell` in `docs\seite`. Nicht hochladen ohne Auftrag.
 
