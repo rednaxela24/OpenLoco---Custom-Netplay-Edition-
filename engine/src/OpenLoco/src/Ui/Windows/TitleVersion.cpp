@@ -35,7 +35,7 @@ namespace OpenLoco::Ui::Windows::TitleVersion
         // The network version decides who can play together; since v3.5 it is no longer the
         // first number of the multiplayer version, so it is shown separately.
         auto versionInfo = Version::getVersionInfo() + "  -  Multiplayer " + Network::kMultiplayerVersion
-            + " (Netz " + std::to_string(Network::kNetworkVersion) + ")";
+            + " (network " + std::to_string(Network::kNetworkVersion) + ")";
         auto point = Point(window.x, window.y);
         tr.drawString(point, AdvancedColour(Colour::white).outline(), versionInfo.c_str());
 
