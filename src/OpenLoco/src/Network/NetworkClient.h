@@ -29,10 +29,10 @@ namespace OpenLoco::Network
         std::unique_ptr<NetworkConnection> _serverConnection;
         NetworkClientStatus _status{};
         uint32_t _timeout{};
-        uint32_t _localGameCommandIndex;
-        uint32_t _serverGameCommandIndex;
-        uint32_t _localTick;
-        uint32_t _serverTick;
+        uint32_t _localGameCommandIndex{ 0 };
+        uint32_t _serverGameCommandIndex{ 0 };
+        uint32_t _localTick{ 0 };
+        uint32_t _serverTick{ 0 };
 
         // Connection diagnostics
         uint32_t _lastPingTime{};   // Platform::getTime() when the last ping arrived

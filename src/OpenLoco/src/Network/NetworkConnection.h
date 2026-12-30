@@ -36,7 +36,8 @@ namespace OpenLoco::Network
         std::queue<Packet> _receivedPackets;
         std::deque<sequence_t> _receivedSequences;
         uint16_t _sendSequence{};
-        uint32_t _timeOfLastReceivedPacket{};
+        // Written by the receive thread, read by the main thread (hasTimedOut).
+        std::atomic<uint32_t> _timeOfLastReceivedPacket{};
         // Written by the receive thread, read and reset on the main thread (NET-DUP).
         std::atomic<uint32_t> _duplicatesDropped{};
         uint32_t _lastDuplicateReport{};
