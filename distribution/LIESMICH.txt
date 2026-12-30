@@ -15,8 +15,8 @@ die Originaldaten und startet ohne sie nicht.
 Installation
 ------------
 1. Diesen Ordner komplett irgendwohin entpacken. Die openloco.exe, die
-   OpenAL32.dll (Ton, seit v4.0 eine eigene Datei) und der Ordner "data"
-   muessen zusammenbleiben.
+   OpenAL32.dll (Ton, seit v4.0 eine eigene Datei) und die Ordner "data"
+   und "hd" (neue Grafik) muessen zusammenbleiben.
 2. openloco.exe starten. Sie sucht Locomotion selbst; findet sie es nicht,
    oeffnet sich ein Fenster, in dem man den Locomotion-Ordner auswaehlt.
    Das ist alles - der Mehrspieler-Knopf ist ab Version 3.2 von Anfang an da.
@@ -228,14 +228,13 @@ zurueckgezahlt ("max" bzw. "alles" fuer alles). Ist es zu viel, sagt die
 Bank, wie viel hoechstens geht. Daneben steht, wie viel Kredit die Bank
 hoechstens gibt und wie viel davon noch moeglich ist.
 
-Neue Grafik (HD): Sie ist ein eigener Download, OpenLoco-HD-Grafik-....zip.
-Darin liegt ein Ordner "hd" - den ganzen Ordner neben die openloco.exe legen,
-Spiel starten, fertig. Ohne ihn sieht das Spiel aus wie bisher. Am schoensten
-ist sie in der naechsten Zoomstufe. An- und ausschalten: Ansichts-Menue (Auge
-oben links), "HD-Grafik"; ist der Punkt grau, fehlt der Ordner. Jeder schaltet
-sie fuer sich, auch im Netzwerkspiel: Einer kann mit, der andere ohne spielen.
-Die Originalgrafik von Locomotion wird weiter gebraucht (Menues, Symbole und
-alles, was nicht neu gezeichnet ist).
+Neue Grafik (HD): Sie ist dabei und eingeschaltet. Am schoensten ist sie in
+der naechsten Zoomstufe. Aus- und wieder einschalten: Optionen, zweiter Reiter
+("Rendering"), "HD-Grafik". Jeder entscheidet das fuer sich, auch im
+Netzwerkspiel: Einer kann mit, der andere ohne spielen. Die Bilder liegen im
+Ordner "hd" neben der openloco.exe; fehlt er, ist der Punkt grau und das Spiel
+sieht aus wie frueher. Die Originalgrafik von Locomotion wird weiter gebraucht
+(Menues, Symbole und alles, was nicht neu gezeichnet ist).
 
 Tag und Nacht: Im Ansichts-Menue (Auge oben links) "Tag und Nacht" an- oder
 ausschalten. Die Landschaft wird ueber einen Spielmonat dunkel und wieder

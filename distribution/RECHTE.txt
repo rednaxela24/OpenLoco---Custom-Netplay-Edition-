@@ -13,3 +13,6 @@ der Lizenztext dabei bleibt.
 
 Nicht enthalten sind die Originaldaten von Chris Sawyer's Locomotion. Die braucht
 jeder Spieler selbst (GOG oder Steam).
+
+Die neue Grafik im Ordner "hd" gehoert dazu und steht ebenfalls unter der
+MIT-Lizenz. Ihre Modelle sind neu und mit Hilfe von KI-Werkzeugen entstanden.

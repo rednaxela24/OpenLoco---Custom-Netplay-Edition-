@@ -1523,7 +1523,8 @@ dort nicht stehen (`RouteManager.cpp`), ein abgeschnittenes HD-Paket zeigte leer
 Bilder (`HdSprites.cpp`).
 
 **HD-Grafik an und aus:** `hd_world` ist ab v5.0 von Anfang an eingeschaltet, wirkt aber nur, wenn im
-Ordner `hd` neben der exe Pakete liegen (`HdSprites::packsInstalled`). Schalter im Auge-Menü.
+Ordner `hd` neben der exe Pakete liegen (`Hd::packsInstalled`). Schalter in den
+Optionen, Reiter „Rendering“ (`Options.cpp`). Die Pakete sind Teil der Spiel-Zip, kein Extra-Download.
 `dayNight` ist bei neuen Installationen ebenfalls an; vorhandene Einstellungen bleiben.
 
 **Dass v5.0 mit Netz 17 weiterspielt,** ist geprüft: v4.14, v5.0 mit und v5.0 ohne HD-Pakete rechnen

@@ -46,6 +46,7 @@
 #include "Effects/ExhaustEffect.h"
 #include <map>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1165,11 +1166,12 @@ namespace OpenLoco::Showcase
                     }
                 }
             }
-            // OPENLOCO_LIGHTSHOT_WINDOW=routes, lines, search:<text> or jump:<text> (goes to
+            // OPENLOCO_LIGHTSHOT_WINDOW=routes, lines, options:<tab>[,<widget>], search:<text> or jump:<text> (goes to
             // the first one found; 28.12.2026): that window in the picture.
             if (const char* wanted = std::getenv("OPENLOCO_LIGHTSHOT_WINDOW"); wanted != nullptr && _tourFrames == 40)
             {
                 const std::string_view what(wanted);
+                Logging::info("LIGHTSHOT: opening '{}'", what);
                 if (what.starts_with("search:") || what.starts_with("jump:"))
                 {
                     if (auto* window = Ui::Windows::Search::openWith(std::string(what.substr(what.find(':') + 1)), what.starts_with("jump:")); window != nullptr)
@@ -1184,6 +1186,17 @@ namespace OpenLoco::Showcase
                 else if (what == "cinema")
                 {
                     Ui::Cinema::start();
+                }
+                else if (what.starts_with("options:"))
+                {
+                    // options:<tab>[,<widget>...]: that tab of the options, then a click on each widget.
+                    auto* window = Ui::Windows::Options::open();
+                    int click = 4; // the first tab
+                    std::stringstream clicks{ std::string(what.substr(what.find(':') + 1)) };
+                    for (std::string item; window != nullptr && std::getline(clicks, item, ','); click = 0)
+                    {
+                        window->callOnMouseUp(static_cast<Ui::WidgetIndex_t>(click + std::atoi(item.c_str())), Ui::WidgetId::none);
+                    }
                 }
                 else if (what == "routes" || what == "lines")
                 {

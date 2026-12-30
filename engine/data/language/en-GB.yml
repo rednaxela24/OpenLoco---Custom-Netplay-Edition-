@@ -2688,4 +2688,5 @@ strings:
   2633: "Demolish"
   2634: "Cost"
   2635: "Refund"
-  2636: "HD graphics"
+  2636: "HD graphics (redrawn at twice the resolution)"
+  2637: "{SMALLFONT}{COLOUR BLACK}Show the new graphics. Only on this computer, in multiplayer each player decides on their own."

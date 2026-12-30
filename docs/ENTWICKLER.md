@@ -99,7 +99,7 @@ Zwei Spielstände vergleichen: `OpenLoco-Konsole.exe compare -a host.SV5 client.
 ```
 .\scripts\release.ps1 -Probelauf
 .\scripts\release.ps1
-.\scripts\release.ps1 -Grafik "C:\Pfad\zu\den\HD-Paketen"    # dazu die Grafik als eigene Zip
+.\scripts\release.ps1 -Grafik "C:\Pfad\zu\den\HD-Paketen"    # Grafik nicht aus hd-pack-eigen
 ```
 
 Ablauf: Version hochzählen (höchster Tag + 1), Notizen aus `## Unveröffentlicht` in

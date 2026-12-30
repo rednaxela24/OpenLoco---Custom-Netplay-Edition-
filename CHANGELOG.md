@@ -10,9 +10,9 @@ den Abschnitt in die Versionsnummer um.
 **Neue Grafik, Nacht, Wetter und ein stabilerer Beitritt.** Keine Netzwerkänderung: 5.0 spielt auch mit
 v4.12 bis v4.14 zusammen (Netz 17). Alte Spielstände laden wie immer.
 
-**So kommt die neue Grafik ins Spiel:** Sie ist ein eigener Download, `OpenLoco-HD-Grafik-v5.0.zip`. Den Ordner
-`hd` daraus neben die `OpenLoco.exe` legen, fertig. Ohne ihn sieht das Spiel aus wie bisher. Im Auge-Menü schaltet
-„HD-Grafik“ sie jederzeit an und aus, jeder für sich.
+**Die neue Grafik ist dabei und von Anfang an eingeschaltet.** Die Zip ist deshalb größer (rund 100 MB). Aus- und
+wieder einschalten: Optionen, zweiter Reiter („Rendering“), „HD-Grafik“. Jeder entscheidet das für sich, auch im
+Netzwerkspiel. Beim Aktualisieren den ganzen Ordner neu entpacken, der Ordner `hd` gehört neben die `OpenLoco.exe`.
 
 ### Neue Grafik
 - **Alles neu gezeichnet, doppelt so fein:** 165 Fahrzeuge, 76 Gebäude, 39 Bäume, 22 Industrien mit ihren Feldern,

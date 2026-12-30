@@ -5,6 +5,7 @@
 #include "Environment.h"
 #include "Graphics/Colour.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/HdSprites.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/SoftwareDrawingEngine.h"
 #include "Graphics/TextRenderer.h"
@@ -613,7 +614,7 @@ namespace OpenLoco::Ui::Windows::Options
 
     namespace Rendering
     {
-        static constexpr Ui::Size kWindowSize = { 400, 218 };
+        static constexpr Ui::Size kWindowSize = { 400, 234 };
 
         namespace Widx
         {
@@ -629,6 +630,7 @@ namespace OpenLoco::Ui::Windows::Options
                 construction_marker_label,
                 construction_marker,
                 construction_marker_btn,
+                hd_graphics,
                 landscape_smoothing,
                 gridlines_on_landscape,
                 cash_popup_rendering,
@@ -643,7 +645,7 @@ namespace OpenLoco::Ui::Windows::Options
 
         static constexpr auto _widgets = makeWidgets(
             Common::makeCommonWidgets(kWindowSize, StringIds::title_options_rendering),
-            Widgets::GroupBox({ 4, 49 }, { 392, 128 }, WindowColour::secondary, StringIds::frame_map_rendering),
+            Widgets::GroupBox({ 4, 49 }, { 392, 144 }, WindowColour::secondary, StringIds::frame_map_rendering),
 
             Widgets::Label({ 10, 63 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::vehicles_min_scale),
             Widgets::dropdownWidgets({ 235, 63 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::vehicles_min_scale_tip),
@@ -654,14 +656,16 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Label({ 10, 95 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::construction_marker),
             Widgets::dropdownWidgets({ 235, 95 }, { 154, 12 }, WindowColour::secondary, StringIds::empty),
 
-            Widgets::Checkbox({ 10, 110 }, { 346, 12 }, WindowColour::secondary, StringIds::landscape_smoothing, StringIds::landscape_smoothing_tip),
-            Widgets::Checkbox({ 10, 126 }, { 346, 12 }, WindowColour::secondary, StringIds::gridlines_on_landscape, StringIds::gridlines_on_landscape_tip),
-            Widgets::Checkbox({ 10, 142 }, { 346, 12 }, WindowColour::secondary, StringIds::cash_popup_rendering, StringIds::tooltip_cash_popup_rendering),
-            Widgets::Checkbox({ 10, 158 }, { 346, 12 }, WindowColour::secondary, StringIds::show_company_ai_planning, StringIds::show_company_ai_planning_tip),
+            // Multiplayer edition: the redrawn pictures (Graphics/HdSprites.h), greyed out without their folder.
+            Widgets::Checkbox({ 10, 110 }, { 346, 12 }, WindowColour::secondary, StringIds::options_hd_graphics, StringIds::options_hd_graphics_tip),
+            Widgets::Checkbox({ 10, 126 }, { 346, 12 }, WindowColour::secondary, StringIds::landscape_smoothing, StringIds::landscape_smoothing_tip),
+            Widgets::Checkbox({ 10, 142 }, { 346, 12 }, WindowColour::secondary, StringIds::gridlines_on_landscape, StringIds::gridlines_on_landscape_tip),
+            Widgets::Checkbox({ 10, 158 }, { 346, 12 }, WindowColour::secondary, StringIds::cash_popup_rendering, StringIds::tooltip_cash_popup_rendering),
+            Widgets::Checkbox({ 10, 174 }, { 346, 12 }, WindowColour::secondary, StringIds::show_company_ai_planning, StringIds::show_company_ai_planning_tip),
 
-            Widgets::GroupBox({ 4, 180 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
-            Widgets::Label({ 10, 195 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
-            Widgets::dropdownWidgets({ 235, 194 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
+            Widgets::GroupBox({ 4, 196 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
+            Widgets::Label({ 10, 211 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
+            Widgets::dropdownWidgets({ 235, 210 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
 
         );
 
@@ -675,6 +679,15 @@ namespace OpenLoco::Ui::Windows::Options
 
             switch (wi)
             {
+                case Widx::hd_graphics:
+                {
+                    auto& cfg = OpenLoco::Config::get();
+                    cfg.hdWorld = !cfg.hdWorld;
+                    Config::write();
+                    Gfx::invalidateScreen();
+                    return;
+                }
+
                 case Widx::landscape_smoothing:
                 {
                     auto& cfg = OpenLoco::Config::get();
@@ -934,6 +947,15 @@ namespace OpenLoco::Ui::Windows::Options
             };
 
             self.widgets[Widx::window_frame_style].text = kWindowStyleStringIds[enumValue(Config::get().windowFrameStyle)];
+
+            if (!Gfx::Hd::packsInstalled())
+            {
+                self.disabledWidgets |= (1ULL << Widx::hd_graphics);
+            }
+            else if (Config::get().hdWorld)
+            {
+                self.activatedWidgets |= (1ULL << Widx::hd_graphics);
+            }
 
             if (Config::get().landscapeSmoothing)
             {

@@ -7,7 +7,6 @@
 #include "Graphics/Colour.h"
 #include "Graphics/DrawingContext.h"
 #include "Graphics/Gfx.h"
-#include "Graphics/HdSprites.h"
 #include "Graphics/ImageIds.h"
 #include "Input.h"
 #include "Localisation/StringIds.h"
@@ -167,10 +166,9 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         Dropdown::add(15, 0);
         Dropdown::add(16, StringIds::dropdown_without_checkmark, StringIds::menu_day_night);
         Dropdown::add(17, StringIds::dropdown_without_checkmark, StringIds::menu_weather);
-        Dropdown::add(18, StringIds::dropdown_without_checkmark, StringIds::menu_hd_graphics);
-        Dropdown::add(19, 0);
-        Dropdown::add(20, StringIds::dropdown_stringid, StringIds::menu_cinema);
-        Dropdown::showBelow(window, widgetIndex, 21, 0);
+        Dropdown::add(18, 0);
+        Dropdown::add(19, StringIds::dropdown_stringid, StringIds::menu_cinema);
+        Dropdown::showBelow(window, widgetIndex, 20, 0);
         if (!Config::get().stationNamesTidy)
         {
             Dropdown::setItemSelected(14);
@@ -182,14 +180,6 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         if (Config::get().weather)
         {
             Dropdown::setItemSelected(17);
-        }
-        if (!Gfx::Hd::packsInstalled())
-        {
-            Dropdown::setItemDisabled(18);
-        }
-        else if (Config::get().hdWorld)
-        {
-            Dropdown::setItemSelected(18);
         }
 
         ViewportFlags current_viewport_flags = WindowManager::getMainWindow()->viewports[0]->flags;
@@ -452,7 +442,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
             Config::write();
             Gfx::invalidateScreen();
         }
-        else if (itemIndex == 20)
+        else if (itemIndex == 19)
         {
             Cinema::start();
         }
@@ -467,13 +457,6 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         {
             auto& config = Config::get();
             config.weather = !config.weather;
-            Config::write();
-            Gfx::invalidateScreen();
-        }
-        else if (itemIndex == 18 && Gfx::Hd::packsInstalled())
-        {
-            auto& config = Config::get();
-            config.hdWorld = !config.hdWorld;
             Config::write();
             Gfx::invalidateScreen();
         }

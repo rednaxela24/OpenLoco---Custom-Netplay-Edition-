@@ -2642,4 +2642,5 @@ strings:
   2633: "Abreißen"
   2634: "Kosten"
   2635: "Erlös"
-  2636: "HD-Grafik"
+  2636: "HD-Grafik (neu gezeichnet, doppelt so fein)"
+  2637: "{SMALLFONT}{COLOUR BLACK}Neue Grafik anzeigen. Gilt nur für diesen Rechner, im Mehrspieler entscheidet jeder für sich."
