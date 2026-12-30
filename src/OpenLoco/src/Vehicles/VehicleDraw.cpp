@@ -16,6 +16,7 @@
 #include "World/CompanyManager.h"
 #include <OpenLoco/Engine/Ui/Point.hpp>
 #include <OpenLoco/Math/Trigonometry.hpp>
+#include <algorithm>
 #include <array>
 #include <sfl/static_vector.hpp>
 
@@ -660,9 +661,33 @@ namespace OpenLoco
         return screenDistDrawItems.totalDistance;
     }
 
+    // How far the first car's images reach left of the place drawVehicleInline starts at. Cars
+    // are laid out by their object length, but a bus body is often drawn longer than that: in
+    // the vehicle and station lists its rear was cut off at the edge of the row.
+    static int16_t inlineLeftOverhang(const Vehicles::Car& car)
+    {
+        auto* vehObject = ObjectManager::get<VehicleObject>(car.front->objectId);
+        const auto yaw = 40;
+        const auto screenItems = toScreenDistDrawItems(getDrawItemsForVehicle(*vehObject, yaw, car, VehicleInlineMode::animated), yaw);
+        int32_t minX = 0;
+        for (const auto& item : screenItems.items)
+        {
+            if (const auto* el = Gfx::getG1Element(item.image.getIndex()); el != nullptr)
+            {
+                minX = std::min<int32_t>(minX, item.dist + el->xOffset);
+            }
+        }
+        return static_cast<int16_t>(-minX);
+    }
+
     // 0x004B6D43
     int16_t drawTrainInline(Gfx::DrawingContext& drawingCtx, const Vehicles::Vehicle& train, Ui::Point loc)
     {
+        for (auto& car : train.cars)
+        {
+            loc.x += inlineLeftOverhang(car);
+            break;
+        }
         const auto startX = loc.x;
         for (auto& car : train.cars)
         {
