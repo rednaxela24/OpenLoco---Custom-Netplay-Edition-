@@ -2,6 +2,7 @@
 #include "Config.h"
 #include "Entities/EntityManager.h"
 #include "GameCommands/GameCommands.h"
+#include "Network/WorldRules.h"
 #include "Vehicles/Vehicle.h"
 #include "Vehicles/Vehicle1.h"
 #include "Vehicles/Vehicle2.h"
@@ -65,7 +66,7 @@ namespace OpenLoco::GameCommands
             component.var_38 &= ~(Vehicles::Flags38::isGhost);
         });
 
-        if (!Config::get().keepCargoModifyPickup)
+        if (!Network::isWorldRule(Network::WorldRule::keepCargoModifyPickup))
         {
             for (auto& car : train.cars)
             {

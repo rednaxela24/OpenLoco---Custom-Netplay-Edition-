@@ -171,6 +171,9 @@ namespace OpenLoco::Network
         uint32_t cookie{};
         uint32_t totalSize{};
         uint16_t numChunks{};
+        // v5.0: the host's world rules (Network/WorldRules.h). Older clients read the fields above
+        // and ignore the rest; an older host sends a shorter packet, which leaves a 0 here.
+        uint32_t worldRules{};
     };
 
     struct RequestStateResponseChunk
@@ -271,6 +274,10 @@ namespace OpenLoco::Network
         if constexpr (std::is_same_v<T, ModListPacket>)
         {
             return offsetof(ModListPacket, headers);
+        }
+        else if constexpr (std::is_same_v<T, RequestStateResponse>)
+        {
+            return offsetof(RequestStateResponse, worldRules);
         }
         else if constexpr (std::is_same_v<T, RequestStateResponseChunk>)
         {

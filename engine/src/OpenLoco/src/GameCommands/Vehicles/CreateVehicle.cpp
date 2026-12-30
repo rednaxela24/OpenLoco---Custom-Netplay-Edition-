@@ -9,6 +9,7 @@
 #include "Localisation/StringIds.h"
 #include "Map/Tile.h"
 #include "MessageManager.h"
+#include "Network/WorldRules.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
 #include "Objects/SoundObject.h"
@@ -750,7 +751,7 @@ namespace OpenLoco::GameCommands
         const auto* company = CompanyManager::get(GameCommands::getUpdatingCompanyId());
         auto vehicleIsLocked = !company->isVehicleIndexUnlocked(static_cast<uint16_t>(vehicleTypeId));
 
-        if (vehicleIsLocked && !Config::get().buildLockedVehicles)
+        if (vehicleIsLocked && !Network::isWorldRule(Network::WorldRule::buildLockedVehicles))
         {
             setErrorText(StringIds::vehicle_is_locked);
             return kFailure;

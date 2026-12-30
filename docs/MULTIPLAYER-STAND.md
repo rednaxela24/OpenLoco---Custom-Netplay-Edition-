@@ -1530,6 +1530,34 @@ Optionen, Reiter „Rendering“ (`Options.cpp`). Die Pakete sind Teil der Spiel
 **Dass v5.0 mit Netz 17 weiterspielt,** ist geprüft: v4.14, v5.0 mit und v5.0 ohne HD-Pakete rechnen
 8.000 und 40.000 Ticks auf zwei Karten zu Byte für Byte gleichen Spielständen (`simulate`).
 
+### 38. Verschiedene Einstellungen, verschiedene Welten: die Regeln des Hosts gelten (v5.0, 30.12.2026, ohne Protokolländerung)
+
+Acht Einstellungen verändern die *Berechnung* der Welt, wurden aber auf jedem Rechner aus der eigenen
+`openloco.yml` gelesen: Pannen aus, KI-Firmen aus, Zeitstrafe beim Laden aus, Stadtwachstum aus, Züge
+wenden am Signal, Stationsgröße unbegrenzt, Ladung beim Umbau behalten, gesperrte Fahrzeuge baubar.
+Abgeglichen wurde nichts, die Anleitung nannte nur zwei davon als „muss gleich sein“. Ein Häkchen
+Unterschied genügte für einen Desync, und die automatische Reparatur half nicht: Sie überträgt
+die Welt, nicht die Einstellung, also lief es gleich danach wieder auseinander. Dazu kam ein
+versteckter Fall ohne jedes Zutun: `trainsReverseAtSignals` war bei neuen Installationen an, in einer
+älteren `openloco.yml` ohne diesen Eintrag aber aus (`Config.cpp`, jetzt überall an).
+
+**Behoben mit `Network/WorldRules`:** Der Host hält seine Werte beim Öffnen des Servers fest
+(`freezeWorldRules`) und schickt sie im Kopf der Weltübertragung mit (`RequestStateResponse::worldRules`,
+ein Bit je Regel, höchstes Bit = „bekannt“). Der Client übernimmt sie beim Laden der Welt, auch bei jeder
+Reparatur; seine eigenen Einstellungen bleiben unberührt und gelten nach dem Spiel wieder. Simulation und
+Spielbefehle fragen nur noch `Network::isWorldRule()`, **nie `Config::get()`**. In den Optionen und im
+Cheat-Fenster zeigen die Häkchen während des Spiels die Werte des Hosts und sind grau: Ein Wechsel
+mitten im Spiel müsste auf beiden Seiten im selben Tick geschehen.
+
+**Netz bleibt 17:** Das Feld hängt hinten am Paket. Ein älterer Client liest nur den vorderen Teil, ein
+älterer Host schickt es nicht, dann steht dort 0 und der Client nimmt wie bisher seine eigenen Werte
+(`NET-RULES: the host is older than v5.0`).
+
+**Testen:** `OPENLOCO_RULES_FLIP=<Zahl>` dreht auf einer Seite die Regeln um (0xFF = alle acht), weil sich beide
+Seiten des Selbsttests eine `openloco.yml` teilen: `selbsttest.ps1 -ClientUmgebung 'OPENLOCO_RULES_FLIP=0xFF'`.
+
+---
+
 ## Funktionen, die dazugekommen sind
 
 - **Erleuchtete Hausfenster** (v4.5, `Paint/PaintBuilding.cpp`, Lichtart
@@ -2422,6 +2450,7 @@ lässt sich nur im Vergleich finden.
 | `RESYNC-EXPORT` | Host: Welt an einen Client übergeben, mit `tick=`, `idx=`, `els=` (ohne Vorschauen), `money=` (Firma 0), `bytes=` |
 | `RESYNC-IMPORTED` | Client: dieselben Zahlen direkt nach dem Import. Gleicher Tick, andere Zahlen = Übertragung nicht treu |
 | `NET-MODS` | Mod-Abgleich vor der Übertragung: Liste angeboten, wie viele dem Client fehlen (Client nennt jede), oder „packed in full" ohne Abgleich |
+| `NET-RULES` | Welt-Regeln (Abschnitt 38). Host: Werte beim Öffnen. Client: Werte des Hosts und die eigenen, `the host's count` = sie waren verschieden, die des Hosts gelten. Warnung, wenn der Host älter als v5.0 ist |
 | `NET-XFER` | Client: Welt angekommen, Zahl der Stücke, Bytes und Dauer in ms seit der Anfrage. `chunk N arrived ahead of the header`: Stücke haben den Kopf überholt, seit v5.0 harmlos (Abschnitt 37). `world has X bytes instead of Y`: unvollständig, wird neu angefragt |
 | `NET-PACE` | viele Pakete warten auf das Sendefenster (alle 256 mehr eine Zeile); oder die Socket-Puffer ließen sich nicht vergrößern |
 | `MOD-INSTALL-FAILED` | eine mitgeschickte Mod wurde nicht installiert, mit Grund |
@@ -2478,6 +2507,7 @@ diff s.txt c.txt
 ## Geänderte Dateien
 
 ```
+src/OpenLoco/src/Network/WorldRules.cpp/.h           Regeln des Hosts gelten für beide (Abschnitt 38)
 src/OpenLoco/src/Graphics/Lights.cpp/.h              Lichtquellen sammeln, Lichtkarte mit Verdeckung (Markierungspuffer), Glühbirnen
 src/OpenLoco/src/GameCommands/Terraform/CreateWall.cpp  canConstructWall übergeht Geister (Abschnitt 33)
 src/OpenLoco/src/GameCommands/Vehicles/VehiclePlace.cpp  Geister-Markierung vor dem Aufsetzen (Abschnitt 33)
@@ -2643,8 +2673,8 @@ openloco.exe host "C:\Pfad\zum\Szenario.SC5"
 openloco.exe join 127.0.0.1
 ```
 
-Diese beiden Werte müssen auf allen Rechnern gleich stehen, weil sie die
-Simulation verändern: `companyAIDisabled`, `breakdowns_disabled`.
+Einstellungen, die die Simulation verändern (KI-Firmen, Pannen, Züge wenden am Signal …), gibt seit v5.0
+der Host vor (Abschnitt 38). Neue Einstellungen dieser Art gehören in `Network/WorldRules`.
 Netzwerkversion ist **17** — ältere Builds werden beim Verbinden abgelehnt.
 
 **OpenAL als DLL (seit v4.0).** `build.ps1` erledigt das selbst, wenn

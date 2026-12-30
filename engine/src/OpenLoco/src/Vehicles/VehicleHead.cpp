@@ -24,6 +24,7 @@
 #include "Map/Track/TrackData.h"
 #include "Map/TrackElement.h"
 #include "MessageManager.h"
+#include "Network/WorldRules.h"
 #include "Objects/AirportObject.h"
 #include "Objects/CargoObject.h"
 #include "Objects/DockObject.h"
@@ -473,8 +474,7 @@ namespace OpenLoco::Vehicles
 
             if (car.front->hasBreakdownFlags(BreakdownFlags::breakdownPending) && !SceneManager::isTitleMode())
             {
-                auto newConfig = Config::get();
-                if (!newConfig.breakdownsDisabled)
+                if (!Network::isWorldRule(Network::WorldRule::breakdownsDisabled))
                 {
                     car.front->breakdownFlags &= ~BreakdownFlags::breakdownPending;
                     car.front->breakdownFlags |= BreakdownFlags::brokenDown;
@@ -1634,7 +1634,7 @@ namespace OpenLoco::Vehicles
 
             status = Status::waitingAtSignal;
 
-            if (!Config::get().trainsReverseAtSignals)
+            if (!Network::isWorldRule(Network::WorldRule::trainsReverseAtSignals))
             {
                 return true;
             }
@@ -3050,7 +3050,7 @@ namespace OpenLoco::Vehicles
                 auto tile = World::TileManager::get(Pos2{ bogie->tileX, bogie->tileY });
                 auto direction = bogie->trackAndDirection.track.cardinalDirection();
                 auto trackId = bogie->trackAndDirection.track.id();
-                auto loadingModifier = Config::get().disableVehicleLoadPenaltyCheat ? kMinVehiclePastStationPenalty : kRailVehiclePastStationPenalty;
+                auto loadingModifier = Network::isWorldRule(Network::WorldRule::vehicleLoadPenaltyDisabled) ? kMinVehiclePastStationPenalty : kRailVehiclePastStationPenalty;
                 auto* elStation = tile.trainStation(trackId, direction, bogie->tileBaseZ);
                 if (elStation != nullptr)
                 {
@@ -3073,7 +3073,7 @@ namespace OpenLoco::Vehicles
                 auto tile = World::TileManager::get(Pos2{ bogie->tileX, bogie->tileY });
                 auto direction = bogie->trackAndDirection.road.cardinalDirection();
                 auto roadId = bogie->trackAndDirection.road.id();
-                auto loadingModifier = Config::get().disableVehicleLoadPenaltyCheat ? kMinVehiclePastStationPenalty : kRoadVehiclePastStationPenalty;
+                auto loadingModifier = Network::isWorldRule(Network::WorldRule::vehicleLoadPenaltyDisabled) ? kMinVehiclePastStationPenalty : kRoadVehiclePastStationPenalty;
                 auto* elStation = tile.roadStation(roadId, direction, bogie->tileBaseZ);
                 if (elStation != nullptr)
                 {
@@ -7338,7 +7338,7 @@ namespace OpenLoco::Vehicles
             veh.moveTo(World::Pos3(static_cast<int16_t>(0x8000), 0, 0));
         });
 
-        if (!Config::get().keepCargoModifyPickup)
+        if (!Network::isWorldRule(Network::WorldRule::keepCargoModifyPickup))
         {
             for (auto& car : train.cars)
             {

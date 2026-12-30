@@ -15,6 +15,7 @@
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Network/WorldRules.h"
 #include "Objects/CargoObject.h"
 #include "Objects/InterfaceSkinObject.h"
 #include "Objects/ObjectManager.h"
@@ -1693,7 +1694,7 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
 
                         const auto* company = CompanyManager::get(CompanyManager::getControllingId());
                         auto rowIsALockedVehicle = !company->isVehicleIndexUnlocked(vehicleType)
-                            && !Config::get().buildLockedVehicles;
+                            && !Network::isWorldRule(Network::WorldRule::buildLockedVehicles);
 
                         auto colouredString = StringIds::black_stringid;
 

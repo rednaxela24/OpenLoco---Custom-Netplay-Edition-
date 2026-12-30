@@ -40,6 +40,7 @@
 #include "Vehicles/Vehicle.h"
 #include "Vehicles/VehicleManager.h"
 #include "Logging.h"
+#include "Network/WorldRules.h"
 #include <OpenLoco/Math/Bound.hpp>
 #include <array>
 #include <sfl/static_vector.hpp>
@@ -223,7 +224,7 @@ namespace OpenLoco::CompanyManager
     // 0x00430319
     void update()
     {
-        if (!SceneManager::isEditorMode() && !Config::get().companyAIDisabled)
+        if (!SceneManager::isEditorMode() && !Network::isWorldRule(Network::WorldRule::companyAIDisabled))
         {
             CompanyId id = CompanyId(ScenarioManager::getScenarioTicks() & 0x0F);
             auto company = get(id);

@@ -44,6 +44,7 @@
 #include "Map/Track/SubpositionData.h"
 #include "Map/Track/TrackData.h"
 #include "Map/TrackElement.h"
+#include "Network/WorldRules.h"
 #include "Objects/AirportObject.h"
 #include "Objects/CargoObject.h"
 #include "Objects/DockObject.h"
@@ -158,7 +159,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
                 return false;
             }
 
-            if (checkKeepCargoCheat && Config::get().keepCargoModifyPickup)
+            if (checkKeepCargoCheat && Network::isWorldRule(Network::WorldRule::keepCargoModifyPickup))
             {
                 return false;
             }

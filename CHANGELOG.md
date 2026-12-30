@@ -7,6 +7,11 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+> **English:** Redrawn graphics at twice the resolution, city lights at night, rain and snow, search, cinema
+> mode, and a much more stable multiplayer. Download the zip, extract all of it, run `OpenLoco.exe`. The original
+> *Chris Sawyer's Locomotion* has to be installed. More on the
+> [project page](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/).
+
 **Neue Grafik, Nacht, Wetter und ein stabilerer Beitritt.** Keine Netzwerkänderung: 5.0 spielt auch mit
 v4.12 bis v4.14 zusammen (Netz 17). Alte Spielstände laden wie immer.
 
@@ -42,6 +47,10 @@ Netzwerkspiel. Beim Aktualisieren den ganzen Ordner neu entpacken, der Ordner `h
 - **Weniger Stationsnamen beim Rauszoomen:** Die Schilder überdecken sich nicht mehr. Abschaltbar im Auge-Menü.
 
 ### Mehrspieler
+- **Häufige Ursache für Desyncs behoben:** Pannen, KI-Firmen, Stadtwachstum, „Züge wenden an Signalen“ und vier weitere
+  Einstellungen nahm bisher jeder Rechner aus den eigenen Optionen. Ein einziges Häkchen Unterschied ließ die
+  Welten immer wieder auseinanderlaufen, auch nach jeder Reparatur. Jetzt gelten für beide die Einstellungen des
+  Hosts, auch wenn sie verschieden sind. Dafür brauchen beide 5.0.
 - **Absturz beim Beitreten behoben:** Kam auf einer schlechten Leitung das erste Paket der Welt zu spät an, lud
   der Mitspieler eine leere Welt und das Spiel stürzte ab. Die Reihenfolge der Pakete ist jetzt egal. Den Fehler
   gab es schon in allen früheren Versionen.

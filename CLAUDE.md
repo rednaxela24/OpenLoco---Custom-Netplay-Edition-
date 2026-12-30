@@ -14,7 +14,7 @@ mit Visual Studio 2022 in **Release / x64**.
 | `mods\custom-buildings\` | Eigene Gebäude-Objekte (`.DAT`), Vorschauen, Python-Werkzeuge. `previews\originals` sind Renderings der Original-Locomotion-Gebäude: **nur lokal, nie veröffentlichen** – per `.gitignore` ausgeschlossen und am 07.12.2026 aus der ganzen Git-Historie entfernt, Kopie in `C:\OL\_lokal\privat-originals`. |
 | `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (Aufbau, Zweige, bauen, testen), `bilder\` (Bildschirmfotos für `README.md`), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren), `seite\` (Quelltext der Projektseite, siehe unten). |
 | `scripts\` | `build.ps1`, `selbsttest.ps1` (mit `-Stoerung` über `netzstoerung.py` auf einer schlechten Leitung), `release.ps1`, gemeinsame Pfade in `gemeinsam.ps1`, Ziel-Repo der Spieler-Releases in `verteilung-repo.txt`. |
-| `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
+| `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `README.txt` (kurze englische Fassung), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
 | Wurzel | `CLAUDE.md`, `README.md`, `CHANGELOG.md` (Release-Notizen der Netplay Edition), `LICENSE`. |
 
 Außerhalb von Git, unter `C:\OL\_lokal\` (umstellbar mit der Umgebungsvariable

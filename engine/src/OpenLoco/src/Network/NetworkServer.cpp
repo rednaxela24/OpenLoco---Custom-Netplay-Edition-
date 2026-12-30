@@ -9,6 +9,7 @@
 #include "Message.h"
 #include "Objects/ObjectManager.h"
 #include "MessageManager.h"
+#include "Network/WorldRules.h"
 #include "NetworkConnection.h"
 #include "S5/S5.h"
 #include "Scenario/ScenarioManager.h"
@@ -330,6 +331,7 @@ void NetworkServer::sendStateToClient(Client& client, uint32_t cookie)
     response.cookie = cookie;
     response.totalSize = static_cast<uint32_t>(ms.getLength());
     response.numChunks = static_cast<uint16_t>((ms.getLength() + (kChunkSize - 1)) / kChunkSize);
+    response.worldRules = packedWorldRules();
     client.connection->sendPacket(response);
 
     uint32_t offset = 0;

@@ -70,6 +70,7 @@ namespace OpenLoco::Network
 
         uint32_t _requestStateCookie{};
         uint32_t _requestStateTotalSize{};
+        uint32_t _requestStateWorldRules{};
         // When the current state request went out, for the NET-XFER line on arrival.
         uint32_t _requestStateStartTime{};
         uint16_t _requestStateNumChunks{};

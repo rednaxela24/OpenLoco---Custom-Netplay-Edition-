@@ -34,10 +34,12 @@ Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
 v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, v4.9 Netz 13, v4.10 Netz 14, v4.11 Netz 15, ab v4.12 Netz 17). Neue
 Versionen gibt es auf der GitHub-Seite unter "Releases".
 
-Ausserdem muessen diese beiden Werte in der openloco.yml bei allen gleich
-stehen, weil sie die Simulation veraendern:
-    companyAIDisabled
-    breakdowns_disabled
+Seit v5.0 gibt der Host die Spielregeln vor (KI-Firmen, Pannen, Stadtwachstum,
+Zuege wenden am Signal, Stationsgroesse ...). Die Haekchen dafuer sind waehrend
+des Netzwerkspiels grau: Der Host stellt sie ein, bevor er den Server startet.
+Hat einer von euch noch v4.12 bis v4.14, muessen diese Haekchen in den Optionen
+auf dem letzten Reiter bei beiden gleich stehen, sonst laufen die Welten
+auseinander.
 
 Spielen
 -------

@@ -20,6 +20,7 @@
 #include "Map/Track/Track.h"
 #include "Map/Track/TrackData.h"
 #include "Map/TreeElement.h"
+#include "Network/WorldRules.h"
 #include "Objects/BuildingObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ObjectUtils.h"
@@ -57,7 +58,7 @@ namespace OpenLoco
     {
         recalculateSize();
 
-        if (Config::get().townGrowthDisabled)
+        if (Network::isWorldRule(Network::WorldRule::townGrowthDisabled))
         {
             return;
         }

@@ -72,6 +72,7 @@ function New-Spielordner([string]$Ziel, [string]$Selbsttest) {
     robocopy (Join-Path $Distribution 'LIZENZEN') (Join-Path $Ziel 'LIZENZEN') /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
     $global:LASTEXITCODE = 0
     Copy-Item (Join-Path $Distribution 'LIESMICH.txt') $Ziel -Force
+    Copy-Item (Join-Path $Distribution 'README.txt') $Ziel -Force   # kurze englische Anleitung
     Copy-Item (Join-Path $Distribution 'RECHTE.txt') $Ziel -Force
     New-Item -ItemType Directory -Force (Join-Path $Ziel 'SETUP') | Out-Null
     Copy-Item (Join-Path $Distribution 'openloco.yml') (Join-Path $Ziel 'SETUP') -Force
