@@ -45,7 +45,13 @@ namespace OpenLoco::Paint
         int8_t ySizeFactor;
     };
 
-    // 0x005001B4
+    // 0x005001B4, second half corrected. In the original data the entries
+    // 17..31 (vehicle running up or down the screen) were far smaller than their mirror
+    // images 15..1, e.g. 25x25 instead of 46x46 at 24. The box then ended short of the
+    // vehicle front, so the road/track of the tile ahead sorted after the vehicle and
+    // painted over its nose for a frame or two in every curve. A body covers the same
+    // footprint at yaw 16+k as at 16-k, so the second half now repeats the first.
+    // Paint order only; no game state depends on it.
     static constexpr std::array<BoundingBoxFactors, 32> kBoundingBoxFactorsByYaw = { {
         { -30, -3, 60, 6 },
         { -29, -4, 58, 8 },
@@ -65,19 +71,19 @@ namespace OpenLoco::Paint
         { -4, -29, 8, 58 },
         { -3, -30, 6, 60 },
         { -4, -29, 8, 58 },
-        { -5, -28, 10, 57 },
-        { -2, -28, 6, 54 },
-        { -2, -20, 8, 50 },
-        { -2, -20, 8, 45 },
-        { -4, -15, 12, 40 },
-        { -5, -12, 17, 32 },
-        { -5, -5, 25, 25 },
-        { -12, -5, 32, 17 },
-        { -15, -4, 40, 12 },
-        { -20, -2, 45, 8 },
-        { -20, -2, 50, 8 },
-        { -28, -2, 54, 6 },
-        { -28, -5, 57, 10 },
+        { -6, -28, 12, 56 },
+        { -6, -26, 12, 56 },
+        { -6, -24, 12, 56 },
+        { -11, -22, 24, 48 },
+        { -20, -20, 40, 40 },
+        { -20, -20, 45, 45 },
+        { -16, -16, 46, 46 },
+        { -20, -20, 45, 45 },
+        { -20, -20, 40, 40 },
+        { -22, -11, 48, 24 },
+        { -24, -6, 56, 12 },
+        { -26, -6, 56, 12 },
+        { -28, -6, 56, 12 },
         { -29, -4, 58, 8 },
     } };
 
