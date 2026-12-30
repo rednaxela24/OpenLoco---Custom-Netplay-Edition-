@@ -4,6 +4,8 @@ Newest version first. The notes are in English from version 5.1 on; everything u
 
 ## Unreleased
 
+## v5.1 - 2026-12-30
+
 **Multiplayer first: one desync less, and the game looks like Locomotion again.** Please update both computers.
 5.1 still plays with 5.0 (network version 17), but the desync below is only gone when both of you have 5.1. Old
 saves load as always.
