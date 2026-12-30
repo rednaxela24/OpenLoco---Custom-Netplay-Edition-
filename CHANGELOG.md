@@ -7,6 +7,8 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+## v5.0 - 2026-12-30
+
 > **English:** Redrawn graphics at twice the resolution, city lights at night, rain and snow, search, cinema
 > mode, and a much more stable multiplayer. Download the zip, extract all of it, run `OpenLoco.exe`. The original
 > *Chris Sawyer's Locomotion* has to be installed. A short English `README.txt` is inside.
