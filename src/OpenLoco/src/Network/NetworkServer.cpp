@@ -160,10 +160,31 @@ void NetworkServer::onReceivePacket(IUdpSocket& socket, std::unique_ptr<INetwork
         auto connectPacket = packet.as<PacketKind::connect, ConnectPacket>();
         if (connectPacket != nullptr)
         {
+            std::unique_lock<std::mutex> lk(_incomingConnectionsSync);
+
+            // The connect packet can arrive twice (duplicated on the way, or resent because
+            // our ACK got lost) before the main thread has made a client of the first one. Each
+            // copy became a client of its own: the player was in the game twice, and the second
+            // entry never answered. Same lock order as the main thread: incoming, then clients.
+            for (auto& waiting : _incomingConnections)
+            {
+                if (waiting != nullptr && waiting->getEndpoint().equals(*endpoint))
+                {
+                    waiting->receivePacket(packet);
+                    return;
+                }
+            }
+            {
+                std::lock_guard<std::mutex> clientsLock(_clientsSync);
+                if (auto* client = findClient(*endpoint))
+                {
+                    client->connection->receivePacket(packet);
+                    return;
+                }
+            }
+
             auto conn = std::make_unique<NetworkConnection>(&socket, std::move(endpoint));
             conn->receivePacket(packet);
-
-            std::unique_lock<std::mutex> lk(_incomingConnectionsSync);
             _incomingConnections.push_back(std::move(conn));
         }
     }

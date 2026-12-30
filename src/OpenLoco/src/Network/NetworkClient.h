@@ -81,6 +81,7 @@ namespace OpenLoco::Network
         void processReceivedPackets();
         bool hasTimedOut() const;
         void onReceivePacketFromServer(const Packet& packet);
+        void finishStateTransfer();
         void processFullState(std::span<uint8_t const> data);
         void updateLocalTick();
 
