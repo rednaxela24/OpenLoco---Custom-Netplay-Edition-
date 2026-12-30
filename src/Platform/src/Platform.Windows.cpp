@@ -34,6 +34,22 @@ namespace OpenLoco::Platform
         return timeGetTime();
     }
 
+    // Windows wakes a sleeping program every 15.6 ms unless it asks for better, and Windows 11
+    // ignores that wish while the window is covered, minimised or silent. The main loop (OpenLoco.cpp,
+    // fixedUpdate) then makes 32 ticks a second instead of 40: whoever switched to another
+    // window slowed the game down, and in a network game the other player with it.
+    void requestPreciseTimer()
+    {
+        timeBeginPeriod(1);
+
+        PROCESS_POWER_THROTTLING_STATE state{};
+        state.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+        state.ControlMask = 0x4; // PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION, missing in older SDKs
+        state.StateMask = 0;
+        // Fails on Windows 10, which does not know the flag and does not need it.
+        SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof(state));
+    }
+
     fs::path getUserDirectory()
     {
         auto result = fs::path{};

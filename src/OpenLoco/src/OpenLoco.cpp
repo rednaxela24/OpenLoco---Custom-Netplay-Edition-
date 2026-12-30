@@ -1399,6 +1399,7 @@ namespace OpenLoco
 #ifdef _WIN32
         CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
+        Platform::requestPreciseTimer();
         initialise();
         HangWatchdog::start();
 
