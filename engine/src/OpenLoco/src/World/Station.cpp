@@ -895,7 +895,7 @@ namespace OpenLoco
     };
 
     // 0x0048DF4D, 0x0048E13B
-    void drawStationName(Gfx::DrawingContext& drawingCtx, const Station& station, uint8_t zoom, bool isHovered)
+    void drawStationName(Gfx::DrawingContext& drawingCtx, const Station& station, uint8_t zoom, bool isHovered, bool night)
     {
         const Gfx::RenderTarget& unZoomedRt = drawingCtx.currentRenderTarget();
         if (!station.labelFrame.contains(unZoomedRt.getDrawableRect(), zoom))
@@ -937,7 +937,8 @@ namespace OpenLoco
         FormatArguments args;
         args.push<uint16_t>(enumValue(station.town));
         auto* str = buffer;
-        *str++ = ControlCodes::Colour::black;
+        // The plate is translucent: black on the dark world cannot be read.
+        *str++ = night ? ControlCodes::Colour::white : ControlCodes::Colour::black;
         str = StringManager::formatString(str, station.name, args);
         *str++ = ' ';
         StringManager::formatString(str, getTransportIconsFromStationFlags(station.flags));

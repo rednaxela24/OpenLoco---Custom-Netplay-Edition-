@@ -1,20 +1,31 @@
 #include "PaintBuilding.h"
 #include "Map/Tile.h"
 #include "Map/TileManager.h"
-#include <limits>
+#include "Graphics/HdSprites.h"
 #include "Graphics/RenderTarget.h"
+#include "Graphics/Weather.h"
 #include "Map/BuildingElement.h"
+#include "Map/SurfaceElement.h"
 #include "Objects/BuildingObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ScaffoldingObject.h"
 #include "Paint.h"
-#include "Graphics/Lights.h"
 #include "Scenario/ScenarioManager.h"
 #include "Ui/ViewportInteraction.h"
+#include "World/Industry.h"
+#include "World/TownManager.h"
 #include <algorithm>
+#include <array>
 
 namespace OpenLoco::Paint
 {
+    uint8_t snowOnBuildingsHere(const PaintSession& session)
+    {
+        const auto pos = session.getUnkPosition();
+        const auto* surface = World::TileManager::get(pos).surface();
+        return Weather::snowOnHouse(surface != nullptr ? surface->snowCoverage() : 0, pos.x, pos.y);
+    }
+
     // TODO: Docks, Airport, Building, Industry all have very similar code...
 
     constexpr World::Pos3 kImageOffsetBase1x1 = { 16, 16, 0 };
@@ -23,6 +34,75 @@ namespace OpenLoco::Paint
     constexpr World::Pos3 kBBOffsetBase2x2 = { -8, -8, 0 };
     constexpr World::Pos3 kBBSizeBase1x1 = { 26, 26, 0 };
     constexpr World::Pos3 kBBSizeBase2x2 = { 38, 38, 0 };
+
+    // 28.12.2026: the HD pack may hold several houses for one object, so that a village is not the same
+    // house again and again. Every town has a choice of them that is its own, the same house comes again
+    // only some way off, and eye-catchers are rare. It depends on the place alone and is only paint: the
+    // map, saves and the network know nothing of it.
+    static std::optional<uint32_t> houseDesignHere(const World::TilePos2 pos, const BuildingObject& buildingObj)
+    {
+        constexpr uint32_t kMost = 50;
+        constexpr uint32_t kFewest = 8, kSeveral = 14; // so many of them a town has, more if there are more to choose from
+        constexpr uint32_t kLandmarkEvery = 29;        // plots
+        const auto known = Gfx::Hd::houseDesigns(buildingObj.image);
+        if (known.common == 0 && known.landmarks == 0)
+        {
+            return std::nullopt;
+        }
+        // x + step * y, modulo n, gives every number once in n plots. The step that keeps the same number
+        // as far apart as possible, for each n.
+        static const auto kSteps = [] {
+            std::array<uint8_t, kMost + 1> steps{};
+            for (int n = 2; n <= static_cast<int>(kMost); n++)
+            {
+                int widest = 0;
+                for (int step = 1; step < n; step++)
+                {
+                    int nearest = n * n;
+                    for (int y = 0; y <= 8; y++)
+                    {
+                        for (int x = -8; x <= 8; x++)
+                        {
+                            if ((x != 0 || y != 0) && (x + step * y) % n == 0)
+                            {
+                                nearest = std::min(nearest, x * x + y * y);
+                            }
+                        }
+                    }
+                    if (nearest > widest)
+                    {
+                        widest = nearest;
+                        steps[n] = static_cast<uint8_t>(step);
+                    }
+                }
+            }
+            return steps;
+        }();
+        const auto mixed = [](uint32_t a, uint32_t b) {
+            uint32_t h = a * 0x9E3779B1U ^ (b + 0x7F4A7C15U) * 0x85EBCA6BU;
+            h = (h ^ h >> 15) * 0x2C1B3C6DU;
+            return h ^ h >> 13;
+        };
+        const auto nearestTown = TownManager::getClosestTownAndDensity(World::toWorldSpace(pos));
+        const uint32_t town = nearestTown.has_value() ? enumValue(nearestTown->first) + 1 : 0;
+        const auto slotOf = [&](uint32_t n) { return (pos.x + kSteps[n] * pos.y + mixed(town, n)) % n; };
+        if (known.landmarks != 0 && slotOf(kLandmarkEvery) == 0)
+        {
+            return Gfx::Hd::kFirstLandmark + mixed(town, pos.x * 3 + pos.y) % known.landmarks;
+        }
+        const uint32_t count = std::min(known.common + 1U, kMost);
+        std::array<uint8_t, kMost> designs{};
+        for (uint32_t i = 0; i < count; i++)
+        {
+            designs[i] = static_cast<uint8_t>(i);
+        }
+        const uint32_t few = std::clamp(count * 3 / 5, std::min(count, kFewest), kSeveral);
+        for (uint32_t i = 0; i < few; i++)
+        {
+            std::swap(designs[i], designs[i + mixed(town, i) % (count - i)]);
+        }
+        return designs[few > 1 ? slotOf(few) : 0];
+    }
 
     static void paintBuildingBuilding(PaintSession& session, const World::BuildingElement& elBuilding, const BuildingObject& buildingObj, const World::Pos3& imageOffset, const World::Pos3& bbOffset, const World::Pos3& bbSize, const ImageId& baseColour, const uint8_t rotation, const bool isMultiTile)
     {
@@ -90,8 +170,16 @@ namespace OpenLoco::Paint
         auto sectionImageOffset = imageOffset;
         const auto partHeights = buildingObj.getBuildingPartHeights();
         const auto partAnimations = buildingObj.getBuildingPartAnimations();
+        // 28.12.2026: snow on the ground lies on roofs and in gardens as well.
+        const uint8_t snow = elBuilding.isGhost() ? 0 : snowOnBuildingsHere(session);
+        const bool isPlain = !elBuilding.isGhost() && buildingObj.numElevatorSequences == 0 && !buildingObj.hasFlags(BuildingObjectFlags::isHeadquarters);
+        const auto origin = World::toTileSpace(session.getUnkPosition() - getBuildingTileOffsets(isMultiTile)[elBuilding.sequenceIndex()].pos);
+        const auto design = isPlain ? houseDesignHere(origin, buildingObj) : std::nullopt;
+        size_t partNumber = 0;
         for (const auto part : parts)
         {
+            const bool isGround = partNumber == 0;
+            const bool isRoof = ++partNumber == parts.size();
             if (sectionCount == -1)
             {
                 break;
@@ -111,8 +199,14 @@ namespace OpenLoco::Paint
             adjustedPart += frameMask & tickThing;
 
             const auto sectionHeight = partHeights[adjustedPart];
-            const uint32_t imageIdx = adjustedPart * 4 + buildingObj.image + rotation;
-            ImageId image = baseColour.withIndex(imageIdx);
+            uint32_t imageIdx = adjustedPart * 4 + buildingObj.image + rotation;
+            if (!elBuilding.isGhost())
+            {
+                // The same storey once more: another picture of it, if there is one.
+                const auto sameBelow = isGround || isRoof ? 0 : std::count(parts.begin(), parts.begin() + (partNumber - 1), part);
+                imageIdx = Gfx::Hd::houseImage(imageIdx, design, static_cast<uint32_t>(sameBelow));
+            }
+            ImageId image = baseColour.withIndex(snow != 0 && (isGround || isRoof) ? Gfx::Hd::snowedHouseImage(imageIdx, snow, isGround ? Gfx::Hd::SnowOn::ground : Gfx::Hd::SnowOn::roof) : imageIdx);
             if (sectionCount == 0 && !baseColour.isBlended())
             {
                 image = image.withNoiseMask((sectionProgress + 1) & 0x7);
@@ -167,24 +261,6 @@ namespace OpenLoco::Paint
         }
     }
 
-    // Whether the same building continues on this tile (a part of a 2x2 building).
-    static bool sameBuildingOn(const World::Pos2& pos, const World::BuildingElement& elBuilding)
-    {
-        if (!World::validCoords(pos))
-        {
-            return false;
-        }
-        for (auto& el : World::TileManager::get(pos))
-        {
-            auto* other = el.as<World::BuildingElement>();
-            if (other != nullptr && other->objectId() == elBuilding.objectId() && other->baseZ() == elBuilding.baseZ())
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // 0x0042C6C4
     void paintBuilding(PaintSession& session, const World::BuildingElement& elBuilding)
     {
@@ -193,53 +269,6 @@ namespace OpenLoco::Paint
         if (buildingObj->hasFlags(BuildingObjectFlags::isHeadquarters))
         {
             session.setItemType(Ui::ViewportInteraction::InteractionItem::headquarterBuilding);
-            // Multiplayer edition: the headquarters' windows are lit at night.
-            if (Lights::isCapturing() && !elBuilding.isGhost())
-            {
-                const auto tile = session.getUnkPosition(); // the tile being painted (getSpritePosition is only set for entities)
-                Lights::addAtWorld(World::Pos3(tile.x + 16, tile.y + 16, elBuilding.baseHeight() + 24), session.getRotation(), Lights::Kind::building, Lights::ownerOfTile(tile));
-            }
-        }
-        // Multiplayer edition (v4.5): lit windows in town buildings. The game does not know where
-        // a building has windows, and only about two out of three of them are lit - every house
-        // lit looks like a fairground. Which ones is fixed by the tile position, so a house does
-        // not flicker on and off.
-        // v4.7: the light sits low at the corner facing the viewer, so it falls on the two front
-        // walls (ground floor windows). In the middle of the building, half way up, it landed on
-        // the roofs of tall buildings as round spots - the clearance height is lower than what
-        // the sprite shows.
-        else if (Lights::isCapturing() && !elBuilding.isGhost() && elBuilding.isConstructed()
-                 && !buildingObj->hasFlags(BuildingObjectFlags::miscBuilding))
-        {
-            const auto tile = session.getUnkPosition(); // the tile being painted (getSpritePosition is only set for entities)
-            const uint32_t hash = (static_cast<uint32_t>(tile.x) * 2654435761u) ^ (static_cast<uint32_t>(tile.y) * 40503u);
-            if ((hash >> 8) % 3 != 0)
-            {
-                // The corner lowest on screen is the one nearest the viewer.
-                World::Pos3 front{};
-                World::Pos2 frontCorner{};
-                int32_t frontY = std::numeric_limits<int32_t>::min();
-                for (const auto corner : { World::Pos2(4, 4), World::Pos2(28, 4), World::Pos2(4, 28), World::Pos2(28, 28) })
-                {
-                    const World::Pos3 candidate(tile.x + corner.x, tile.y + corner.y, elBuilding.baseHeight() + 6);
-                    const auto screenY = World::gameToScreen(candidate, session.getRotation()).y;
-                    if (screenY > frontY)
-                    {
-                        frontY = screenY;
-                        front = candidate;
-                        frontCorner = corner;
-                    }
-                }
-                // Of a 2x2 building only the front tile: the corners of the others lie under
-                // its roof, seen from above.
-                const World::Pos2 stepX(frontCorner.x > 16 ? World::kTileSize : -World::kTileSize, 0);
-                const World::Pos2 stepY(0, frontCorner.y > 16 ? World::kTileSize : -World::kTileSize);
-                const World::Pos2 here(tile.x, tile.y);
-                if (!sameBuildingOn(here + stepX, elBuilding) && !sameBuildingOn(here + stepY, elBuilding))
-                {
-                    Lights::addAtWorld(front, session.getRotation(), Lights::Kind::houseWindow, Lights::ownerOfTile(here));
-                }
-            }
         }
 
         ImageId baseColour(0, elBuilding.colour());

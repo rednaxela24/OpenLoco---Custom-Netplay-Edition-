@@ -290,6 +290,10 @@ void NetworkClient::sendRequestStatePacket()
 {
     _requestStateCookie = (std::rand() << 16) | std::rand();
     _requestStateChunksReceived.clear();
+    _requestStateNumChunks = 0;
+    _requestStateTotalSize = 0;
+    _requestStateReceivedChunks = 0;
+    _requestStateReceivedBytes = 0;
 
     RequestStatePacket packet;
     packet.cookie = _requestStateCookie;
@@ -355,9 +359,12 @@ void NetworkClient::receiveRequestStateResponsePacket(const RequestStateResponse
 {
     if (response.cookie == _requestStateCookie)
     {
+        // v5.0: packets arrive in any order (a lost one comes again a second later), so chunks may
+        // be here already. This used to reset their count, and a chunk ahead of this packet found
+        // "1 of 0 chunks", took that for the whole world and imported it: crash while joining.
         _requestStateNumChunks = response.numChunks;
         _requestStateTotalSize = response.totalSize;
-        _requestStateReceivedChunks = 0;
+        finishStateTransfer();
     }
 }
 
@@ -365,6 +372,10 @@ void NetworkClient::receiveRequestStateResponseChunkPacket(const RequestStateRes
 {
     if (responseChunk.cookie == _requestStateCookie)
     {
+        if (_requestStateNumChunks == 0 && _requestStateReceivedChunks == 0)
+        {
+            Logging::info("NET-XFER: chunk {} arrived ahead of the header", responseChunk.index);
+        }
         if (_requestStateChunksReceived.size() <= responseChunk.index)
         {
             _requestStateChunksReceived.resize(responseChunk.index + 1);
@@ -389,23 +400,47 @@ void NetworkClient::receiveRequestStateResponseChunkPacket(const RequestStateRes
             setStatus("Receiving state: " + std::to_string(_requestStateReceivedBytes) + " / " + std::to_string(_requestStateTotalSize));
         }
 
-        if (_requestStateReceivedChunks >= _requestStateNumChunks)
-        {
-            // Construct full data
-            std::vector<uint8_t> fullData;
-            for (size_t i = 0; i < _requestStateChunksReceived.size(); i++)
-            {
-                fullData.insert(fullData.end(), _requestStateChunksReceived[i].data.begin(), _requestStateChunksReceived[i].data.end());
-            }
-
-            clearStatus();
-            _status = NetworkClientStatus::connected;
-
-            Logging::info("NET-XFER: world arrived, {} chunk(s), {} bytes in {} ms",
-                _requestStateNumChunks, _requestStateTotalSize, Platform::getTime() - _requestStateStartTime);
-            processFullState(fullData);
-        }
+        finishStateTransfer();
     }
+}
+
+// Imports the world once its header and every chunk are here, whichever came last.
+void NetworkClient::finishStateTransfer()
+{
+    if (_requestStateNumChunks == 0 || _requestStateReceivedChunks < _requestStateNumChunks)
+    {
+        return;
+    }
+
+    // Construct full data
+    std::vector<uint8_t> fullData;
+    fullData.reserve(_requestStateTotalSize);
+    for (const auto& chunk : _requestStateChunksReceived)
+    {
+        fullData.insert(fullData.end(), chunk.data.begin(), chunk.data.end());
+    }
+    const auto numChunks = _requestStateNumChunks;
+    const auto expected = _requestStateTotalSize;
+
+    // The import below does not return (GameException::Interrupt): nothing of this transfer may
+    // be left that could start it a second time.
+    _requestStateChunksReceived.clear();
+    _requestStateNumChunks = 0;
+    _requestStateReceivedChunks = 0;
+
+    if (fullData.size() != expected || fullData.size() < sizeof(ExtraState))
+    {
+        Logging::error("NET-XFER: world has {} bytes instead of {} - asking again", fullData.size(), expected);
+        sendRequestStatePacket();
+        return;
+    }
+
+    clearStatus();
+    _status = NetworkClientStatus::connected;
+
+    Logging::info("NET-XFER: world arrived, {} chunk(s), {} bytes in {} ms",
+        numChunks, expected, Platform::getTime() - _requestStateStartTime);
+    processFullState(fullData);
 }
 
 void NetworkClient::processFullState(std::span<uint8_t const> fullData)
@@ -474,8 +509,9 @@ void NetworkClient::receivePingPacket(const PingPacket& packet)
 
     if (_localGameCommandIndex == _serverGameCommandIndex)
     {
-        // No pending game commands, we can update to this tick
-        _localTick = packet.tick;
+        // No pending game commands, we can update to this tick. Never back: a ping that was lost
+        // on the way comes again a second later, behind newer ones.
+        _localTick = std::max(_localTick, packet.tick);
     }
 
     // Desync detection. This used to compare only when the client stood on exactly the tick

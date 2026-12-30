@@ -22,6 +22,8 @@ namespace OpenLoco::Audio
     void initialize();
     void shutdown();
     bool openDevice(const std::string& name);
+    // False without a sound card, or when the chosen device could not be opened.
+    bool hasDevice();
     void closeDevice();
     std::vector<std::string> getAvailableDevices();
 

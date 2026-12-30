@@ -48,9 +48,11 @@
 #include "World/FoodBrands.h"
 #include "World/Industry.h"
 #include "World/IndustryManager.h"
+#include "World/StationManager.h"
 #include "Localisation/StringManager.h"
 #include <OpenLoco/Platform/Platform.h>
 #include <algorithm>
+#include <cstdlib>
 #include <deque>
 #include <optional>
 #include <fmt/format.h>
@@ -886,6 +888,8 @@ namespace OpenLoco::Network::SelfTest
             fmt::format("vehicles {} -> {}, without orders {} -> {}", _cloneBefore.heads, now.heads, _cloneBefore.withoutOrders, now.withoutOrders));
     }
 
+    static std::set<StationId> _pulledDown;
+
     static void checkOrdersCleared()
     {
         auto* target = EntityManager::get<Vehicles::VehicleHead>(_copyTarget);
@@ -1279,6 +1283,28 @@ namespace OpenLoco::Network::SelfTest
             send("CHECK-REPLACE");
         });
 
+        // 28.12.2026: several stops pulled down at once from the list of a town.
+        addStep("stops-remove", 2 * kGap, []() {
+            _pulledDown.clear();
+            for (const auto& station : StationManager::stations())
+            {
+                if (station.owner == CompanyManager::getControllingId() && (station.flags & StationFlags::flag_5) == StationFlags::none
+                    && (station.flags & StationFlags::allModes) == StationFlags::transportModeRoad && _pulledDown.size() < 3)
+                {
+                    _pulledDown.insert(station.id());
+                }
+            }
+            const auto parts = Ui::Windows::Town::removeStops(_pulledDown);
+            Logging::info("SELFTEST: {} stops, {} parts to pull down", _pulledDown.size(), parts);
+        });
+        addStep("stops-check", kGap, []() {
+            const auto left = std::count_if(_pulledDown.begin(), _pulledDown.end(), [](StationId id) {
+                const auto* station = StationManager::get(id);
+                return station != nullptr && !station->empty() && station->stationTileSize != 0;
+            });
+            result("stops-removed", !_pulledDown.empty() && left == 0, fmt::format("{} of {} stops still there", left, _pulledDown.size()));
+        });
+
         // A deliberate desync, to prove the whole chain works: the client draws one random
         // number from the shared rng that the host does not draw. Both sides must then
         // detect it, save a snapshot at the same tick, and the client must pull a fresh
@@ -1644,9 +1670,14 @@ namespace OpenLoco::Network::SelfTest
             Logging::info("SELFTEST: enabled, soak {} ticks", soakTicks());
         }
 
-        // 660 s: the plain run took about 560 s before the build shot (06.12.2026) added
-        // another 10 s at normal speed, which left too little room for a slow machine.
-        const uint32_t limitMs = (660 + soakTicks() / 50) * 1000;
+        // 660 s: the plain run takes about 560 s, the build shot another 10 s at normal speed.
+        // OPENLOCO_SELFTEST_LIMIT: seconds, for slow runs (night in the sharp world on a busy machine).
+        static const uint32_t limitSeconds = []() -> uint32_t {
+            const char* value = std::getenv("OPENLOCO_SELFTEST_LIMIT");
+            const auto seconds = value != nullptr ? std::strtoul(value, nullptr, 10) : 0;
+            return seconds != 0 ? static_cast<uint32_t>(seconds) : 660 + soakTicks() / 50;
+        }();
+        const uint32_t limitMs = limitSeconds * 1000;
         if (nowMs - _startMs > limitMs)
         {
             result("watchdog", false, fmt::format("still running after {} s, step {}/{}", limitMs / 1000, _nextStep, _steps.size()));

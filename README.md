@@ -7,6 +7,31 @@ und einer gemeinsamen Kasse. Einer von euch eröffnet das Spiel, der andere verb
 direkt über die öffentliche IPv4-Adresse des Hosts oder über ein gemeinsames VPN. Das
 Spielgefühl ist das von Locomotion geblieben.
 
+[![Trailer zu Version 5.0: neue Grafik, Nacht, Wetter und Werkzeuge](docs/bilder/trailer.jpg)](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/de/#trailer)
+
+**[Projektseite mit Trailer](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/de/)** ·
+**[Version 5.0 herunterladen](../../releases/latest)** · [Was ist neu?](CHANGELOG.md)
+
+> **English:** This is OpenLoco with online multiplayer for two players who share one company, plus
+> redrawn graphics at twice the resolution, day and night, and weather. See the
+> [project page and trailer](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/).
+> The game itself is available in English; you need the original *Chris Sawyer's Locomotion*.
+
+## Neu in Version 5.0
+
+![Dieselbe Raffinerie am Tag, bei Nacht und im Winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
+
+- **Neue Grafik, doppelt so fein:** 165 Fahrzeuge, 76 Gebäude, 39 Bäume und 22 Industrien, dazu
+  Brücken, Bahnhöfe, Flughäfen, Häfen, Straßen und der Boden. Sie ist ein eigener Download: den
+  Ordner `hd` aus der Grafik-Zip neben die `OpenLoco.exe` legen. Im Auge-Menü lässt sie sich jederzeit
+  ausschalten, und jeder Spieler entscheidet das für sich.
+- **Nacht und Wetter:** Fenster gehen einzeln an, Lichter spiegeln sich im Wasser, Regen macht die
+  Straßen nass, und Schnee bleibt auf Dächern und Feldern liegen.
+- **Neue Werkzeuge:** Suche mit Strg+F, Gewinn je Linie, alle Haltestellen einer Stadt in einer Liste
+  und ein Kinomodus mit F11.
+- **Stabiler auf schlechten Leitungen:** Verlorene oder vertauschte Pakete lassen den Beitritt nicht
+  mehr abstürzen.
+
 ![Der Host baut ein Gleis Stück für Stück, beim Mitspieler erscheint jedes Stück im selben Moment](docs/bilder/bauen-live.gif)
 
 *Links baut der Host mit dem Gleisbau-Werkzeug, rechts schaut der Mitspieler zu. Jedes Stück
@@ -79,7 +104,8 @@ automatisch eine frische Kopie der Welt vom Host. Nach einer kurzen Pause geht e
 
 ## Herunterladen und losspielen
 
-Die fertigen Builds für Windows 10 und 11 (64 Bit) liegen unter [**Releases**](../../releases).
+Die fertigen Builds für Windows 10 und 11 (64 Bit) liegen unter [**Releases**](../../releases):
+`OpenLoco-Mehrspieler-….zip` ist das Spiel, `OpenLoco-HD-Grafik-….zip` die neue Grafik (freiwillig).
 Beide Spieler brauchen **dieselbe Version**. Welche ihr habt, steht unten links im
 Titelbildschirm.
 

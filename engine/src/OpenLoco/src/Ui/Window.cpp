@@ -3,6 +3,8 @@
 #include "Entities/EntityManager.h"
 #include "Graphics/Colour.h"
 #include "Graphics/DrawingContext.h"
+#include "Graphics/Gfx.h"
+#include "Graphics/SoftwareDrawingEngine.h"
 #include "Input.h"
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/StringIds.h"
@@ -217,6 +219,12 @@ namespace OpenLoco::Ui
 
         // If no change in viewing area
         if (diffX == 0 && diffY == 0)
+        {
+            return;
+        }
+
+        // At night and in the rain, see SoftwareDrawingEngine::render().
+        if (Gfx::getDrawingEngine().isAllInvalid())
         {
             return;
         }

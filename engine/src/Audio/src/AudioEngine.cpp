@@ -98,6 +98,11 @@ namespace OpenLoco::Audio
         alSource3f(sourceId, AL_POSITION, p, 0.0f, -std::sqrt(1.0f - p * p));
     }
 
+    bool hasDevice()
+    {
+        return _alcContext != nullptr;
+    }
+
     bool openDevice(const std::string& name)
     {
         closeDevice();

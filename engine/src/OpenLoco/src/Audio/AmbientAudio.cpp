@@ -166,8 +166,11 @@ namespace OpenLoco::Audio
         }
     }
 
+    void stopWeatherNoise();
+
     void stopAmbientNoise()
     {
+        stopWeatherNoise();
         if (_ambientHandle != AudioHandle::null)
         {
             destroy(_ambientHandle);

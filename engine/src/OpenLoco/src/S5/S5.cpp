@@ -38,6 +38,7 @@
 #include <OpenLoco/Core/Stream.hpp>
 #include <OpenLoco/Diagnostics/Logging.h>
 #include <fstream>
+#include <future>
 #include <iomanip>
 
 using namespace OpenLoco::World;
@@ -215,9 +216,51 @@ namespace OpenLoco::S5
         return _lastSaveNotWritable;
     }
 
+    static std::future<void> _writing;
+
+    void finishWriting()
+    {
+        if (_writing.valid())
+        {
+            _writing.get();
+        }
+    }
+
+    static bool exportGameStateToFile(std::unique_ptr<Stream> owned, Stream& stream, SaveFlags flags, const fs::path& finalPath = {});
+
+    // An autosave is written next to its place and gets its name when it is complete. Whatever happens in
+    // between (power, crash, full disk): there is never half an autosave, and none is thrown away for it.
+    static fs::path unfinishedPath(const fs::path& path)
+    {
+        // Its own name for each autosave: two games on one computer share this folder.
+        auto unfinished = path;
+        unfinished += ".tmp";
+        return unfinished;
+    }
+
+    static void finishAutosave(const fs::path& path, bool complete, uintmax_t length)
+    {
+        std::error_code ec;
+        // What was still in the buffer when the disk was full is only missed here.
+        complete = complete && fs::file_size(unfinishedPath(path), ec) == length && !ec;
+        if (complete)
+        {
+            fs::rename(unfinishedPath(path), path, ec);
+        }
+        else
+        {
+            fs::remove(unfinishedPath(path), ec);
+        }
+        if (!complete || ec)
+        {
+            Logging::error("Unable to finish the autosave: {}", ec ? ec.message() : "not written");
+        }
+    }
+
     // 0x00441C26
     bool exportGameStateToFile(const fs::path& path, SaveFlags flags)
     {
+        finishWriting();
         // Every caller handles a failed save by checking for false and showing "game save
         // failed". But opening the file throws instead of returning, so a save into a folder
         // the player may not write to (seen: C:\Users\Default) never reached that check - the
@@ -225,9 +268,10 @@ namespace OpenLoco::S5
         // the callers already expect.
         std::unique_ptr<FileStream> fs;
         _lastSaveNotWritable = false;
+        const bool inBackground = (flags & SaveFlags::inBackground) != SaveFlags::none;
         try
         {
-            fs = std::make_unique<FileStream>(path, StreamMode::write);
+            fs = std::make_unique<FileStream>(inBackground ? unfinishedPath(path) : path, StreamMode::write);
         }
         catch (const std::exception& e)
         {
@@ -238,11 +282,20 @@ namespace OpenLoco::S5
             _lastSaveNotWritable = true;
             return false;
         }
-        return exportGameStateToFile(*fs, flags);
+        auto& stream = *fs;
+        return exportGameStateToFile(std::move(fs), stream, flags, inBackground ? path : fs::path{});
     }
 
     bool exportGameStateToFile(Stream& stream, SaveFlags flags)
     {
+        return exportGameStateToFile(nullptr, stream, flags);
+    }
+
+    // owned: the same stream, if it may be kept for writing in the background
+    static bool exportGameStateToFile(std::unique_ptr<Stream> owned, Stream& stream, SaveFlags flags, const fs::path& finalPath)
+    {
+        // Packed objects are unloaded for a moment while they are written: not behind the game's back.
+        const bool inBackground = owned != nullptr && hasSaveFlags(flags, SaveFlags::inBackground) && !shouldPackObjects(flags);
         if ((flags & SaveFlags::isAutosave) == SaveFlags::none)
         {
             Ui::ProgressBar::begin(StringIds::please_wait);
@@ -289,7 +342,24 @@ namespace OpenLoco::S5
             _objectsNotToPack.clear();
 
             auto file = prepareGameState(flags, requiredObjects, packedObjects);
-            saveResult = exportGameState(stream, *file, packedObjects);
+            if (inBackground)
+            {
+                // All of the world is in the file object by now. To pack and write it takes several pictures long.
+                _writing = std::async(std::launch::async, [stream = std::move(owned), file = std::move(file), finalPath]() mutable {
+                    const bool complete = exportGameState(*stream, *file, {});
+                    const auto length = stream->getLength();
+                    // The task keeps what it was given until somebody asks for it, which is the next save. By
+                    // then the end of the file must be on the disk for long.
+                    stream.reset();
+                    file.reset();
+                    finishAutosave(finalPath, complete, length);
+                });
+                saveResult = true;
+            }
+            else
+            {
+                saveResult = exportGameState(stream, *file, packedObjects);
+            }
         }
 
         if ((flags & SaveFlags::isAutosave) == SaveFlags::none)
@@ -310,7 +380,10 @@ namespace OpenLoco::S5
 
         if (saveResult)
         {
-            Gfx::invalidateScreen();
+            if (!inBackground)
+            {
+                Gfx::invalidateScreen();
+            }
             if ((flags & SaveFlags::raw) == SaveFlags::none)
             {
                 SceneManager::resetSceneAge();
@@ -507,6 +580,7 @@ namespace OpenLoco::S5
     // 0x00441FA7
     bool importSaveToGameState(const fs::path& path, LoadFlags flags)
     {
+        finishWriting();
         FileStream fs(path, StreamMode::read);
         return importSaveToGameState(fs, flags);
     }

@@ -175,7 +175,11 @@ namespace OpenLoco::Paint
                 if (const auto* g1 = Gfx::getG1Element(imageOffset); g1 != nullptr)
                 {
                     Lights::addAtViewport(Ui::viewport_pos(ps->vpPos.x + g1->xOffset + g1->width / 2, ps->vpPos.y + g1->yOffset + 3),
-                        side.hasGreenLight() ? Lights::Kind::signalGreen : Lights::Kind::signalRed);
+                        side.hasGreenLight() ? Lights::Kind::signalGreen : Lights::Kind::signalRed,
+                        0,
+                        100,
+                        0,
+                        { .groundZ = offset.z });
                 }
             }
 

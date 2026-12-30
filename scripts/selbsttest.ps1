@@ -11,8 +11,17 @@ Aufruf (PowerShell):
              oder .SC5 (Szenario, z.B. mit KI -> nur Dauerlauf, keine Gleise)
 -Dauerlauf   Ticks im Extra-Vorspulen nach den Signaltests (0 = keiner).
              Grob: 17 000 Ticks sind ein Spieljahr.
+-Zeitlimit   Sekunden bis zum Abbruch; 0 = 660 + Dauerlauf/50. Nachts mit HD-Grafik und bei
+             laufendem Rendern reicht das nicht (27.12.2026), dann z. B. 1800.
 -Programm    OpenLoco.exe; Standard ist der frische Bau aus scripts\build.ps1
              (C:\OL\_lokal\build\windows\Release, siehe gemeinsam.ps1).
+
+-HostUmgebung, -ClientUmgebung  Umgebungsvariablen nur fuer eine Seite ("NAME=WERT", ...), damit
+             beide Rechner verschieden eingestellt sind, z. B. HD-Grafik nur beim Host:
+             -HostUmgebung 'OPENLOCO_HD=1' -ClientUmgebung 'OPENLOCO_HD=0','OPENLOCO_FORCE_NIGHT=1'
+-Stoerung    Verlust %, Verzug ms, Streuung ms, doppelt %: der Client geht ueber
+             netzstoerung.py (braucht Python), das Pakete verliert, verzoegert, vertauscht und
+             verdoppelt. Gute Werte: 3,40,30,1 (WLAN) und 8,90,60,3 (sehr schlecht).
 
 Voraussetzung: allow_multiple_instances: true in openloco.yml.
 Die Spielfenster gehen auf und schliessen sich am Ende selbst.
@@ -22,7 +31,11 @@ param(
     # Firmen; Wunsch der Spieler). Oil Oasis wird nicht mehr benutzt.
     [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5'),
     [int]$Dauerlauf = 0,
-    [string]$Programm = ""
+    [int]$Zeitlimit = 0,
+    [string]$Programm = "",
+    [string[]]$HostUmgebung = @(),
+    [string[]]$ClientUmgebung = @(),
+    [double[]]$Stoerung = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,10 +70,24 @@ Write-Host "Dauerlauf  : $Dauerlauf Ticks"
 
 function Get-NewLogs { Get-ChildItem $logOrdner -Filter '*.log' | Where-Object { $_.LastWriteTime -ge $start } }
 
+# Start-Process vererbt die Umgebung dieses Skripts: vor jedem Start die Werte der Seite
+# setzen, danach die alten zurueck.
+function Start-Seite([string[]]$umgebung, [object[]]$argumente) {
+    $alt = @{}
+    foreach ($zeile in $umgebung) {
+        $name, $wert = $zeile -split '=', 2
+        $alt[$name] = [Environment]::GetEnvironmentVariable($name)
+        [Environment]::SetEnvironmentVariable($name, $wert)
+    }
+    try { return Start-Process -FilePath $Programm -ArgumentList $argumente -WorkingDirectory $arbeitsordner -PassThru }
+    finally { foreach ($name in $alt.Keys) { [Environment]::SetEnvironmentVariable($name, $alt[$name]) } }
+}
+
 # Paketnummern knapp unter dem 16-Bit-Ueberlauf starten: der Test laeuft so in Sekunden ueber
 # den Ueberlauf, an dem frueher 50 s Pakete als Duplikate verworfen wurden (NET-DUP).
 $env:OPENLOCO_NET_SEQ_START = '65000'
-$hostProzess = Start-Process -FilePath $Programm -ArgumentList @('host', "`"$Spielstand`"", '--selftest', $Dauerlauf) -WorkingDirectory $arbeitsordner -PassThru
+$env:OPENLOCO_SELFTEST_LIMIT = $(if ($Zeitlimit -gt 0) { "$Zeitlimit" } else { $null })
+$hostProzess = Start-Seite $HostUmgebung @('host', "`"$Spielstand`"", '--selftest', $Dauerlauf)
 
 # Erst verbinden, wenn der Server wirklich offen ist - sonst gibt der Client nach 5 s auf.
 $hostLog = $null
@@ -72,14 +99,30 @@ while (-not $hostLog -and (Get-Date) -lt $frist -and -not $hostProzess.HasExited
 if (-not $hostLog) { throw "Host hat keinen Server geoeffnet (beendet: $($hostProzess.HasExited))." }
 Start-Sleep -Seconds 3
 
-$clientProzess = Start-Process -FilePath $Programm -ArgumentList @('join', '127.0.0.1', '--selftest', $Dauerlauf) -WorkingDirectory $arbeitsordner -PassThru
+$clientArgumente = @('join', '127.0.0.1', '--selftest', $Dauerlauf)
+$leitung = $null
+$leitungStatistik = Join-Path $env:TEMP 'openloco-leitung.txt'
+if ($Stoerung.Count -gt 0) {
+    if ($Stoerung.Count -ne 4) { throw "-Stoerung braucht vier Zahlen: Verlust %, Verzug ms, Streuung ms, doppelt %." }
+    $dauer = $(if ($Zeitlimit -gt 0) { $Zeitlimit } else { 720 + $Dauerlauf / 50 }) + 60
+    $leitung = Start-Process python -PassThru -WindowStyle Hidden -ArgumentList (@("`"$(Join-Path $PSScriptRoot 'netzstoerung.py')`"", 11755, 11754) + $Stoerung + @($dauer, "`"$leitungStatistik`""))
+    $clientArgumente += @('--port', 11755)
+    Start-Sleep -Seconds 1
+    if ($leitung.HasExited) { Stop-Process -Id $hostProzess.Id -Force; throw "netzstoerung.py laeuft nicht (Python vorhanden?)." }
+    Write-Host "Leitung    : $($Stoerung[0]) % Verlust, $($Stoerung[1]) + 0-$($Stoerung[2]) ms, $($Stoerung[3]) % doppelt"
+}
+$clientProzess = Start-Seite $ClientUmgebung $clientArgumente
 Write-Host "Host PID $($hostProzess.Id), Client PID $($clientProzess.Id) - Test laeuft ..."
 
-$grenze = 660 + [int]($Dauerlauf / 50)
+$grenze = $(if ($Zeitlimit -gt 0) { $Zeitlimit + 60 } else { 720 + [int]($Dauerlauf / 50) })
 $hostProzess.WaitForExit($grenze * 1000) | Out-Null
 $clientProzess.WaitForExit(60 * 1000) | Out-Null
 foreach ($p in @($hostProzess, $clientProzess)) {
     if (-not $p.HasExited) { Write-Host "Prozess $($p.Id) haengt - wird beendet."; Stop-Process -Id $p.Id -Force }
+}
+if ($leitung) {
+    if (-not $leitung.HasExited) { Stop-Process -Id $leitung.Id -Force }
+    Write-Host "Leitung    : $(Get-Content $leitungStatistik -ErrorAction SilentlyContinue)"
 }
 
 $clientLog = Get-NewLogs | Where-Object { Select-String -Path $_.FullName -Pattern 'CLIENT-STATE' -Quiet } | Select-Object -First 1

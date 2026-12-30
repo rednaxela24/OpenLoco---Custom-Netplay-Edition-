@@ -1,4 +1,6 @@
 #include "PaintIndustry.h"
+#include "Graphics/HdSprites.h"
+#include "PaintBuilding.h"
 #include "Graphics/RenderTarget.h"
 #include "Map/IndustryElement.h"
 #include "Objects/IndustryObject.h"
@@ -92,6 +94,9 @@ namespace OpenLoco::Paint
 
         int8_t sectionCount = numSections;
         auto sectionImageOffset = imageOffset;
+        // 28.12.2026: snow on roofs and machines as on the houses.
+        const uint8_t snow = elIndustry.isGhost() ? 0 : snowOnBuildingsHere(session);
+        bool isGround = true;
         for (const auto buildingPart : buildingParts)
         {
             if (sectionCount == -1)
@@ -123,7 +128,8 @@ namespace OpenLoco::Paint
             }
             const auto sectionHeight = partHeights[adjustedBuildingPart];
             const uint32_t imageIdx = adjustedBuildingPart * 4 + indObj.buildingImageIds + rotation;
-            ImageId image = baseColour.withIndex(imageIdx);
+            ImageId image = baseColour.withIndex(snow != 0 ? Gfx::Hd::snowedHouseImage(imageIdx, snow, isGround ? Gfx::Hd::SnowOn::ground : Gfx::Hd::SnowOn::works) : imageIdx);
+            isGround = false;
             if (sectionCount == 0 && !baseColour.isBlended())
             {
                 image = image.withNoiseMask((sectionProgress + 1) & 0x7);

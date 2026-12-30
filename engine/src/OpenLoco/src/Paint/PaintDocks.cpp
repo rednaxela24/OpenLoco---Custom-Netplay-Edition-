@@ -1,4 +1,6 @@
 #include "PaintDocks.h"
+#include "Graphics/HdSprites.h"
+#include "PaintBuilding.h"
 #include "Graphics/RenderTarget.h"
 #include "Map/StationElement.h"
 #include "Objects/DockObject.h"
@@ -25,6 +27,9 @@ namespace OpenLoco::Paint
         auto sectionImageOffset = imageOffset;
         const auto partHeights = dockObj.getBuildingPartHeights();
         const auto partAnimations = dockObj.getBuildingPartAnimations();
+        // Snow on the roofs; the first part is the paved ground, which is kept clear.
+        const uint8_t snow = elStation.isGhost() ? 0 : snowOnBuildingsHere(session);
+        bool isGround = true;
         for (const auto part : parts)
         {
             const auto partAnimation = partAnimations[part];
@@ -42,7 +47,8 @@ namespace OpenLoco::Paint
 
             const auto sectionHeight = partHeights[adjustedPart];
             const uint32_t imageIdx = adjustedPart * 4 + dockObj.buildingImage + rotation;
-            const auto image = baseColour.withIndex(imageIdx);
+            const auto image = baseColour.withIndex(snow != 0 && !isGround ? Gfx::Hd::snowedHouseImage(imageIdx, snow, Gfx::Hd::SnowOn::port) : imageIdx);
+            isGround = false;
             session.addToPlotListAsChild(image, sectionImageOffset, bbOffset, bbSize);
             sectionImageOffset.z += sectionHeight;
         }

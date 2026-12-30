@@ -30,6 +30,12 @@ namespace OpenLoco::Gfx
 
         void invalidate(int32_t left, int32_t top, int32_t right, int32_t bottom) noexcept;
 
+        // Whether everything on the screen will be painted anew.
+        bool isAllDirty() const
+        {
+            return !_blocks.empty() && std::find(_blocks.begin(), _blocks.end(), uint8_t{ 0 }) == _blocks.end();
+        }
+
         template<typename F>
         void traverseDirtyCells(F&& func)
         {
@@ -61,16 +67,37 @@ namespace OpenLoco::Gfx
                             rowEndOffset += columnCount;
                         }
 
-                        // Clear rows at the current column.
+                        // 28.12.2026: take the columns to the right along while they are dirty over the
+                        // same rows. At night the whole view is repainted every frame, and its lights
+                        // reach across columns: painted one by one, a beam ended in a straight line
+                        // where the next column began. One large piece is also painted faster, the
+                        // view spreads its columns over all processor cores.
+                        const auto columnDirty = [&](uint32_t x) {
+                            for (auto rowOffset = rowStartOffset; rowOffset <= rowEndOffset; rowOffset += columnCount)
+                            {
+                                if (blocks[rowOffset + x] == 0)
+                                {
+                                    return false;
+                                }
+                            }
+                            return true;
+                        };
+                        uint32_t columnEnd = column + 1;
+                        while (columnEnd < columnCount && columnDirty(columnEnd))
+                        {
+                            columnEnd++;
+                        }
+
+                        // Clear rows at these columns.
                         for (auto rowOffset = rowStartOffset; rowOffset <= rowEndOffset; rowOffset += columnCount)
                         {
-                            blocks[rowOffset + column] = 0;
+                            std::fill(blocks.begin() + rowOffset + column, blocks.begin() + rowOffset + columnEnd, uint8_t{ 0 });
                         }
 
                         // Convert to pixel coordinates.
                         const auto left = column * blockWidth;
                         const auto top = row * blockHeight;
-                        const auto right = (column + 1) * blockWidth;
+                        const auto right = columnEnd * blockWidth;
                         const auto bottom = (row + numRowsDirty + 1) * blockHeight;
 
                         if (left < _screenWidth && top < _screenHeight)

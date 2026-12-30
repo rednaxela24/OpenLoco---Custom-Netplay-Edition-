@@ -24,6 +24,7 @@
 #include <objbase.h>
 #include <windows.h>
 #include <dbghelp.h>
+#include <tlhelp32.h>
 #pragma comment(lib, "dbghelp.lib")
 
 // `small` is used as a type in `windows.h`
@@ -75,6 +76,7 @@
 #include "Scenario/ScenarioOptions.h"
 #include "SceneManager.h"
 #include "Showcase.h"
+#include "Graphics/HdSprites.h"
 #include "Title.h"
 #include "Tutorial.h"
 #include "Ui.h"
@@ -371,6 +373,64 @@ namespace OpenLoco
         return ok;
     }
 
+    // v5.0: the main thread often only waits - for the threads that paint the viewport columns
+    // (std::execution::par). Its stack then ends in TpWaitForWork and says nothing about who
+    // is stuck. Same capture as for the main thread (suspend, copy registers and stack, resume,
+    // walk the copy later), for every other thread of the process.
+    static void logOtherThreads()
+    {
+        using namespace HangWatchdogState;
+        const DWORD self = GetCurrentThreadId();
+        const DWORD mainId = GetThreadId(mainThread);
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        if (snapshot == INVALID_HANDLE_VALUE)
+        {
+            return;
+        }
+        THREADENTRY32 entry{};
+        entry.dwSize = sizeof(entry);
+        std::vector<DWORD> ids;
+        for (BOOL more = Thread32First(snapshot, &entry); more; more = Thread32Next(snapshot, &entry))
+        {
+            if (entry.th32OwnerProcessID == GetCurrentProcessId() && entry.th32ThreadID != self && entry.th32ThreadID != mainId)
+            {
+                ids.push_back(entry.th32ThreadID);
+            }
+        }
+        CloseHandle(snapshot);
+        for (const DWORD id : ids)
+        {
+            HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, id);
+            if (thread == nullptr)
+            {
+                continue;
+            }
+            CONTEXT context{};
+            bool ok = false;
+            if (SuspendThread(thread) != static_cast<DWORD>(-1))
+            {
+                context.ContextFlags = CONTEXT_FULL;
+                ok = GetThreadContext(thread, &context) != FALSE;
+                stackCopySize = 0;
+                MEMORY_BASIC_INFORMATION region{};
+                if (ok && VirtualQuery(reinterpret_cast<LPCVOID>(context.Rsp), &region, sizeof(region)) != 0)
+                {
+                    const auto top = reinterpret_cast<ULONG_PTR>(region.BaseAddress) + region.RegionSize;
+                    stackCopyBase = context.Rsp;
+                    stackCopySize = std::min<size_t>(top - context.Rsp, stackCopy.size());
+                    std::memcpy(stackCopy.data(), reinterpret_cast<const void*>(context.Rsp), stackCopySize);
+                }
+                ResumeThread(thread);
+            }
+            if (ok && stackCopySize > 0)
+            {
+                Logging::error("HANG-THREAD: thread {} follows", id);
+                logStackTrace(&context, "HANG-STACK", thread, readFromStackCopy);
+            }
+            CloseHandle(thread);
+        }
+    }
+
     static void hangWatchdogLoop()
     {
         using namespace HangWatchdogState;
@@ -413,6 +473,10 @@ namespace OpenLoco
             Logging::error("HANG: the main thread has stood for {} s (phase {}, tick {}), its stack follows",
                 stalled / 1000, phase.load(), ScenarioManager::getScenarioTicks());
             logStackTrace(&context, "HANG-STACK", mainThread, readFromStackCopy);
+            if (reports == 1)
+            {
+                logOtherThreads();
+            }
         }
     }
 
@@ -489,6 +553,7 @@ namespace OpenLoco
     // 0x004BE65E
     [[noreturn]] void exitCleanly()
     {
+        S5::finishWriting();
         Audio::close();
         Audio::disposeDSound();
         Ui::disposeCursors();
@@ -884,6 +949,7 @@ namespace OpenLoco
                     // so its commands have to come from where a player's commands come from.
                     Network::SelfTest::update();
                     Showcase::update();
+                    Gfx::Hd::dumpIfRequested();
                     Network::DesyncGuard::update();
                     multiplayerAutosaveCheck();
                 }
@@ -1162,7 +1228,7 @@ namespace OpenLoco
 
             auto autosaveFullPath8 = autosaveFullPath.u8string();
             Logging::info("Autosaving game to {}", autosaveFullPath8.c_str());
-            S5::exportGameStateToFile(autosaveFullPath, S5::SaveFlags::isAutosave | S5::SaveFlags::noWindowClose);
+            S5::exportGameStateToFile(autosaveFullPath, S5::SaveFlags::isAutosave | S5::SaveFlags::noWindowClose | S5::SaveFlags::inBackground);
         }
         catch (const std::exception& e)
         {

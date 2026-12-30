@@ -239,7 +239,8 @@ namespace OpenLoco::Paint
         void arrangeStructs();
         // tagCtx: optional second target that gets every sprite as a silhouette (Lights.h).
         void drawStructs(Gfx::DrawingContext& drawingCtx, Gfx::DrawingContext* tagCtx = nullptr);
-        void drawStringStructs(Gfx::DrawingContext& drawingCtx);
+        static void drawStrings(Gfx::DrawingContext& drawingCtx, const PaintStringStruct* psString);
+        const PaintStringStruct* strings() const { return _paintStringHead; }
 
         [[nodiscard]] Ui::ViewportInteraction::InteractionArg getNormalInteractionInfo(const Ui::ViewportInteraction::InteractionItemFlags flags) const;
         [[nodiscard]] Ui::ViewportInteraction::InteractionArg getStationNameInteractionInfo(const Ui::ViewportInteraction::InteractionItemFlags flags) const;

@@ -210,9 +210,20 @@ mpAutoResync: true
 # Nur Host: den Router per UPnP bitten, UDP 11754 weiterzuleiten. Ueber ein VPN
 # (Radmin) unnoetig. Auch im Spiel: Kartenmenue -> "Router-Port oeffnen (UPnP)".
 mpUpnp: false
-# Tag und Nacht, experimentell (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
-dayNight: false
+# Neue Grafik benutzen, wenn ihr Ordner "hd" neben der openloco.exe liegt (rein
+# optisch, jeder fuer sich). Auch im Ansichts-Menue: "HD-Grafik".
+hd_world: true
+# Tag und Nacht (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
+dayNight: true
 # Laenge eines Tag-Nacht-Zyklus in Spieltagen.
 dayNightCycleDays: 30
+# Ab und zu Regen und Schnee (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
+weather: true
+# Beim Rauszoomen keine uebereinanderliegenden Stationsnamen; einfache Haltestellen
+# zeigen ihren Namen nur unter der Maus. Im Ansichts-Menue umgekehrt benannt:
+# "Alle Haltestellen auch beim Rauszoomen" (angehakt = false).
+stationNamesTidy: true
+# Weiche Uebergaenge zwischen hellen und dunklen Haengen.
+smoothLand: true
 # Automatisch speichern alle so viele Minuten Echtzeit (statt jeden Spielmonat).
 mpAutosaveMinutes: 5

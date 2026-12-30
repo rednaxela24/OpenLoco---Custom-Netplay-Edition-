@@ -28,6 +28,7 @@
 #include "World/CompanyManager.h"
 #include <OpenLoco/Engine/World.hpp>
 #include <algorithm>
+#include <cstdlib>
 #include <fmt/format.h>
 #include <map>
 #include <optional>
@@ -67,10 +68,31 @@ namespace OpenLoco::LampTrack
     // Every model with an engine of its own: those lead a train or drive alone.
     static std::vector<Candidate> findCandidates()
     {
+        // OPENLOCO_LAMPTRACK_ONLY=<name>[,<name>...]: only these models. A small comparison map
+        // (HD model next to a renamed copy of its original object, which has no HD pictures)
+        // does not run into the object image limit that a map with every model hits.
+        std::set<std::string> only;
+        if (const char* env = std::getenv("OPENLOCO_LAMPTRACK_ONLY"); env != nullptr)
+        {
+            std::string_view rest(env);
+            while (!rest.empty())
+            {
+                const auto comma = rest.find(',');
+                if (auto part = rest.substr(0, comma); !part.empty())
+                {
+                    only.emplace(part);
+                }
+                rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
+            }
+        }
         std::vector<Candidate> out;
         for (const auto& pair : ObjectManager::getAvailableObjects(ObjectType::vehicle))
         {
             const auto& header = pair.object._header;
+            if (!only.empty() && !only.contains(nameOf(header)))
+            {
+                continue;
+            }
             auto meta = ObjectManager::loadTemporaryObject(header);
             if (!meta)
             {
@@ -604,7 +626,11 @@ namespace OpenLoco::LampTrack
             }
         }
         // The save folder itself (PathId::save points at the folder used last, e.g. autosave).
-        const auto path = Environment::getPath(Environment::PathId::autosave).parent_path() / "Lichter-Teststrecke.SV5";
+        // OPENLOCO_LAMPTRACK_NAME: another file name, so a second test map (e.g. the HD test map
+        // built from a scenario) does not overwrite the lamp test track.
+        const char* nameEnv = std::getenv("OPENLOCO_LAMPTRACK_NAME");
+        const std::string fileName = (nameEnv != nullptr && *nameEnv != '\0') ? std::string(nameEnv) + ".SV5" : std::string("Lichter-Teststrecke.SV5");
+        const auto path = Environment::getPath(Environment::PathId::autosave).parent_path() / fileName;
         const bool saved = S5::exportGameStateToFile(path, S5::SaveFlags::noWindowClose);
         Logging::info("LAMPTRACK: {} {}", saved ? "saved as" : "could not save", path.u8string());
     }

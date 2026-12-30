@@ -1,0 +1,34 @@
+OpenLoco Netplay Edition - HD-Grafik
+====================================
+
+So geht es
+----------
+1. Den Ordner "hd" aus dieser Zip neben die OpenLoco.exe legen.
+2. Spiel starten. Fertig.
+
+Es muss danach so aussehen:
+
+    OpenLoco.exe
+    data\
+    hd\          <- hier liegen die Dateien (.hdp, .hdl, .hds)
+
+An- und ausschalten: im Spiel im Auge-Menue oben links, "HD-Grafik". Ist der
+Punkt grau, liegt der Ordner am falschen Platz. Wieder loswerden: Ordner loeschen.
+Gebraucht wird die Netplay Edition ab v5.0. Im Netzwerkspiel entscheidet jeder
+fuer sich, der Mitspieler braucht die Grafik nicht.
+
+How to install (English)
+------------------------
+Put the folder "hd" next to OpenLoco.exe and start the game. Switch it on or off
+in the view menu (the eye), "HD graphics". Needs the Netplay Edition v5.0 or later.
+In multiplayer each player decides on their own.
+
+Was drin ist
+------------
+Neu gebaute Bilder fuer 384 Objekte aus Locomotion: Fahrzeuge, Gebaeude, Baeume,
+Industrien, Bruecken, Bahnhoefe, Flughaefen, Strassen und Boden. Die Modelle sind
+neu und mit Hilfe von KI-Werkzeugen entstanden, nicht aus dem Originalspiel kopiert.
+Das Originalspiel (GOG oder Steam) wird weiter gebraucht.
+
+Copyright (c) 2026 rednaxela24, MIT-Lizenz (LICENSE.txt).
+Ein Fanprojekt ohne Verbindung zu Chris Sawyer, Atari oder dem OpenLoco-Team.

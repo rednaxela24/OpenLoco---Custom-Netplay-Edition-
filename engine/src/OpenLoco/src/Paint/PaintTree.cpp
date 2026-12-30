@@ -2,6 +2,7 @@
 #include "Config.h"
 #include "Graphics/Colour.h"
 #include "Graphics/RenderTarget.h"
+#include "Graphics/Weather.h"
 #include "Map/TreeElement.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/TreeObject.h"
@@ -31,6 +32,9 @@ namespace OpenLoco::Paint
         const uint8_t viewableRotation = (session.getRotation() + elTree.rotation()) & 0x3;
         const uint32_t treeFrameNum = (viewableRotation % treeObj->numRotations) + elTree.growth() * treeObj->numRotations;
 
+        const auto pos = session.getUnkPosition();
+        const bool snowy = elTree.hasSnow() || (treeObj->hasFlags(TreeObjectFlags::hasSnowVariation) && Weather::snowShownOn(0, pos.x, pos.y) == 5);
+
         uint8_t season = elTree.season();
         bool hasImage2 = false;
         uint32_t imageIndex2 = 0;
@@ -50,11 +54,11 @@ namespace OpenLoco::Paint
                 noiseMask = 8 - noiseMask;
             }
 
-            auto imageId = elTree.hasSnow() ? treeObj->snowSprites[image2Season] : treeObj->sprites[image2Season];
+            auto imageId = snowy ? treeObj->snowSprites[image2Season] : treeObj->sprites[image2Season];
             imageIndex2 = treeFrameNum + imageId;
         }
 
-        const auto seasonBaseImageIndex = elTree.hasSnow() ? treeObj->snowSprites[season] : treeObj->sprites[season];
+        const auto seasonBaseImageIndex = snowy ? treeObj->snowSprites[season] : treeObj->sprites[season];
 
         std::optional<ImageId> shadowImageId = std::nullopt;
         if (treeObj->hasFlags(TreeObjectFlags::hasShadow))

@@ -1,4 +1,5 @@
 #include "WindowManager.h"
+#include "Graphics/SoftwareDrawingEngine.h"
 #include "Audio/Audio.h"
 #include "Entities/EntityManager.h"
 #include "GameCommands/GameCommands.h"
@@ -21,6 +22,7 @@
 #include "ToolTip.h"
 #include "Tutorial.h"
 #include "Ui.h"
+#include "Ui/Cinema.h"
 #include "Ui/ToolManager.h"
 #include "Vehicles/Vehicle.h"
 #include "ViewportManager.h"
@@ -203,7 +205,7 @@ namespace OpenLoco::Ui::WindowManager
         for (auto it = _windows.rbegin(); it != _windows.rend(); ++it)
         {
             auto& w = *it;
-            if (x < w.x)
+            if (x < w.x || Cinema::isHidden(w))
             {
                 continue;
             }
@@ -890,7 +892,11 @@ namespace OpenLoco::Ui::WindowManager
         setWindowColours(WindowColour::tertiary, w->getColour(WindowColour::tertiary).opaque());
         setWindowColours(WindowColour::quaternary, w->getColour(WindowColour::quaternary).opaque());
 
-        drawingCtx.pushRenderTarget(rt);
+        // v5.0 sharp world: the main view is drawn into the 2x buffer (SoftwareDrawingEngine).
+        auto& engine = Gfx::getDrawingEngine();
+        const bool onScreen = engine.isScreenTarget(rt);
+        const bool hdWorld = onScreen && engine.isHdActive() && w->type == WindowType::main;
+        drawingCtx.pushRenderTarget(hdWorld ? engine.hdTargetFor(rt) : rt);
 
         // Closed on the next update, not here: drawing walks the window list as well.
         guardWindow(*w, "draw", [&]() {
@@ -899,6 +905,19 @@ namespace OpenLoco::Ui::WindowManager
         });
 
         drawingCtx.popRenderTarget();
+        if (onScreen)
+        {
+            // Translucent windows are drawn once more over every part of the view below them, with the
+            // target of that part. They cover only their own area of it, the rest stays sharp.
+            auto drawn = rt;
+            const int32_t x0 = std::max<int32_t>(rt.x, w->x);
+            const int32_t y0 = std::max<int32_t>(rt.y, w->y);
+            drawn.width = static_cast<int16_t>(std::max<int32_t>(0, std::min<int32_t>(rt.x + rt.width, w->x + w->width) - x0));
+            drawn.height = static_cast<int16_t>(std::max<int32_t>(0, std::min<int32_t>(rt.y + rt.height, w->y + w->height) - y0));
+            drawn.x = static_cast<int16_t>(x0);
+            drawn.y = static_cast<int16_t>(y0);
+            engine.noteWindowDrawn(drawn, hdWorld, w->hasFlags(WindowFlags::transparent));
+        }
     }
 
     // Windows whose own code threw while updating or drawing. They are closed after the loop
@@ -1925,7 +1944,7 @@ namespace OpenLoco::Ui::WindowManager
             auto* v = get(index);
 
             // Don't draw overlapping opaque windows, they won't have changed
-            if (!v->isTranslucent())
+            if (!v->isTranslucent() || Cinema::isHidden(*v))
             {
                 continue;
             }
@@ -1956,6 +1975,11 @@ namespace OpenLoco::Ui::WindowManager
         for (size_t index = indexOf(*w) + 1; index < count(); index++)
         {
             auto topwindow = get(index);
+
+            if (Cinema::isHidden(*topwindow))
+            {
+                continue;
+            }
 
             // Check if this window overlaps w
             if (topwindow->x >= right || topwindow->y >= bottom)
@@ -2009,7 +2033,7 @@ namespace OpenLoco::Ui::WindowManager
     {
         for (auto& w : _windows)
         {
-            if (w.isTranslucent())
+            if (w.isTranslucent() || Cinema::isHidden(w))
             {
                 continue;
             }

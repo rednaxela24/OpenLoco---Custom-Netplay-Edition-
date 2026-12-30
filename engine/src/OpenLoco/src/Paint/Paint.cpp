@@ -4,11 +4,17 @@
 #include "GameStateFlags.h"
 #include "Graphics/Gfx.h"
 #include "Entities/Entity.h"
+#include "Effects/Effect.h"
+#include "Effects/ExhaustEffect.h"
 #include "Vehicles/Vehicle.h"
 #include "Graphics/Lights.h"
+#include "Graphics/LitWindows.h"
 #include "Graphics/PaletteMap.h"
 #include "Graphics/RenderTarget.h"
+#include "Graphics/SoftSmoke.h"
+#include "Graphics/HdSprites.h"
 #include "Graphics/TextRenderer.h"
+#include "Graphics/Weather.h"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringManager.h"
 #include "Logging.h"
@@ -17,8 +23,10 @@
 #include "PaintEntity.h"
 #include "PaintRoad.h"
 #include "PaintTile.h"
+#include "PaintVehicle.h"
 #include "Ui/ViewportInteraction.h"
 #include "Ui/WindowManager.h"
+#include "World/StationLabels.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
 #include <OpenLoco/Core/Numerics.hpp>
@@ -556,6 +564,42 @@ namespace OpenLoco::Paint
         }
     }
 
+    // Sharp world: a picture of a pack may reach farther than the original it replaces (coal heaps beside the
+    // pit head, crowns of trees). The world is painted in columns, and a column the original does not touch
+    // left the picture out: it ended there with a straight upright edge.
+    static bool sharpImageWithinRT(const uint32_t imageIndex, const Ui::viewport_pos& imagePos, const Gfx::G1Element& g1, const Gfx::RenderTarget& rt)
+    {
+        constexpr int16_t kReach = 64;
+        if (!Gfx::Hd::enabled())
+        {
+            return false;
+        }
+        Gfx::G1Element shown{};
+        shown.xOffset = g1.xOffset - kReach;
+        shown.yOffset = g1.yOffset - kReach;
+        shown.width = g1.width + 2 * kReach;
+        shown.height = g1.height + 2 * kReach;
+        if (!imageWithinRT(imagePos, shown, rt))
+        {
+            return false;
+        }
+        if (rt.zoomLevel != 0)
+        {
+            const auto* small = Gfx::Hd::smallElement(imageIndex, 0);
+            return small != nullptr && imageWithinRT(imagePos, *small, rt);
+        }
+        const auto* sharp = Gfx::Hd::hdElement(imageIndex);
+        if (sharp == nullptr)
+        {
+            return false;
+        }
+        shown.xOffset = sharp->xOffset >> 1;
+        shown.yOffset = sharp->yOffset >> 1;
+        shown.width = (sharp->width >> 1) + 1;
+        shown.height = (sharp->height >> 1) + 1;
+        return imageWithinRT(imagePos, shown, rt);
+    }
+
     PaintStruct* PaintSession::createNormalPaintStruct(ImageId imageId, const World::Pos3& offset, const World::Pos3& boundBoxOffset, const World::Pos3& boundBoxSize)
     {
         auto* const g1 = Gfx::getG1Element(imageId.getIndex());
@@ -570,7 +614,7 @@ namespace OpenLoco::Paint
 
         const auto vpPos = World::gameToScreen(swappedRotCoord, currentRotation);
 
-        if (!imageWithinRT(vpPos, *g1, *_renderTarget))
+        if (!imageWithinRT(vpPos, *g1, *_renderTarget) && !sharpImageWithinRT(imageId.getIndex(), vpPos, *g1, *_renderTarget))
         {
             return nullptr;
         }
@@ -967,38 +1011,78 @@ namespace OpenLoco::Paint
     // (culled) and blended sprites hide nothing, they are left out.
     static void drawTag(Gfx::DrawingContext* tagCtx, const Ui::Point& pos, const ImageId& imageId, const PaintStruct& ps, const bool shouldCull)
     {
-        if (tagCtx == nullptr || shouldCull || imageId.isBlended())
+        using Ui::ViewportInteraction::InteractionItem;
+        // Water is the one blended picture that counts: what is under it is no ground for a lamp.
+        if (tagCtx == nullptr || shouldCull || (imageId.isBlended() && ps.type != InteractionItem::water))
         {
             return;
         }
-        uint8_t tag = Lights::kTagGround;
-        using Ui::ViewportInteraction::InteractionItem;
-        if (ps.type == InteractionItem::trainStation || ps.type == InteractionItem::roadStation
-            || ps.type == InteractionItem::airport || ps.type == InteractionItem::dock)
+        uint8_t tag = Lights::tagOf(ps.type, ps.mapPos, ps.bounds.mins.z);
+        const Vehicles::VehicleBase* vehicle = nullptr;
+        if (ps.type == InteractionItem::entity && ps.entity != nullptr)
         {
-            tag = Lights::kTagStation;
-        }
-        else if (Lights::isObjectType(ps.type))
-        {
-            if (ps.type == Ui::ViewportInteraction::InteractionItem::entity && ps.entity != nullptr)
+            // v4.13: every part of a vehicle (bogies, the body segments of a locomotive, all
+            // its cars) carries the owner of the whole train. With one owner per part, a lamp
+            // on the nose was hidden wherever another part of the same engine was drawn there
+            // - the players saw one headlight where there are two or three.
+            auto id = ps.entity->id;
+            if (ps.entity->baseType == EntityBaseType::vehicle)
             {
-                // v4.13: every part of a vehicle (bogies, the body segments of a locomotive, all
-                // its cars) carries the owner of the whole train. With one owner per part, a lamp
-                // on the nose was hidden wherever another part of the same engine was drawn there
-                // - the players saw one headlight where there are two or three.
-                auto id = ps.entity->id;
-                if (ps.entity->baseType == EntityBaseType::vehicle)
-                {
-                    id = static_cast<const Vehicles::VehicleBase*>(ps.entity)->getHead();
-                }
-                tag = Lights::ownerOfEntity(enumValue(id));
+                vehicle = static_cast<const Vehicles::VehicleBase*>(ps.entity);
+                id = vehicle->getHead();
             }
-            else
-            {
-                tag = Lights::ownerOfTile(ps.mapPos);
-            }
+            tag = Lights::ownerOfEntity(enumValue(id));
         }
         tagCtx->drawImageSolid(pos, ImageId(imageId.getIndex()), tag);
+        if (ps.type == InteractionItem::building || ps.type == InteractionItem::headquarterBuilding || ps.type == InteractionItem::industry)
+        {
+            LitWindows::tag(tagCtx->currentRenderTarget(), pos, imageId.getIndex(), tag, LitWindows::Use::building);
+            if (ps.type == InteractionItem::industry)
+            {
+                for (const auto& flame : LitWindows::tagFlames(tagCtx->currentRenderTarget(), pos, imageId.getIndex(), tag))
+                {
+                    // The picture of the flame changes all the time, and the light with its size and place.
+                    const auto glow = static_cast<uint8_t>(std::clamp(70 + flame.pixels / 6, 75, 100));
+                    Lights::addAtViewport(Ui::viewport_pos(flame.pos.x, flame.pos.y), Lights::Kind::fire, 0, glow);
+                }
+            }
+        }
+        else if (tag == Lights::kTagStation)
+        {
+            LitWindows::tag(tagCtx->currentRenderTarget(), pos, imageId.getIndex(), tag, LitWindows::Use::station);
+        }
+        else if (const auto background = vehicle != nullptr ? Gfx::Hd::signBackground(imageId.getIndex()) : std::nullopt; background.has_value())
+        {
+            LitWindows::tagSign(tagCtx->currentRenderTarget(), pos, imageId.getIndex(), *background, tag);
+        }
+        else if (vehicle != nullptr && vehicle->isVehicleBody())
+        {
+            if (const auto tone = litWindowsOf(*vehicle->asVehicleBody()); tone.has_value())
+            {
+                LitWindows::tagVehicle(tagCtx->currentRenderTarget(), pos, imageId.getIndex(), tag, *tone);
+            }
+        }
+    }
+
+    // Steam from an engine or smoke from a broken one.
+    static bool isSmoke(const PaintStruct& ps)
+    {
+        if (ps.type != Ui::ViewportInteraction::InteractionItem::entity || ps.entity == nullptr || ps.entity->baseType != EntityBaseType::effect)
+        {
+            return false;
+        }
+        const auto kind = static_cast<const EffectEntity*>(ps.entity)->getSubType();
+        return kind == EffectType::exhaust || kind == EffectType::smoke;
+    }
+
+    // Asphalt in the rain. pos: of the tile on the screen.
+    static ImageId wetRoad(const Gfx::RenderTarget& rt, const PaintStruct& ps, const ImageId& imageId, const Ui::Point& pos)
+    {
+        if (ps.type != Ui::ViewportInteraction::InteractionItem::road || Weather::wetRoads() == 0 || rt.zoomLevel != 0 || imageId.isBlended())
+        {
+            return imageId;
+        }
+        return imageId.withIndex(Gfx::Hd::wetRoadImage(imageId.getIndex(), Weather::wetRoads(), pos.x, pos.y));
     }
 
     static void drawStruct(const Gfx::RenderTarget& rt, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const bool shouldCull, Gfx::DrawingContext* tagCtx)
@@ -1018,13 +1102,31 @@ namespace OpenLoco::Paint
             imagePos.y = Numerics::floor2(imagePos.y, zoomAlign);
         }
 
+        if (!shouldCull && isSmoke(ps) && Gfx::SoftSmoke::draw(rt, imagePos, imageId))
+        {
+            // White steam at night: the fire glows on it where it leaves the chimney. All steam has
+            // one owner, so that the light fades along the whole plume. The dark exhaust of a
+            // diesel has no part in this, lamps and windows shine through it.
+            const auto* exhaust = static_cast<const EffectEntity*>(ps.entity)->asExhaust();
+            if (tagCtx != nullptr && exhaust != nullptr && !imageId.isBlended())
+            {
+                const auto steam = Lights::tagOfSteam();
+                Gfx::SoftSmoke::tag(tagCtx->currentRenderTarget(), imagePos, imageId, steam);
+                if (exhaust->frameNum < 10 && !exhaust->isSubObjType1())
+                {
+                    Lights::addAtViewport(Ui::viewport_pos(imagePos.x, imagePos.y), Lights::Kind::steamGlow, steam, static_cast<uint8_t>(100 - 8 * exhaust->frameNum));
+                }
+            }
+            return;
+        }
+
         if ((ps.flags & PaintStructFlags::hasMaskedImage) != PaintStructFlags::none)
         {
             drawingCtx.drawImageMasked(imagePos, imageId, ps.maskedImageId);
         }
         else
         {
-            drawingCtx.drawImage(imagePos, imageId);
+            drawingCtx.drawImage(imagePos, wetRoad(rt, ps, imageId, imagePos));
         }
         drawTag(tagCtx, imagePos, imageId, ps, shouldCull);
     }
@@ -1050,7 +1152,7 @@ namespace OpenLoco::Paint
         }
         else
         {
-            drawingCtx.drawImage(imagePos, imageId);
+            drawingCtx.drawImage(imagePos, wetRoad(rt, ps, imageId, imagePos));
         }
         drawTag(tagCtx, imagePos, imageId, ps, shouldCull);
     }
@@ -1114,9 +1216,8 @@ namespace OpenLoco::Paint
     }
 
     // 0x0045A60E
-    void PaintSession::drawStringStructs(Gfx::DrawingContext& drawingCtx)
+    void PaintSession::drawStrings(Gfx::DrawingContext& drawingCtx, const PaintStringStruct* psString)
     {
-        PaintStringStruct* psString = _paintStringHead;
         if (psString == nullptr)
         {
             return;
@@ -1392,7 +1493,7 @@ namespace OpenLoco::Paint
                 continue;
             }
 
-            if (!station.labelFrame.contains(rect, _renderTarget->zoomLevel))
+            if (!station.labelFrame.contains(rect, _renderTarget->zoomLevel) || !StationLabels::isShown(station, _renderTarget->zoomLevel))
             {
                 continue;
             }

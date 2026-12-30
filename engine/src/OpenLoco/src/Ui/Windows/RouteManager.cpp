@@ -29,15 +29,18 @@
 #include "Ui/Widgets/PanelWidget.h"
 #include "Ui/Widgets/ScrollViewWidget.h"
 #include "Ui/WindowManager.h"
+#include "Vehicles/LineNumbers.h"
 #include "Vehicles/OrderManager.h"
 #include "Vehicles/Orders.h"
 #include "Vehicles/Vehicle.h"
+#include "Vehicles/Vehicle2.h"
 #include "Vehicles/VehicleHead.h"
 #include "Vehicles/VehicleManager.h"
 #include "World/CompanyManager.h"
 #include "World/StationManager.h"
 #include <algorithm>
 #include <cstring>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -60,6 +63,7 @@ namespace OpenLoco::Ui::Windows::RouteManager
         copyTemplate,
         deleteSelected,
         deleteAll,
+        view,
     };
 
     static constexpr auto _widgets = makeWidgets(
@@ -73,7 +77,8 @@ namespace OpenLoco::Ui::Windows::RouteManager
         Widgets::Button({ 118, 267 }, { 110, 12 }, WindowColour::secondary, StringIds::route_select_none),
         Widgets::Button({ 232, 267 }, { 210, 12 }, WindowColour::secondary, StringIds::route_copy_template, StringIds::tooltip_route_copy_template),
         Widgets::Button({ 4, 283 }, { 224, 12 }, WindowColour::secondary, StringIds::route_delete_selected),
-        Widgets::Button({ 232, 283 }, { 210, 12 }, WindowColour::secondary, StringIds::route_delete_all)
+        Widgets::Button({ 232, 283 }, { 210, 12 }, WindowColour::secondary, StringIds::route_delete_all),
+        Widgets::Button({ 446, 283 }, { 110, 12 }, WindowColour::secondary, StringIds::wcolour2_stringid, StringIds::tooltip_route_view)
 
     );
 
@@ -82,6 +87,16 @@ namespace OpenLoco::Ui::Windows::RouteManager
     static std::set<EntityId> _selected;
     static EntityId _template = EntityId::null;
     static std::vector<EntityId> _rows;
+
+    // 28.12.2026: all vehicles that go to the same stops in the same order, wherever they begin.
+    struct Line
+    {
+        EntityId example = EntityId::null;
+        std::vector<EntityId> vehicles;
+        currency32_t profit = 0;
+    };
+    static std::vector<Line> _lines;
+    static bool _byLine = false;
 
     static constexpr StringId kFilterNames[] = {
         StringIds::route_filter_all,
@@ -103,6 +118,42 @@ namespace OpenLoco::Ui::Windows::RouteManager
             return nullptr;
         }
         return head;
+    }
+
+    // Per month, as in the list of vehicles.
+    static currency32_t profitOf(const Vehicles::VehicleHead& head)
+    {
+        return Vehicles::Vehicle(head).veh2->totalRecentProfit() / 4;
+    }
+
+    static void refreshLines()
+    {
+        _lines.clear();
+        std::map<std::vector<uint16_t>, size_t> known;
+        for (const auto id : _rows)
+        {
+            const auto* head = EntityManager::get<Vehicles::VehicleHead>(id);
+            const auto key = Vehicles::LineNumbers::keyOf(*head);
+            if (key.empty())
+            {
+                continue;
+            }
+            const auto [it, isNew] = known.emplace(key, _lines.size());
+            if (isNew)
+            {
+                _lines.push_back({ id, {}, 0 });
+            }
+            auto& line = _lines[it->second];
+            line.vehicles.push_back(id);
+            line.profit += profitOf(*head);
+        }
+        // What loses money is at the end, the best line on top.
+        std::stable_sort(_lines.begin(), _lines.end(), [](const Line& a, const Line& b) { return a.profit > b.profit; });
+    }
+
+    static size_t rowsShown()
+    {
+        return _byLine ? _lines.size() : _rows.size();
     }
 
     static void refreshRows()
@@ -129,6 +180,7 @@ namespace OpenLoco::Ui::Windows::RouteManager
             }
             return ha->ordinalNumber < hb->ordinalNumber;
         });
+        refreshLines();
         // Forget vehicles that are gone (sold, or another company's after a reload).
         for (auto it = _selected.begin(); it != _selected.end();)
         {
@@ -238,7 +290,7 @@ namespace OpenLoco::Ui::Windows::RouteManager
     static void prepareDraw(Window& self)
     {
         refreshRows();
-        const auto count = static_cast<uint16_t>(_rows.size());
+        const auto count = static_cast<uint16_t>(rowsShown());
         if (count != self.rowCount)
         {
             self.rowCount = count;
@@ -246,6 +298,8 @@ namespace OpenLoco::Ui::Windows::RouteManager
         }
         auto args = FormatArguments(self.widgets[Widx::filter].textArgs);
         args.push(kFilterNames[_filter]);
+        auto viewArgs = FormatArguments(self.widgets[Widx::view].textArgs);
+        viewArgs.push(_byLine ? StringIds::route_view_vehicles : StringIds::route_view_lines);
 
         self.disabledWidgets = 0;
         if (_selected.empty())
@@ -274,6 +328,8 @@ namespace OpenLoco::Ui::Windows::RouteManager
             tr.drawStringLeft(Point(self.x + 172, self.y + 20), Colour::black, StringIds::route_selected_count, args);
         }
 
+        tr.drawStringRight(Point(self.x + kWindowSize.width - 18, self.y + 20), Colour::black, StringIds::route_profit_header);
+
         const auto* templateHead = headOf(_template);
         if (templateHead != nullptr)
         {
@@ -288,6 +344,13 @@ namespace OpenLoco::Ui::Windows::RouteManager
         }
     }
 
+    static void drawProfit(Gfx::TextRenderer& tr, Point right, currency32_t profit)
+    {
+        FormatArguments args{};
+        args.push(profit);
+        tr.drawStringRight(right, Colour::black, profit < 0 ? StringIds::route_profit_neg : StringIds::route_profit_pos, args);
+    }
+
     static void drawScroll(Window& self, Gfx::DrawingContext& drawingCtx, [[maybe_unused]] const uint32_t scrollIndex)
     {
         auto tr = Gfx::TextRenderer(drawingCtx);
@@ -295,7 +358,46 @@ namespace OpenLoco::Ui::Windows::RouteManager
         drawingCtx.clearSingle(Colours::getShade(colour.c(), 4));
         const int16_t width = self.widgets[Widx::scrollview].width() - 14;
 
+        // Check box: frame, then a filled centre when selected.
+        const auto drawCheckBox = [&](int16_t y, bool selected) {
+            drawingCtx.fillRect(2, y + 2, 10, y + 10, PaletteIndex::black0, Gfx::RectFlags::none);
+            drawingCtx.fillRect(3, y + 3, 9, y + 9, Colours::getShade(colour.c(), 9), Gfx::RectFlags::none);
+            if (selected)
+            {
+                drawingCtx.fillRect(4, y + 4, 8, y + 8, Colours::getShade(Colour::darkGreen, 5), Gfx::RectFlags::none);
+            }
+        };
+        constexpr int16_t kProfitWidth = 80;
+
         int16_t y = 0;
+        if (_byLine)
+        {
+            for (const auto& line : _lines)
+            {
+                const auto* head = headOf(line.example);
+                if (head != nullptr)
+                {
+                    const bool selected = std::all_of(line.vehicles.begin(), line.vehicles.end(), [](EntityId id) { return _selected.count(id) != 0; });
+                    if (selected)
+                    {
+                        drawingCtx.fillRect(0, y, width + 12, y + kRowHeight - 1, Colours::getShade(colour.c(), 6), Gfx::RectFlags::none);
+                    }
+                    drawCheckBox(y, selected);
+                    FormatArguments countArgs{};
+                    countArgs.push<int32_t>(static_cast<int32_t>(line.vehicles.size()));
+                    tr.drawStringLeftClipped(Point(14, y), 90, Colour::black, StringIds::route_vehicle_count, countArgs);
+                    // Buses and trams show this number on their front.
+                    const auto number = Vehicles::LineNumbers::of(line.example);
+                    copyToBuffer((number != 0 ? std::to_string(number) + ": " : std::string{}) + routeOf(*head).stops);
+                    FormatArguments stopArgs{};
+                    stopArgs.push(StringIds::buffer_2039);
+                    tr.drawStringLeftClipped(Point(110, y), width - 110 - kProfitWidth, Colour::black, StringIds::black_stringid, stopArgs);
+                    drawProfit(tr, Point(width, y), line.profit);
+                }
+                y += kRowHeight;
+            }
+            return;
+        }
         for (const auto id : _rows)
         {
             const auto* head = headOf(id);
@@ -309,13 +411,7 @@ namespace OpenLoco::Ui::Windows::RouteManager
             {
                 drawingCtx.fillRect(0, y, width + 12, y + kRowHeight - 1, Colours::getShade(colour.c(), 6), Gfx::RectFlags::none);
             }
-            // Check box: frame, then a filled centre when selected.
-            drawingCtx.fillRect(2, y + 2, 10, y + 10, PaletteIndex::black0, Gfx::RectFlags::none);
-            drawingCtx.fillRect(3, y + 3, 9, y + 9, Colours::getShade(colour.c(), 9), Gfx::RectFlags::none);
-            if (selected)
-            {
-                drawingCtx.fillRect(4, y + 4, 8, y + 8, Colours::getShade(Colour::darkGreen, 5), Gfx::RectFlags::none);
-            }
+            drawCheckBox(y, selected);
 
             std::string name = vehicleName(*head);
             if (id == _template)
@@ -341,22 +437,42 @@ namespace OpenLoco::Ui::Windows::RouteManager
                 copyToBuffer(route.stops);
                 FormatArguments stopArgs{};
                 stopArgs.push(StringIds::buffer_2039);
-                tr.drawStringLeftClipped(Point(240, y), width - 240, Colour::black, StringIds::black_stringid, stopArgs);
+                tr.drawStringLeftClipped(Point(240, y), width - 240 - kProfitWidth, Colour::black, StringIds::black_stringid, stopArgs);
             }
+            drawProfit(tr, Point(width, y), profitOf(*head));
             y += kRowHeight;
         }
     }
 
     static void getScrollSize([[maybe_unused]] Window& self, [[maybe_unused]] uint32_t scrollIndex, [[maybe_unused]] int32_t& scrollWidth, int32_t& scrollHeight)
     {
-        scrollHeight = kRowHeight * std::max<int32_t>(1, static_cast<int32_t>(_rows.size()));
+        scrollHeight = kRowHeight * std::max<int32_t>(1, static_cast<int32_t>(rowsShown()));
     }
 
     static void onScrollMouseDown(Window& self, [[maybe_unused]] int16_t x, int16_t y, [[maybe_unused]] uint8_t scrollIndex)
     {
         const auto row = static_cast<size_t>(y / kRowHeight);
-        if (row >= _rows.size())
+        if (row >= rowsShown())
         {
+            return;
+        }
+        if (_byLine)
+        {
+            // All vehicles of the line or none.
+            const auto& line = _lines[row];
+            const bool all = std::all_of(line.vehicles.begin(), line.vehicles.end(), [](EntityId id) { return _selected.count(id) != 0; });
+            if (Input::hasKeyModifier(Input::KeyModifier::control))
+            {
+                _template = (_template == line.example) ? EntityId::null : line.example;
+            }
+            else
+            {
+                for (const auto id : line.vehicles)
+                {
+                    all ? static_cast<void>(_selected.erase(id)) : static_cast<void>(_selected.insert(id));
+                }
+            }
+            self.invalidate();
             return;
         }
         const auto id = _rows[row];
@@ -431,8 +547,23 @@ namespace OpenLoco::Ui::Windows::RouteManager
                 _selected.clear();
                 break;
 
+            case Widx::view:
+                _byLine = !_byLine;
+                break;
+
             case Widx::selectAll:
-                _selected.insert(_rows.begin(), _rows.end());
+                if (_byLine)
+                {
+                    // Vehicles without a route are not in this list: nobody sees that they would be selected too.
+                    for (const auto& line : _lines)
+                    {
+                        _selected.insert(line.vehicles.begin(), line.vehicles.end());
+                    }
+                }
+                else
+                {
+                    _selected.insert(_rows.begin(), _rows.end());
+                }
                 break;
 
             case Widx::selectNone:
@@ -489,5 +620,10 @@ namespace OpenLoco::Ui::Windows::RouteManager
     static const WindowEventList& getEvents()
     {
         return kEvents;
+    }
+
+    void showLines(bool byLine)
+    {
+        _byLine = byLine;
     }
 }

@@ -18,11 +18,14 @@
 #include <OpenLoco/Math/Trigonometry.hpp>
 #include <OpenLoco/Platform/Platform.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fmt/format.h>
 #include <fstream>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -112,7 +115,16 @@ namespace OpenLoco::VehicleLamps
 
     // --- The file -------------------------------------------------------------------------
 
-    static std::unordered_map<std::string, Model> _models;
+    using ModelMap = std::unordered_map<std::string, Model>;
+    // find() runs on every viewport paint thread at once (Viewport::paint paints the columns in
+    // parallel). The first call used to load the file on each thread that arrived together, all
+    // writing into one map: the map broke and two paint threads spun forever in a lookup
+    // (HANG 09.12.2026, VehicleLamps.cpp find). Loading and the reload check now run under a
+    // mutex and publish a finished map. Replaced maps are kept: another thread may still hold a
+    // Model pointer into one, and reloads only happen while lamps are tuned by hand.
+    static std::mutex _modelsMutex;
+    static std::vector<std::unique_ptr<ModelMap>> _generations;
+    static std::atomic<const ModelMap*> _models{ nullptr };
     static bool _loaded = false;
     static fs::file_time_type _stamp{};
     static uint32_t _lastCheckMs = 0;
@@ -136,15 +148,46 @@ namespace OpenLoco::VehicleLamps
         return e;
     }
 
+    static Aircraft readAircraft(const YAML::Node& node)
+    {
+        Aircraft a{};
+        const auto& tip = node["tip"];
+        const auto& tail = node["tail"];
+        const auto& top = node["top"];
+        const auto& nose = node["nose"];
+        if (tip && tip.size() >= 3 && tail && tail.size() >= 2 && top && top.size() >= 2 && nose && nose.size() >= 2)
+        {
+            a.tipForward = tip[0].as<float>();
+            a.tipSide = tip[1].as<float>();
+            a.tipUp = tip[2].as<float>();
+            a.tailForward = tail[0].as<float>();
+            a.tailUp = tail[1].as<float>();
+            a.topForward = top[0].as<float>();
+            a.topUp = top[1].as<float>();
+            a.noseForward = nose[0].as<float>();
+            a.noseUp = nose[1].as<float>();
+            a.shift = node["shift"] ? node["shift"].as<int>() : 0;
+            a.strobes = node["strobes"] && node["strobes"].as<bool>();
+            a.valid = true;
+        }
+        return a;
+    }
+
+    // Caller holds _modelsMutex.
     static void load()
     {
-        _models.clear();
+        auto models = std::make_unique<ModelMap>();
+        const auto publish = [&models]() {
+            _models = models.get();
+            _generations.push_back(std::move(models));
+        };
         const auto path = dataFile();
         std::error_code ec;
         _stamp = fs::last_write_time(path, ec);
         if (ec)
         {
             Logging::info("LAMPS: no {} - every vehicle uses the general formula", path.u8string());
+            publish();
             return;
         }
         try
@@ -158,6 +201,14 @@ namespace OpenLoco::VehicleLamps
                 {
                     model.layout = layoutFromName(node["layout"].as<std::string>());
                 }
+                if (node["air"])
+                {
+                    model.air = readAircraft(node["air"]);
+                }
+                if (const auto& sign = node["sign"]; sign && sign.IsSequence() && sign.size() >= 4)
+                {
+                    model.sign = { sign[0].as<float>(), sign[1].as<float>(), sign[2].as<float>(), sign[3].as<float>(), true };
+                }
                 if (const auto& bodies = node["bodies"]; bodies && bodies.IsSequence())
                 {
                     for (size_t i = 0; i < bodies.size() && i < kMaxBodies; i++)
@@ -166,40 +217,49 @@ namespace OpenLoco::VehicleLamps
                         model.bodies[i].back = readEnd(bodies[i]["back"]);
                     }
                 }
-                _models[entry.first.as<std::string>()] = model;
+                (*models)[entry.first.as<std::string>()] = model;
             }
-            Logging::info("LAMPS: {} vehicle models from {}", _models.size(), path.u8string());
+            Logging::info("LAMPS: {} vehicle models from {}", models->size(), path.u8string());
         }
         catch (const std::exception& e)
         {
             // A typo while tuning by hand must not take the game down; the old formula stays.
             Logging::error("LAMPS: {} could not be read ({}) - every vehicle uses the general formula", path.u8string(), e.what());
-            _models.clear();
+            models->clear();
         }
+        publish();
     }
 
     const Model* find(std::string_view objectName)
     {
         const auto now = Platform::getTime();
-        if (!_loaded)
         {
-            _loaded = true;
-            _lastCheckMs = now;
-            load();
-        }
-        else if (now - _lastCheckMs > 2000)
-        {
-            // Read again when the file was edited, so lamps can be tuned with the game running.
-            _lastCheckMs = now;
-            std::error_code ec;
-            const auto stamp = fs::last_write_time(dataFile(), ec);
-            if (!ec && stamp != _stamp)
+            std::lock_guard lock(_modelsMutex);
+            if (!_loaded)
             {
+                _loaded = true;
+                _lastCheckMs = now;
                 load();
             }
+            else if (now - _lastCheckMs > 2000)
+            {
+                // Read again when the file was edited, so lamps can be tuned with the game running.
+                _lastCheckMs = now;
+                std::error_code ec;
+                const auto stamp = fs::last_write_time(dataFile(), ec);
+                if (!ec && stamp != _stamp)
+                {
+                    load();
+                }
+            }
         }
-        const auto it = _models.find(std::string(trimmed(objectName)));
-        return it == _models.end() ? nullptr : &it->second;
+        const auto* models = _models.load();
+        if (models == nullptr)
+        {
+            return nullptr;
+        }
+        const auto it = models->find(std::string(trimmed(objectName)));
+        return it == models->end() ? nullptr : &it->second;
     }
 
     // --- Measuring a model from its pictures ----------------------------------------------
@@ -648,7 +708,10 @@ namespace OpenLoco::VehicleLamps
         int count = 0;
         if (!calibrate)
         {
-            _loaded = false;
+            {
+                std::lock_guard lock(_modelsMutex);
+                _loaded = false;
+            }
             find("");
         }
         for (const auto& pair : ObjectManager::getAvailableObjects(ObjectType::vehicle))

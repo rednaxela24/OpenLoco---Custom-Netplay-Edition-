@@ -102,6 +102,7 @@ namespace OpenLoco::S5
         packCustomObjects = 1U << 0,
         scenario = 1U << 1,
         landscape = 1U << 2,
+        inBackground = 1U << 27, // The file is written while the game goes on, see finishWriting()
         isAutosave = 1U << 28,
         noWindowClose = 1U << 29,
         raw = 1U << 30,  // Save raw data including pointers with no clean up
@@ -126,6 +127,8 @@ namespace OpenLoco::S5
 
     bool exportGameStateToFile(const fs::path& path, SaveFlags flags);
     bool exportGameStateToFile(Stream& stream, SaveFlags flags);
+    // Waits until a save with inBackground is on the disk. Every other save and every load does so by itself.
+    void finishWriting();
 
     const LoadError& getLastLoadError();
     void resetLastLoadError();

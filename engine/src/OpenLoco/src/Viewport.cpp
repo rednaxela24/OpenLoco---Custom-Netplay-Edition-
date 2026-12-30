@@ -1,5 +1,6 @@
 #include "Viewport.hpp"
 #include "Config.h"
+#include "Graphics/DayNight.h"
 #include "Graphics/Gfx.h"
 #include "Graphics/Lights.h"
 #include "Graphics/ImageIds.h"
@@ -15,6 +16,7 @@
 #include "Map/TileManager.h"
 #include "Paint/Paint.h"
 #include "SceneManager.h"
+#include "Ui/Cinema.h"
 #include "Ui/ViewportInteraction.h"
 #include "Ui/Window.h"
 #include "Ui/WindowManager.h"
@@ -23,10 +25,13 @@
 #include <exception>
 #include "Vehicles/VehicleManager.h"
 #include "World/CompanyManager.h"
+#include "World/StationLabels.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
 
 #include <execution>
+#include <mutex>
+#include <vector>
 
 using namespace OpenLoco::World;
 
@@ -59,7 +64,7 @@ namespace OpenLoco::Ui
     }
 
     // 0x0048DE97
-    static void drawStationNames(Gfx::DrawingContext& drawingCtx)
+    static void drawStationNames(Gfx::DrawingContext& drawingCtx, bool night)
     {
         const auto& rt = drawingCtx.currentRenderTarget();
 
@@ -74,15 +79,15 @@ namespace OpenLoco::Ui
 
         for (const auto& station : StationManager::stations())
         {
-            if ((station.flags & StationFlags::flag_5) != StationFlags::none)
+            if ((station.flags & StationFlags::flag_5) != StationFlags::none || !StationLabels::isShown(station, rt.zoomLevel))
             {
                 continue;
             }
 
-            bool isHovered = (World::hasMapSelectionFlag(World::MapSelectionFlags::hoveringOverStation))
-                && (station.id() == Input::getHoveredStationId());
+            const bool isHovered = (World::hasMapSelectionFlag(World::MapSelectionFlags::hoveringOverStation) && station.id() == Input::getHoveredStationId())
+                || StationLabels::isMarked(station);
 
-            drawStationName(drawingCtx, station, rt.zoomLevel, isHovered);
+            drawStationName(drawingCtx, station, rt.zoomLevel, isHovered, night);
         }
 
         drawingCtx.popRenderTarget();
@@ -178,6 +183,117 @@ namespace OpenLoco::Ui
         drawingCtx.popRenderTarget();
     }
 
+    // The part of the picture that shows this part of the world, in world units.
+    static Gfx::RenderTarget worldTarget(const Viewport& view, const Gfx::RenderTarget& rt, const Rect& rect)
+    {
+        const auto zoom = view.zoom;
+        const uint32_t bitmask = 0xFFFFFFFF << zoom;
+
+        // rt is in terms of the ui we need a target setup for the viewport zoom level
+        Gfx::RenderTarget zoomViewRt{};
+        zoomViewRt.width = rect.width();
+        zoomViewRt.height = rect.height();
+        zoomViewRt.x = rect.origin.x;
+        zoomViewRt.y = rect.origin.y;
+
+        zoomViewRt.width &= bitmask;
+        zoomViewRt.height &= bitmask;
+        zoomViewRt.x &= bitmask;
+        zoomViewRt.y &= bitmask;
+
+        auto unkX = ((zoomViewRt.x - static_cast<int32_t>(view.viewX & bitmask)) >> zoom) + view.x;
+
+        auto unkY = ((zoomViewRt.y - static_cast<int32_t>(view.viewY & bitmask)) >> zoom) + view.y;
+
+        // v5.0 sharp world (rt.hd): the target has two pixels per unit. Zoomed out, the world is
+        // simply drawn one zoom level closer into it (full detail of the existing images);
+        // at the closest zoom it needs the 2x images (zoom "-1", Graphics/HdSprites.h).
+        if (rt.hd != 0)
+        {
+            const int32_t rowPixels = rt.width * 2 + rt.pitch;
+            zoomViewRt.bits = rt.bits + (unkX - rt.x) * 2 + (unkY - rt.y) * 2 * rowPixels;
+            zoomViewRt.zoomLevel = zoom > 0 ? zoom - 1 : 0;
+            zoomViewRt.hd = zoom > 0 ? 0 : 1;
+            zoomViewRt.pitch = static_cast<int16_t>(rowPixels - zoomViewRt.pixelWidth());
+        }
+        else
+        {
+            zoomViewRt.pitch = rt.width + rt.pitch - (zoomViewRt.width >> zoom);
+            zoomViewRt.bits = rt.bits + (unkX - rt.x) + ((unkY - rt.y) * (rt.width + rt.pitch));
+            zoomViewRt.zoomLevel = zoom;
+        }
+        return zoomViewRt;
+    }
+
+    // Names, sums of money and order numbers. worldRt: a part of the view, from worldTarget.
+    static void drawLabels(Gfx::DrawingContext& drawingCtx, const Gfx::RenderTarget& worldRt, const Viewport& view, bool hdBuffer, const Paint::PaintStringStruct* strings, bool night)
+    {
+        if (Ui::Cinema::isActive())
+        {
+            return;
+        }
+        // Labels keep their size on screen: in the sharp world they get a target with the
+        // view's own zoom level and doubled pixels, so names are drawn at the usual place
+        // and size, just with finer glyph edges.
+        auto labelRt = worldRt;
+        if (hdBuffer && view.zoom > 0)
+        {
+            labelRt.zoomLevel = view.zoom;
+            labelRt.hd = 1;
+        }
+        drawingCtx.pushRenderTarget(labelRt);
+        if (!SceneManager::isTitleMode())
+        {
+            if (!view.hasFlags(ViewportFlags::hideStationNames))
+            {
+                if (labelRt.zoomLevel <= Config::get().stationNamesMinScale)
+                {
+                    drawStationNames(drawingCtx, night);
+                }
+            }
+            if (!view.hasFlags(ViewportFlags::hideTownNames))
+            {
+                drawTownNames(drawingCtx);
+            }
+        }
+
+        Paint::PaintSession::drawStrings(drawingCtx, strings);
+        drawRoutingNumbers(drawingCtx);
+        drawingCtx.popRenderTarget();
+    }
+
+    // 28.12.2026: at night the labels of the main view are drawn after the darkness (Main.cpp).
+    // They used to be darkened with the world, and nobody could read a town's name any more.
+    static std::mutex _nightStringsMutex;
+    static std::vector<Paint::PaintStringStruct> _nightStrings;
+
+    static bool nightLabels()
+    {
+        return Lights::isCapturing() && !DayNight::isPlainDay();
+    }
+
+    void Viewport::renderNightLabels(Gfx::DrawingContext& drawingCtx)
+    {
+        std::vector<Paint::PaintStringStruct> strings;
+        {
+            std::lock_guard lock(_nightStringsMutex);
+            strings.swap(_nightStrings);
+        }
+        const auto rt = drawingCtx.currentRenderTarget();
+        const auto uiRect = rt.getUiRect();
+        if (DayNight::isPlainDay() || !uiRect.intersects(getUiRect()))
+        {
+            return;
+        }
+        // Every column reported the sums of money that reach into it; drawn twice they look the same.
+        for (size_t i = 0; i < strings.size(); i++)
+        {
+            strings[i].next = i + 1 < strings.size() ? &strings[i + 1] : nullptr;
+        }
+        const auto worldRt = worldTarget(*this, rt, screenToViewport(uiRect.intersection(getUiRect())));
+        drawLabels(drawingCtx, worldRt, *this, rt.hd != 0, strings.empty() ? nullptr : strings.data(), Lights::lightsOn(DayNight::currentStep()));
+    }
+
     // 0x0045A1A4
     void Viewport::paint(Gfx::DrawingContext& drawingCtx, const Rect& rect)
     {
@@ -197,27 +313,11 @@ namespace OpenLoco::Ui
         options.rotation = getRotation();
         options.viewFlags = flags;
 
-        const uint32_t bitmask = 0xFFFFFFFF << zoom;
-
-        // rt is in terms of the ui we need a target setup for the viewport zoom level
-        Gfx::RenderTarget zoomViewRt{};
-        zoomViewRt.width = rect.width();
-        zoomViewRt.height = rect.height();
-        zoomViewRt.x = rect.origin.x;
-        zoomViewRt.y = rect.origin.y;
-
-        zoomViewRt.width &= bitmask;
-        zoomViewRt.height &= bitmask;
-        zoomViewRt.x &= bitmask;
-        zoomViewRt.y &= bitmask;
-
-        auto unkX = ((zoomViewRt.x - static_cast<int32_t>(viewX & bitmask)) >> zoom) + x;
-
-        auto unkY = ((zoomViewRt.y - static_cast<int32_t>(viewY & bitmask)) >> zoom) + y;
-
-        zoomViewRt.pitch = rt.width + rt.pitch - (zoomViewRt.width >> zoom);
-        zoomViewRt.bits = rt.bits + (unkX - rt.x) + ((unkY - rt.y) * (rt.width + rt.pitch));
-        zoomViewRt.zoomLevel = zoom;
+        const auto zoomViewRt = worldTarget(*this, rt, rect);
+        const bool hdBuffer = rt.hd != 0;
+        const bool labelsLater = nightLabels();
+        StationLabels::update(zoom);
+        const auto pixelsOf = [&](int32_t units) { return zoomViewRt.hd ? units * 2 : units >> zoomViewRt.zoomLevel; };
 
         // make sure, the compare operation is done in int32_t to avoid the loop becoming an infinite loop.
         // this as well as the [x += 32] in the loop causes signed integer overflow -> undefined behaviour.
@@ -236,8 +336,8 @@ namespace OpenLoco::Ui
             {
                 auto leftPitch = columnX - columnRt.x;
                 columnRt.width -= leftPitch;
-                columnRt.pitch += (leftPitch >> columnRt.zoomLevel);
-                columnRt.bits += (leftPitch >> columnRt.zoomLevel);
+                columnRt.pitch += static_cast<int16_t>(pixelsOf(leftPitch));
+                columnRt.bits += pixelsOf(leftPitch);
                 columnRt.x = columnX;
             }
             auto columnRightX = columnX + 32;
@@ -246,7 +346,7 @@ namespace OpenLoco::Ui
             {
                 auto rightPitch = paintRight - columnX - 32;
                 paintRight -= rightPitch;
-                columnRt.pitch += rightPitch >> columnRt.zoomLevel;
+                columnRt.pitch += static_cast<int16_t>(pixelsOf(rightPitch));
             }
 
             columnRt.width = paintRight - columnRt.x;
@@ -275,23 +375,16 @@ namespace OpenLoco::Ui
             sess.drawStructs(columnDrawingCtx, tagging ? &tagDrawingCtx : nullptr);
             // Climate code used to draw here.
 
-            if (!SceneManager::isTitleMode())
+            if (labelsLater)
             {
-                if (!options.hasFlags(ViewportFlags::hideStationNames))
+                std::lock_guard lock(_nightStringsMutex);
+                for (const auto* text = sess.strings(); text != nullptr; text = text->next)
                 {
-                    if (columnRt.zoomLevel <= Config::get().stationNamesMinScale)
-                    {
-                        drawStationNames(columnDrawingCtx);
-                    }
+                    _nightStrings.push_back(*text);
                 }
-                if (!options.hasFlags(ViewportFlags::hideTownNames))
-                {
-                    drawTownNames(columnDrawingCtx);
-                }
+                return;
             }
-
-            sess.drawStringStructs(columnDrawingCtx);
-            drawRoutingNumbers(columnDrawingCtx);
+            drawLabels(columnDrawingCtx, columnRt, *this, hdBuffer, sess.strings(), false);
         });
     }
 

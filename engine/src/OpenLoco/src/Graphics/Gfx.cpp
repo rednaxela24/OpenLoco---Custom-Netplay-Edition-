@@ -5,6 +5,7 @@
 #include "Font.h"
 #include "Graphics/DrawSprite.h"
 #include "Graphics/DrawingContext.h"
+#include "Graphics/HdSprites.h"
 #include "Graphics/RenderTarget.h"
 #include "Graphics/SoftwareDrawingEngine.h"
 #include "ImageIds.h"
@@ -27,6 +28,8 @@
 #include <iostream>
 #include <memory>
 #include <numeric>
+#include <unordered_map>
+#include <vector>
 
 using namespace OpenLoco::Utility;
 using namespace OpenLoco::Gfx;
@@ -313,6 +316,15 @@ namespace OpenLoco::Gfx
         {
             return &_g1Elements[id];
         }
+        // Fill stages of the sharp world and smooth land have numbers of their own (Graphics/HdSprites.h).
+        if (const auto* land = Hd::landElement(id); land != nullptr)
+        {
+            return const_cast<G1Element*>(land); // nobody changes elements of the world
+        }
+        if (const auto objectImage = Hd::objectImageOf(id); objectImage < _g1Elements.size())
+        {
+            return &_g1Elements[objectImage];
+        }
         return nullptr;
     }
 
@@ -388,7 +400,7 @@ namespace OpenLoco::Gfx
     }
 
     // 0x004530F8
-    ImageExtents getImagesMaxExtent(const ImageId baseImageId, const size_t numImages)
+    static ImageExtents measureImages(const ImageId baseImageId, const size_t numImages)
     {
         uint8_t bitmap[200][200] = {};
 
@@ -401,6 +413,15 @@ namespace OpenLoco::Gfx
             /*.pitch = */ 0,
             /*.zoom_level = */ 0,
         };
+
+        // The HD pictures are only read here, while loading, and not when the first vehicle comes into view.
+        for (size_t i = 0; i < numImages; ++i)
+        {
+            Hd::smallElement(baseImageId.getIndex() + static_cast<uint32_t>(i), 0);
+        }
+
+        // The result goes into the vehicles, the savegame and the comparison between players.
+        const Hd::OriginalPictures originals;
 
         auto& drawingCtx = Gfx::getDrawingEngine().getDrawingContext();
         drawingCtx.pushRenderTarget(rt);
@@ -488,6 +509,40 @@ namespace OpenLoco::Gfx
         spriteHeightPositive++;
 
         return ImageExtents{ static_cast<uint8_t>(spriteWidth), static_cast<uint8_t>(spriteHeightNegative), static_cast<uint8_t>(spriteHeightPositive) };
+    }
+
+    ImageExtents getImagesMaxExtent(const ImageId baseImageId, const size_t numImages)
+    {
+        // Every save loads all objects again, and to measure them means to draw each picture of each vehicle.
+        // As long as the numbers mean the same pictures the answer is the same. That is seen from the pictures
+        // themselves: while an object is being loaded nobody else knows yet that its numbers have a new meaning.
+        struct Measured
+        {
+            std::vector<int16_t> shapes;
+            ImageExtents extents;
+        };
+        static std::unordered_map<uint64_t, Measured> known;
+        if (baseImageId.getIndex() < G1ExpectedCount::kDisc + G1ExpectedCount::kTemporaryObjects)
+        {
+            return measureImages(baseImageId, numImages); // an object being looked at: always the same numbers
+        }
+        std::vector<int16_t> shapes;
+        shapes.reserve(numImages * 4);
+        for (size_t i = 0; i < numImages; i++)
+        {
+            if (const auto* element = getG1Element(baseImageId.getIndex() + static_cast<uint32_t>(i)); element != nullptr)
+            {
+                shapes.insert(shapes.end(), { element->width, element->height, element->xOffset, element->yOffset });
+            }
+        }
+        const auto key = static_cast<uint64_t>(baseImageId.toUInt32()) << 32 | static_cast<uint32_t>(numImages);
+        if (const auto it = known.find(key); it != known.end() && it->second.shapes == shapes)
+        {
+            return it->second.extents;
+        }
+        const auto extents = measureImages(baseImageId, numImages);
+        known.insert_or_assign(key, Measured{ std::move(shapes), extents });
+        return extents;
     }
 
     int16_t getCharacterWidth(Font font, char32_t character)

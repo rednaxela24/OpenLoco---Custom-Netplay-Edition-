@@ -60,6 +60,8 @@ namespace OpenLoco::Input
         gameSpeedFastForward,
         gameSpeedExtraFastForward,
         openDebugWindow,
+        openSearch,
+        toggleCinema,
     };
 
     namespace Shortcuts

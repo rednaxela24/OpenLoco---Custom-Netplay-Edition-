@@ -31,7 +31,7 @@ unter `C:\OL\_lokal\` (siehe `CLAUDE.md`).
 
 | Zweig | Zweck |
 |---|---|
-| `main` | Die Netplay Edition (v4.x). Nur von hier wird veröffentlicht, Releases als Tags `v3.1` … `v4.12` … |
+| `main` | Die Netplay Edition (v5.x). Nur von hier wird veröffentlicht, Releases als Tags `v3.1` … `v4.12` … |
 | `experimentell` | Unfertiges zum Ansehen und Testen, nur lokal und privat (nicht auf GitHub), wird nie als Release hochgeladen. Wie Änderungen zwischen `main` und `experimentell` wandern, steht in `CLAUDE.md`. |
 | `v1` | Die eingefrorene öffentliche **V1.0** (Original-OpenLoco plus Mehrspieler, ohne Extras, Tag `v1.0`, öffentlich unter `rednaxela24/OpenLoco-Multiplayer`). |
 
@@ -80,6 +80,13 @@ Ersetzen, ein absichtlicher Desync mit Resync) und vergleicht am Ende beide Welt
 .\scripts\selbsttest.ps1 -Spielstand "$env:APPDATA\OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5"
 ```
 
+Auf `127.0.0.1` geht nie ein Paket verloren. Vor einem Release deshalb auch einmal über eine
+absichtlich schlechte Leitung (8 % Verlust, 90–150 ms, 3 % doppelt; braucht Python):
+
+```
+.\scripts\selbsttest.ps1 -Stoerung 8,90,60,3
+```
+
 Gut zehn Minuten; am Ende `SELBSTTEST: BESTANDEN` oder die Liste der Fehlschläge. Pflicht
 nach jeder Änderung am Netzwerk- oder Simulationscode. Er kann Autosaves löschen.
 
@@ -92,6 +99,7 @@ Zwei Spielstände vergleichen: `OpenLoco-Konsole.exe compare -a host.SV5 client.
 ```
 .\scripts\release.ps1 -Probelauf
 .\scripts\release.ps1
+.\scripts\release.ps1 -Grafik "C:\Pfad\zu\den\HD-Paketen"    # dazu die Grafik als eigene Zip
 ```
 
 Ablauf: Version hochzählen (höchster Tag + 1), Notizen aus `## Unveröffentlicht` in
@@ -109,7 +117,10 @@ Spieler-Repo und mit Zip + pdb im Workspace-Repo.
 | `Network\DesyncGuard.cpp`, `DesyncReport.cpp` | Weltprüfsumme, Desync-Schnappschüsse, „Alle Logs exportieren“ |
 | `Network\SelfTest.cpp` | der Selbsttest |
 | `Network\Activity.cpp`, `ExpenseGuard.cpp`, `Upnp.cpp` | Bilanz pro Spieler, Ausgaben-Hinweis, Router-Port |
-| `Graphics\DayNight.cpp`, `Lights.cpp` | Tag und Nacht, Lichter |
+| `Graphics\DayNight.cpp`, `Lights.cpp`, `LitWindows.cpp`, `VehicleLamps.cpp` | Tag und Nacht, Lichter, Fenster, Fahrzeuglampen |
+| `Graphics\HdSprites.cpp/.h` | HD-Grafik: lädt die Pakete aus dem Ordner `hd` neben der exe (`<Objekt>.hdp` Bilder, `.hdl` Fensterlicht, `.hds` Schnee; das Format steht in den Kommentaren) |
+| `Graphics\Weather.cpp`, `Audio\WeatherAudio.cpp` | Regen, Schnee, nasse Straßen und Regengeräusch (nur Darstellung, aus dem Spieldatum berechnet) |
+| `Ui\Cinema.cpp`, `Ui\Windows\SearchWindow.cpp` | Kinomodus, Suche |
 | `Ui\Windows\RouteManager.cpp`, `ToolbarTop.cpp` | Routen-Manager und sein Menü in der Leiste |
 | `World\Headquarters.cpp`, `FoodBrands.cpp`, `TownNameLists.cpp` | HQ-Vorteile, Lebensmittel-Marken, Städtelisten |
 | `Ui\PixelIcons.cpp` | handgezeichnete Symbole (Entwürfe und Generatoren in `docs\entwuerfe\`) |

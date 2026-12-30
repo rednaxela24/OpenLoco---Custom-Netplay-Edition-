@@ -1,7 +1,7 @@
 # Arbeitsregeln für dieses Projekt
 
-OpenLoco mit selbst gebautem Zwei-Spieler-Modus: die **OpenLoco Netplay Edition** (v4.x,
-mit Extras wie Tag/Nacht, Lichter, Routen-Manager, HQ). Seit dem 04.12.2026 liegt alles in
+OpenLoco mit selbst gebautem Zwei-Spieler-Modus: die **OpenLoco Netplay Edition** (v5.x,
+mit Extras wie HD-Grafik, Tag/Nacht, Wetter, Routen-Manager, HQ). Seit dem 04.12.2026 liegt alles in
 **diesem einen Git-Repository**, `C:\OL\OpenLoco-Workspace` (seit 07.12.2026 öffentlich:
 `rednaxela24/OpenLoco---Custom-Netplay-Edition-`, SSH-Alias `github-openloco`). Gebaut wird
 mit Visual Studio 2022 in **Release / x64**.
@@ -12,9 +12,9 @@ mit Visual Studio 2022 in **Release / x64**.
 |---|---|
 | `engine\` | Der **eine** C++-Quellcode (OpenLoco + Mehrspieler + Extras). CMake-Projekt. `engine\README-OpenLoco.md` und `engine\CHANGELOG-OpenLoco.md` sind die Dateien des Original-OpenLoco. |
 | `mods\custom-buildings\` | Eigene Gebäude-Objekte (`.DAT`), Vorschauen, Python-Werkzeuge. `previews\originals` sind Renderings der Original-Locomotion-Gebäude: **nur lokal, nie veröffentlichen** – per `.gitignore` ausgeschlossen und am 07.12.2026 aus der ganzen Git-Historie entfernt, Kopie in `C:\OL\_lokal\privat-originals`. |
-| `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (Aufbau, Zweige, bauen, testen), `bilder\` (Bildschirmfotos für `README.md`), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren). |
-| `scripts\` | `build.ps1`, `selbsttest.ps1`, `release.ps1`, gemeinsame Pfade in `gemeinsam.ps1`, Ziel-Repo der Spieler-Releases in `verteilung-repo.txt`. |
-| `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
+| `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (Aufbau, Zweige, bauen, testen), `bilder\` (Bildschirmfotos für `README.md`), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren), `seite\` (Quelltext der Projektseite, siehe unten). |
+| `scripts\` | `build.ps1`, `selbsttest.ps1` (mit `-Stoerung` über `netzstoerung.py` auf einer schlechten Leitung), `release.ps1`, gemeinsame Pfade in `gemeinsam.ps1`, Ziel-Repo der Spieler-Releases in `verteilung-repo.txt`. |
+| `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `GRAFIK.txt` (liegt der Grafik-Zip bei), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
 | Wurzel | `CLAUDE.md`, `README.md`, `CHANGELOG.md` (Release-Notizen der Netplay Edition), `LICENSE`. |
 
 Außerhalb von Git, unter `C:\OL\_lokal\` (umstellbar mit der Umgebungsvariable
@@ -34,6 +34,16 @@ letzten Baus, dorthin zeigt die Desktop-Verknüpfung „OpenLoco Mehrspieler"),
   sowie die Bildschirmfotos der Startseite unter `docs\bilder\` (klein halten, PNG).
 - **Nichts veröffentlichen ohne ausdrückliches OK** des Nutzers (Push von Releases, GitHub-
   Releases, öffentliche Repos).
+
+## HD-Grafik und Projektseite
+
+- Die **HD-Pakete** (`.hdp`, `.hdl`, `.hds`, über 500 MB) liegen nie in Git. Sie gehen als eigene Zip ins
+  Release: `release.ps1 -Grafik <Ordner>`. Im Spiel liegen sie im Ordner `hd` neben der exe. Die
+  Werkzeuge, mit denen sie entstehen (`mods\hd-grafik`), gibt es nur auf dem Zweig `experimentell`.
+- Die **Projektseite** <https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/> ist der Zweig
+  `gh-pages` (eigene Geschichte, mit Bildern, Schriften und Trailer). Texte und Gestaltung stehen in
+  `docs\seite\`: dort ändern, `python docs\seite\seite.py <Ordner mit gh-pages>` ausführen, dort committen.
+  Ausgecheckt liegt der Zweig unter `C:\OL\_lokal\seite`.
 
 ## Zwei Ausgaben, eine davon eingefroren
 

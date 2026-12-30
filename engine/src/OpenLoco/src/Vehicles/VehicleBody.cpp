@@ -6,6 +6,7 @@
 #include "Entities/EntityManager.h"
 #include "GameState.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/HdSprites.h"
 #include "Map/TileManager.h"
 #include "Map/Track/TrackData.h"
 #include "Map/TrackElement.h"
@@ -1411,6 +1412,11 @@ namespace OpenLoco::Vehicles
         if (spriteIndex != cargoFrame)
         {
             cargoFrame = spriteIndex;
+            invalidateSprite();
+        }
+        else if (Gfx::Hd::enabled())
+        {
+            // Sharp world: every ton can have its own picture (Gfx::Hd::loadImage). Repaint only.
             invalidateSprite();
         }
     }

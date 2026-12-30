@@ -1,4 +1,6 @@
 #include "PaintTrainStation.h"
+#include "Graphics/HdSprites.h"
+#include "PaintBuilding.h"
 #include "Map/StationElement.h"
 #include "Map/TileElement.h"
 #include "Map/TrackElement.h"
@@ -119,7 +121,12 @@ namespace OpenLoco::Paint
         // Paint Canopy of platform
         {
             World::Pos3 bbOffset = platformImages.canopy.bbOffset + heightOffset;
-            session.addToPlotListTrackRoadAddition(imageBase.withIndexOffset(platformImages.canopy.imageId), 1, heightOffset, bbOffset, platformImages.canopy.bbSize);
+            auto canopy = imageBase.withIndexOffset(platformImages.canopy.imageId);
+            if (const auto snow = elStation.isGhost() ? uint8_t{ 0 } : snowOnBuildingsHere(session); snow != 0)
+            {
+                canopy = canopy.withIndex(Gfx::Hd::snowedHouseImage(canopy.getIndex(), snow, Gfx::Hd::SnowOn::roof));
+            }
+            session.addToPlotListTrackRoadAddition(canopy, 1, heightOffset, bbOffset, platformImages.canopy.bbSize);
             session.attachToPrevious(imageTranslucentBase.withIndexOffset(platformImages.canopyTranslucent.imageId), { 0, 0 });
         }
         session.set525CF8(session.get525CF8() | SegmentFlags::all);

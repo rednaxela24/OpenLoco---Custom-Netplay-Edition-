@@ -11,6 +11,7 @@
 #include "SceneManager.h"
 #include "Tutorial.h"
 #include "Ui.h"
+#include "Ui/Cinema.h"
 #include "Ui/Screenshot.h"
 #include "Ui/WindowManager.h"
 #include "Vehicles/Vehicle.h"
@@ -370,6 +371,22 @@ namespace OpenLoco::Input
                 continue;
             }
 
+            // Cinema mode: the windows are there, but out of sight. Only what suits a film.
+            if (Ui::Cinema::isActive())
+            {
+                if (!Ui::Cinema::handleKey(nextKey->keyCode))
+                {
+                    for (const auto sc : { Shortcut::toggleCinema, Shortcut::screenshot, Shortcut::pauseUnpauseGame, Shortcut::zoomViewIn, Shortcut::zoomViewOut, Shortcut::rotateView, Shortcut::gameSpeedNormal, Shortcut::gameSpeedFastForward, Shortcut::gameSpeedExtraFastForward })
+                    {
+                        if (tryShortcut(sc, nextKey->keyCode, _keyModifier))
+                        {
+                            break;
+                        }
+                    }
+                }
+                continue;
+            }
+
             if (WindowManager::callKeyUpEventBackToFront(nextKey->charCode, nextKey->keyCode))
             {
                 continue;
@@ -443,7 +460,8 @@ namespace OpenLoco::Input
             return;
         }
 
-        if (!Config::get().edgeScrolling)
+        // The mouse is out of sight in cinema mode, and may lie at the edge.
+        if (!Config::get().edgeScrolling || Ui::Cinema::isActive())
         {
             return;
         }
@@ -523,6 +541,12 @@ namespace OpenLoco::Input
         }
 
         if (WindowManager::find(WindowType::textInput) != nullptr)
+        {
+            return;
+        }
+
+        // Whoever types a name into the search box means the letters, not the map.
+        if (WindowManager::find(WindowType::search) != nullptr && Input::isFocused(WindowType::search, 0))
         {
             return;
         }

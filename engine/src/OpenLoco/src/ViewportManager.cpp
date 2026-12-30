@@ -1,6 +1,7 @@
 #include "ViewportManager.h"
 #include "Config.h"
 #include "Entities/EntityManager.h"
+#include "Graphics/HdSprites.h"
 #include "Logging.h"
 #include "Map/MapSelection.h"
 #include "Map/Tile.h"
@@ -296,10 +297,12 @@ namespace OpenLoco::Ui::ViewportManager
         }
 
         ViewportRect rect;
-        rect.left = t->spriteLeft;
-        rect.top = t->spriteTop;
-        rect.right = t->spriteRight;
-        rect.bottom = t->spriteBottom;
+        // Sharp world: repaint the rim pack images may reach past the bounds (Gfx::Hd::entityMargin).
+        const auto margin = Gfx::Hd::entityMargin();
+        rect.left = t->spriteLeft - margin;
+        rect.top = t->spriteTop - margin;
+        rect.right = t->spriteRight + margin;
+        rect.bottom = t->spriteBottom + margin;
 
         auto level = static_cast<ZoomLevel>(std::min<uint8_t>(Config::get().vehiclesMinScale, zoom));
         invalidate(rect, level);

@@ -1,14 +1,18 @@
 #include "SoftwareDrawingEngine.h"
 #include "Config.h"
 #include "Graphics/FPSCounter.h"
+#include "Graphics/HdSprites.h"
 #include "Logging.h"
 #include "RenderTarget.h"
+#include "Rows.h"
 #include "Ui.h"
 #include "Ui/WindowManager.h"
 
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <array>
 #include <cstdlib>
+#include <cstring>
 
 using namespace OpenLoco::Gfx;
 using namespace OpenLoco::Ui;
@@ -185,6 +189,46 @@ namespace OpenLoco::Gfx
 
         _invalidationGrid.reset(scaledWidth, scaledHeight, blockWidth, blockHeight);
 
+        // v5.0 sharp world: 2x buffer, mask, and their own surfaces/texture.
+        if (_hdSurface != nullptr)
+        {
+            SDL_DestroySurface(_hdSurface);
+            _hdSurface = nullptr;
+        }
+        if (_hdRGBASurface != nullptr)
+        {
+            SDL_DestroySurface(_hdRGBASurface);
+            _hdRGBASurface = nullptr;
+        }
+        if (_hdTexture != nullptr)
+        {
+            SDL_DestroyTexture(_hdTexture);
+            _hdTexture = nullptr;
+        }
+        _hdBits.assign(static_cast<size_t>(scaledWidth) * 2 * scaledHeight * 2, PaletteIndex::black0);
+        _hdMask.assign(static_cast<size_t>(scaledWidth) * scaledHeight, 0);
+        _hdRT = RenderTarget{};
+        _hdRT.bits = _hdBits.data();
+        _hdRT.width = static_cast<int16_t>(scaledWidth * 2);
+        _hdRT.height = static_cast<int16_t>(scaledHeight * 2);
+        _hdRT.pitch = 0;
+        _hdSurface = SDL_CreateSurface(scaledWidth * 2, scaledHeight * 2, SDL_PIXELFORMAT_INDEX8);
+        _hdRGBASurface = SDL_CreateSurface(scaledWidth * 2, scaledHeight * 2, outputFormat);
+        _hdTexture = SDL_CreateTexture(_renderer, outputFormat, SDL_TEXTUREACCESS_STREAMING, scaledWidth * 2, scaledHeight * 2);
+        if (_hdSurface == nullptr || _hdRGBASurface == nullptr || _hdTexture == nullptr)
+        {
+            Logging::error("HD: 2x surfaces could not be created: {}", SDL_GetError());
+            _hdBits.clear();
+        }
+        else
+        {
+            SDL_SetSurfacePalette(_hdSurface, _palette);
+            SDL_SetSurfaceBlendMode(_hdRGBASurface, SDL_BLENDMODE_NONE);
+            // The 2x picture is scaled to the window smoothly (usually down, e.g. to 1.75x).
+            SDL_SetTextureScaleMode(_hdTexture, SDL_SCALEMODE_LINEAR);
+        }
+        _hdActive = false;
+
         // Reset the drawing context, this holds the old screen render target.
         _ctx.reset();
 
@@ -243,9 +287,23 @@ namespace OpenLoco::Gfx
     // 0x004C5CFA
     void SoftwareDrawingEngine::render()
     {
+        const bool wantHd = Hd::enabled() && !_hdBits.empty();
+        if (wantHd != _hdActive)
+        {
+            _hdActive = wantHd;
+            std::fill(_hdMask.begin(), _hdMask.end(), uint8_t{ 0 });
+            _invalidationGrid.invalidate(0, 0, Ui::width(), Ui::height());
+            Logging::info("HD: sharp world {}", _hdActive ? "on" : "off");
+        }
+
         // Need to first render the current dirty regions before updating the viewports.
         // This is needed to ensure it will copy the correct pixels when the viewport will be moved.
-        renderDirtyRegions();
+        // Not when the whole screen is painted anew, as in every picture at night: then the viewports
+        // only take their new place, and no picture is painted for the old one.
+        if (!isAllInvalid())
+        {
+            renderDirtyRegions();
+        }
 
         // Updating the viewports will potentially move pixels and mark previously invisible regions as dirty.
         WindowManager::updateViewports();
@@ -291,10 +349,192 @@ namespace OpenLoco::Gfx
 
         // Restore state.
         _ctx.popRenderTarget();
+
+        if (_hdActive)
+        {
+            compositeHd(rect);
+        }
+    }
+
+    bool SoftwareDrawingEngine::isScreenTarget(const RenderTarget& rt) const
+    {
+        const auto* begin = _screenRT.bits;
+        const auto* end = begin + static_cast<size_t>(_screenRT.width + _screenRT.pitch) * _screenRT.height;
+        return begin != nullptr && rt.bits >= begin && rt.bits < end && rt.hd == 0;
+    }
+
+    RenderTarget SoftwareDrawingEngine::hdTargetFor(const RenderTarget& screenPart) const
+    {
+        auto out = screenPart;
+        const int32_t stride = _hdRT.width + _hdRT.pitch;
+        out.bits = _hdBits.empty() ? nullptr : const_cast<uint8_t*>(_hdBits.data()) + static_cast<size_t>(screenPart.y) * 2 * stride + static_cast<size_t>(screenPart.x) * 2;
+        out.pitch = static_cast<int16_t>(stride - screenPart.width * 2);
+        out.hd = 1;
+        out.zoomLevel = 0;
+        return out;
+    }
+
+    void SoftwareDrawingEngine::noteWindowDrawn(const RenderTarget& drawnTarget, bool hdWorld, bool seeThrough)
+    {
+        if (!_hdActive || _hdMask.empty())
+        {
+            return;
+        }
+        const int32_t screenW = _screenRT.width;
+        const int32_t screenStride = _screenRT.width + _screenRT.pitch;
+        const int32_t hdStride = _hdRT.width + _hdRT.pitch;
+        const int32_t x0 = std::max<int32_t>(0, drawnTarget.x);
+        const int32_t y0 = std::max<int32_t>(0, drawnTarget.y);
+        const int32_t x1 = std::min<int32_t>(screenW, drawnTarget.x + drawnTarget.width);
+        const int32_t y1 = std::min<int32_t>(_screenRT.height, drawnTarget.y + drawnTarget.height);
+        if (x0 >= x1)
+        {
+            return;
+        }
+        Gfx::forRows(y1 - y0, x1 - x0, [&](int row) {
+            const int32_t y = y0 + row;
+            if (seeThrough && !hdWorld)
+            {
+                // Between the buttons of a toolbar the view shows through untouched. Only whole stretches
+                // count: a single pixel of a button may have the colour of the land behind it by chance.
+                constexpr int32_t kStretch = 8;
+                uint8_t* mask = &_hdMask[static_cast<size_t>(y) * screenW];
+                const uint8_t* world = &_hdBits[static_cast<size_t>(y) * 2 * hdStride];
+                const uint8_t* shown = &_screenRT.bits[static_cast<size_t>(y) * screenStride];
+                for (int32_t x = x0; x < x1;)
+                {
+                    int32_t end = x;
+                    while (end < x1 && mask[end] != 0 && shown[end] == world[end * 2])
+                    {
+                        end++;
+                    }
+                    // Drawn in parts: a stretch may go on beyond the edge of this one.
+                    if (end - x < (x == x0 || end == x1 ? kStretch / 2 : kStretch))
+                    {
+                        end = std::max(end, x + 1);
+                        std::fill_n(mask + x, end - x, uint8_t{ 0 });
+                    }
+                    x = end;
+                }
+                return;
+            }
+            std::fill_n(&_hdMask[static_cast<size_t>(y) * screenW + x0], x1 - x0, static_cast<uint8_t>(hdWorld ? 1 : 0));
+            if (hdWorld)
+            {
+                // Keep the normal screen buffer meaningful (translucent windows, moving the
+                // view, screenshots of the 1x picture): one pixel of every 2x2 block.
+                const uint8_t* src = &_hdBits[static_cast<size_t>(y) * 2 * hdStride];
+                uint8_t* dst = &_screenRT.bits[static_cast<size_t>(y) * screenStride];
+                for (int32_t x = x0; x < x1; x++)
+                {
+                    dst[x] = src[x * 2];
+                }
+            }
+        });
+    }
+
+    // Everything of the interface that is not the main view goes into the 2x buffer doubled.
+    void SoftwareDrawingEngine::compositeHd(const Rect& rect)
+    {
+        const int32_t screenW = _screenRT.width;
+        const int32_t screenStride = _screenRT.width + _screenRT.pitch;
+        const int32_t hdStride = _hdRT.width + _hdRT.pitch;
+        const int32_t x0 = std::max<int32_t>(0, rect.left());
+        const int32_t y0 = std::max<int32_t>(0, rect.top());
+        const int32_t x1 = std::min<int32_t>(screenW, rect.right());
+        const int32_t y1 = std::min<int32_t>(_screenRT.height, rect.bottom());
+        Gfx::forRows(y1 - y0, x1 - x0, [&](int row) {
+            const int32_t y = y0 + row;
+            const uint8_t* mask = &_hdMask[static_cast<size_t>(y) * screenW];
+            const uint8_t* src = &_screenRT.bits[static_cast<size_t>(y) * screenStride];
+            uint8_t* row0 = &_hdBits[static_cast<size_t>(y) * 2 * hdStride];
+            uint8_t* row1 = row0 + hdStride;
+            for (int32_t x = x0; x < x1; x++)
+            {
+                if (mask[x] == 0)
+                {
+                    const uint8_t c = src[x];
+                    row0[x * 2] = c;
+                    row0[x * 2 + 1] = c;
+                    row1[x * 2] = c;
+                    row1[x * 2 + 1] = c;
+                }
+            }
+        });
+    }
+
+    // The palette colours as pixels of the surface, on all cores: SDL_BlitSurface does it on one.
+    static bool toRgba(const uint8_t* bits, int32_t stride, const SDL_Palette& palette, SDL_Surface& surface)
+    {
+        const auto* format = SDL_GetPixelFormatDetails(surface.format);
+        if (format == nullptr || format->bytes_per_pixel != 4 || palette.ncolors < 256 || SDL_MUSTLOCK(&surface))
+        {
+            return false;
+        }
+        std::array<uint32_t, 256> colours{};
+        for (size_t i = 0; i < colours.size(); i++)
+        {
+            const auto& c = palette.colors[i];
+            colours[i] = SDL_MapRGBA(format, nullptr, c.r, c.g, c.b, c.a);
+        }
+        Gfx::forRows(surface.h, surface.w, [&](int y) {
+            const auto* from = bits + static_cast<size_t>(y) * stride;
+            auto* to = reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(surface.pixels) + static_cast<size_t>(y) * surface.pitch);
+            for (int x = 0; x < surface.w; x++)
+            {
+                to[x] = colours[from[x]];
+            }
+        });
+        return true;
+    }
+
+    void SoftwareDrawingEngine::presentHd()
+    {
+        const int32_t hdStride = _hdRT.width + _hdRT.pitch;
+        if (!toRgba(_hdBits.data(), hdStride, *_palette, *_hdRGBASurface))
+        {
+            if (SDL_MUSTLOCK(_hdSurface) && !SDL_LockSurface(_hdSurface))
+            {
+                return;
+            }
+            for (int32_t y = 0; y < _hdRT.height; y++)
+            {
+                std::memcpy(static_cast<uint8_t*>(_hdSurface->pixels) + static_cast<size_t>(y) * _hdSurface->pitch, &_hdBits[static_cast<size_t>(y) * hdStride], _hdRT.width);
+            }
+            if (SDL_MUSTLOCK(_hdSurface))
+            {
+                SDL_UnlockSurface(_hdSurface);
+            }
+            if (!SDL_BlitSurface(_hdSurface, nullptr, _hdRGBASurface, nullptr))
+            {
+                Logging::error("SDL_BlitSurface (HD) {}", SDL_GetError());
+                return;
+            }
+        }
+        if (!SDL_UpdateTexture(_hdTexture, nullptr, _hdRGBASurface->pixels, _hdRGBASurface->pitch))
+        {
+            Logging::error("SDL_UpdateTexture (HD) {}", SDL_GetError());
+            return;
+        }
+        SDL_SetRenderTarget(_renderer, nullptr);
+        if (!SDL_RenderTexture(_renderer, _hdTexture, nullptr, nullptr))
+        {
+            Logging::error("SDL_RenderTexture (HD) failed: {}", SDL_GetError());
+            return;
+        }
+        if (!SDL_RenderPresent(_renderer))
+        {
+            Logging::error("SDL_RenderPresent failed: {}", SDL_GetError());
+        }
     }
 
     void SoftwareDrawingEngine::present()
     {
+        if (_hdActive)
+        {
+            presentHd();
+            return;
+        }
         // Lock the surface before setting its pixels
         if (SDL_MUSTLOCK(_screenSurface))
         {
@@ -396,6 +636,11 @@ namespace OpenLoco::Gfx
         if (dstX == 0 && dstY == 0)
         {
             return;
+        }
+        // The view scrolls: its 2x picture has to move along (same move, doubled).
+        if (_hdActive && rt.bits == _screenRT.bits)
+        {
+            movePixels(_hdRT, static_cast<int16_t>(dstX * 2), static_cast<int16_t>(dstY * 2), static_cast<int16_t>(width * 2), static_cast<int16_t>(height * 2), static_cast<int16_t>(srcX * 2), static_cast<int16_t>(srcY * 2));
         }
 
         // Adjust for move off canvas.

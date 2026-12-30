@@ -1,4 +1,6 @@
 #include "PaintAirport.h"
+#include "Graphics/HdSprites.h"
+#include "PaintBuilding.h"
 #include "Graphics/RenderTarget.h"
 #include "Map/StationElement.h"
 #include "Objects/AirportObject.h"
@@ -30,6 +32,9 @@ namespace OpenLoco::Paint
         const auto animations = airportObj.getBuildingPartAnimations();
 
         auto sectionImageOffset = imageOffset;
+        // Snow on the roofs; the first part is the paved ground, which is kept clear.
+        const uint8_t snow = elStation.isGhost() ? 0 : snowOnBuildingsHere(session);
+        bool isGround = true;
         for (const auto part : parts)
         {
             const auto partAnimation = animations[part];
@@ -47,7 +52,8 @@ namespace OpenLoco::Paint
 
             const auto sectionHeight = heights[adjustedPart];
             const uint32_t imageIdx = adjustedPart * 4 + airportObj.buildingImage + rotation;
-            ImageId image = baseColour.withIndex(imageIdx);
+            ImageId image = baseColour.withIndex(snow != 0 && !isGround ? Gfx::Hd::snowedHouseImage(imageIdx, snow, Gfx::Hd::SnowOn::port) : imageIdx);
+            isGround = false;
             session.addToPlotListAsChild(image, sectionImageOffset, bbOffset, bbSize);
             sectionImageOffset.z += sectionHeight;
         }

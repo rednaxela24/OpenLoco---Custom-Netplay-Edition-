@@ -5,6 +5,9 @@
 # two lamps, height of the low lamps, height of a top lamp. World units (a tile is 32;
 # one unit of height is one pixel at the closest zoom).
 # layout: single (one big lamp on top), pair, triangle (pair + top), quad, none.
+# sign: [forward, up, width, height]: the destination board on the front of a bus, where the number of its
+# line stands (dark without a line): its middle from the pivot and its size. The figures are 2 high.
+# Size 0: the picture of the bus has a board that is large enough. No entry, no board (all trams).
 # The game reads this file again when it changes.
 
 2EPB:
@@ -106,6 +109,7 @@ AE47:
     - {}
 AILSA1:
   layout: pair
+  sign: [17.5, 11.6, 3.7, 2.2]
   bodies:
     - nose: [17.5, 2.3, 5.3, 14.8]
       back: [11.2, 2.3, 5.5, 15.6]
@@ -587,6 +591,7 @@ OG656:
     - {}
 CLASSIC:
   layout: pair
+  sign: [17.6, 11.0, 3.7, 2.2]
   bodies:
     - nose: [18.2, 2.3, 4.0, 9.7]
       back: [11.2, 2.3, 3.8, 8.8]
@@ -816,6 +821,7 @@ MK3:
     - {}
     - {}
 36R:
+  sign: [16.6, 10.0, 3.7, 2.1]
   layout: pair
   bodies:
     - nose: [16.8, 1.9, 4.5, 10.2]
@@ -1106,6 +1112,7 @@ RBE24:
     - {}
 RTMASTER:
   layout: pair
+  sign: [13.7, 10.7, 0, 0]
   bodies:
     - nose: [14.0, 2.3, 4.5, 14.6]
       back: [10.5, 2.3, 4.9, 13.1]
@@ -1688,3 +1695,48 @@ GRAINHP2:
     - {}
     - {}
     - {}
+
+# Aircraft (HD project, 27.12.2026): lamps measured from the point the picture is drawn at, in the
+# same units: tip = wing tips (forward, to the side, up; red left, green right), tail = white
+# lamp at the tail (forward, up), top = red beacon, nose = landing light,
+# cabin = row of windows (from, to, to the side, up): not read by the game, it says to
+# mods/hd-grafik/modelle/lichtdaten_flug.py which glass is cabin and which cockpit. shift: pixels, for
+# originals drawn beside their reference point. strobes: white flashes on tips and tail.
+"747":
+  air: { tip: [-18.6, 42.0, 13.8], tail: [-46.1, 22.1], top: [0.0, 22.6], nose: [47.3, 12.7], cabin: [-33.8, 38.4, 5.4, 16.3], shift: -2, strobes: true }
+A380:
+  air: { tip: [-17.0, 53.1, 11.4], tail: [-44.8, 11.6], top: [0.0, 16.2], nose: [48.1, 4.0], cabin: [-32.8, 39.0, 4.8, 9.6], shift: -2, strobes: true }
+"777":
+  air: { tip: [-12.7, 39.0, 10.0], tail: [-41.7, 10.0], top: [0.0, 13.7], nose: [42.4, 3.7], cabin: [-30.6, 34.5, 5.4, 8.5], shift: -2, strobes: true }
+"707":
+  air: { tip: [-14.1, 33.2, 9.3], tail: [-32.6, 8.1], top: [0.0, 11.3], nose: [35.6, 4.2], cabin: [-24.0, 29.0, 3.8, 7.0], shift: -2, strobes: true }
+A320:
+  air: { tip: [-5.8, 26.1, 9.2], tail: [-28.8, 10.6], top: [0.0, 12.4], nose: [28.8, 5.1], cabin: [-21.3, 23.6, 3.4, 8.5], shift: -2, strobes: true }
+"737":
+  air: { tip: [-5.7, 20.5, 8.8], tail: [-22.6, 9.3], top: [0.0, 11.6], nose: [23.3, 5.6], cabin: [-16.8, 19.2, 2.8, 8.4], strobes: true }
+COMET:
+  air: { tip: [-0.1, 23.9, 6.2], tail: [-21.1, 8.0], top: [0.0, 8.6], nose: [21.3, 3.6], cabin: [-15.8, 17.6, 2.3, 6.0], strobes: false }
+BA146:
+  air: { tip: [0.0, 18.5, 7.5], tail: [-16.8, 6.7], top: [0.0, 8.0], nose: [19.8, 2.1], cabin: [-12.7, 16.4, 2.5, 5.1], strobes: true }
+CONCOR:
+  air: { tip: [-25.1, 18.9, 8.8], tail: [-43.8, 12.6], top: [0.0, 15.2], nose: [42.5, 9.0], cabin: [-32.1, 34.6, 2.6, 11.7], shift: -2, strobes: true }
+DC3:
+  air: { tip: [0.4, 22.6, 5.3], tail: [-16.6, 8.6], top: [0.0, 10.6], nose: [13.4, 5.0], cabin: [-12.5, 11.3, 2.2, 7.7], strobes: false }
+F27:
+  air: { tip: [1.2, 22.0, 6.1], tail: [-17.4, 5.8], top: [0.0, 7.3], nose: [17.5, 2.0], cabin: [-13.1, 14.6, 1.9, 4.9], strobes: true }
+VISCOUNT:
+  air: { tip: [2.7, 19.4, 4.9], tail: [-18.9, 5.9], top: [0.0, 8.0], nose: [19.0, 3.0], cabin: [-14.2, 15.8, 2.0, 5.6], strobes: false }
+C130:
+  air: { tip: [2.9, 30.1, 8.2], tail: [-22.4, 8.2], top: [0.0, 8.6], nose: [22.7, 1.8], cabin: [-16.7, 18.7, 2.9, 5.2], shift: -2, strobes: true }
+JU52:
+  air: { tip: [4.0, 21.9, 7.2], tail: [-13.6, 8.6], top: [0.0, 9.8], nose: [12.1, 5.3], cabin: [-10.4, 10.2, 1.7, 8.0], strobes: false }
+F7:
+  air: { tip: [5.0, 16.9, 8.7], tail: [-10.8, 6.6], top: [0.0, 7.9], nose: [9.6, 4.2], cabin: [-8.4, 8.2, 1.4, 6.5], strobes: false }
+A5:
+  air: { tip: [4.4, 18.2, 9.0], tail: [-11.6, 8.4], top: [0.0, 9.1], nose: [10.0, 4.6], cabin: [-8.9, 8.6, 1.5, 7.2], strobes: false }
+DH16:
+  air: { tip: [5.1, 16.3, 11.1], tail: [-11.2, 7.3], top: [0.0, 9.1], nose: [10.0, 5.9], cabin: [-8.6, 8.6, 1.4, 8.0], strobes: false }
+COPTER1:
+  air: { tip: [7.2, 2.2, 5.6], tail: [-9.6, 7.0], top: [0.2, 8.0], nose: [9.9, 3.0], cabin: [-4.4, 6.4, 1.9, 6.0], strobes: false }
+AB139:
+  air: { tip: [0.6, 2.2, 3.6], tail: [-10.4, 7.2], top: [-3.6, 7.4], nose: [8.6, 3.0], cabin: [-4.3, 5.6, 2.0, 5.1], strobes: true }

@@ -10,6 +10,7 @@
 #include "Ui/Screenshot.h"
 #include "Ui/TextInput.h"
 #include "Ui/ToolManager.h"
+#include "Ui/Cinema.h"
 #include "Ui/WindowManager.h"
 #include "Ui/Windows/Construction/Construction.h"
 #include "World/CompanyManager.h"
@@ -547,6 +548,16 @@ namespace OpenLoco::Input::Shortcuts
     }
 
     // 0x004BF3DC
+    static void openSearch()
+    {
+        Windows::Search::open();
+    }
+
+    static void toggleCinema()
+    {
+        Cinema::toggle();
+    }
+
     static void sendMessage()
     {
         if (SceneManager::isEditorMode())
@@ -739,6 +750,8 @@ namespace OpenLoco::Input::Shortcuts
         ShortcutManager::add(Shortcut::gameSpeedFastForward,            StringIds::shortcut_game_speed_fast_forward,            gameSpeedFastForward,           "gameSpeedFastForward",             "");
         ShortcutManager::add(Shortcut::gameSpeedExtraFastForward,       StringIds::shortcut_game_speed_extra_fast_forward,      gameSpeedExtraFastForward,      "gameSpeedExtraFastForward",        "");
         ShortcutManager::add(Shortcut::openDebugWindow,                 StringIds::empty,                                       openDebugWindow,                "openDebugWindow",                  "F10");
+        ShortcutManager::add(Shortcut::openSearch,                      StringIds::shortcut_search,                             openSearch,                     "openSearch",                       "Left Ctrl+F");
+        ShortcutManager::add(Shortcut::toggleCinema,                    StringIds::shortcut_cinema,                             toggleCinema,                   "toggleCinema",                     "F11");
         // clang-format on
     }
 }

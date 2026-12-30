@@ -127,6 +127,7 @@ namespace OpenLoco::Config
         // Display
         _config.scaleFactor = config["scale_factor"].as<float>(1.0f);
         _config.showFPS = config["showFPS"].as<bool>(false);
+        _config.hdWorld = config["hd_world"].as<bool>(true);
         _config.uncapFPS = config["uncapFPS"].as<bool>(false);
 
         // Rendering
@@ -183,8 +184,11 @@ namespace OpenLoco::Config
         _config.mpExpenseWarningMonthly = config["mpExpenseWarningMonthly"].as<int32_t>(50000);
         _config.mpAutoResync = config["mpAutoResync"].as<bool>(true);
         _config.mpUpnp = config["mpUpnp"].as<bool>(false);
-        _config.dayNight = config["dayNight"].as<bool>(false);
+        _config.dayNight = config["dayNight"].as<bool>(true); // v5.0: on for new players, an existing config keeps its value
         _config.dayNightCycleDays = config["dayNightCycleDays"].as<int32_t>(30);
+        _config.stationNamesTidy = config["stationNamesTidy"].as<bool>(true);
+        _config.weather = config["weather"].as<bool>(true);
+        _config.smoothLand = config["smoothLand"].as<bool>(true);
         _config.mpAutosaveMinutes = config["mpAutosaveMinutes"].as<int32_t>(5);
         _config.disableVehicleLoadPenaltyCheat = config["disableVehicleLoadPenaltyCheat"].as<bool>(false);
         _config.displayLockedVehicles = config["displayLockedVehicles"].as<bool>(false);
@@ -307,6 +311,7 @@ namespace OpenLoco::Config
         // Display
         node["scale_factor"] = _config.scaleFactor;
         node["showFPS"] = _config.showFPS;
+        node["hd_world"] = _config.hdWorld;
         node["uncapFPS"] = _config.uncapFPS;
 
         // Rendering
@@ -354,6 +359,9 @@ namespace OpenLoco::Config
         node["mpUpnp"] = _config.mpUpnp;
         node["dayNight"] = _config.dayNight;
         node["dayNightCycleDays"] = _config.dayNightCycleDays;
+        node["stationNamesTidy"] = _config.stationNamesTidy;
+        node["weather"] = _config.weather;
+        node["smoothLand"] = _config.smoothLand;
         node["mpAutosaveMinutes"] = _config.mpAutosaveMinutes;
         node["mpShortcutDefaultsApplied"] = _config.mpShortcutDefaultsApplied;
         node["disableVehicleLoadPenaltyCheat"] = _config.disableVehicleLoadPenaltyCheat;

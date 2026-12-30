@@ -3,18 +3,28 @@
 #include "Graphics/Colour.h"
 #include "Graphics/DayNight.h"
 #include "Graphics/Lights.h"
+#include "Graphics/LitWindows.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/HdSprites.h"
+#include "Graphics/RenderTarget.h"
 #include "Graphics/TextRenderer.h"
+#include "Graphics/Weather.h"
 #include "Localisation/StringIds.h"
 #include "Map/Tile.h"
+#include "Logging.h"
 #include "Map/TileManager.h"
 #include "Network/Network.h"
+#include "Ui/Cinema.h"
 #include "Ui/Widget.h"
 #include "Ui/Widgets/ViewportWidget.h"
 #include "Ui/WindowManager.h"
+#include "Vehicles/LineNumbers.h"
 #include "ViewportManager.h"
+#include "World/StationLabels.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstdlib>
 #include <optional>
 
 namespace OpenLoco::Ui::Windows::Main
@@ -181,6 +191,13 @@ namespace OpenLoco::Ui::Windows::Main
     // 0x0043B2E4
     static void draw(Ui::Window& window, Gfx::DrawingContext& drawingCtx)
     {
+        // Diagnostics: OPENLOCO_DRAW_TIME=1 logs how long the main view takes, every 100 pictures.
+        static const bool timed = std::getenv("OPENLOCO_DRAW_TIME") != nullptr;
+        const auto started = std::chrono::steady_clock::now();
+        if (Gfx::Hd::trimLandImages())
+        {
+            LitWindows::forgetLand();
+        }
         // The paint code reports lamps, platforms etc. while the world is drawn (Lights.h).
         Lights::beginCapture();
         window.draw(drawingCtx);
@@ -188,22 +205,71 @@ namespace OpenLoco::Ui::Windows::Main
         // Night, lifted where lights fall; then what shines in the dark: lamps, the ping marker.
         const auto step = DayNight::currentStep();
         const auto& rt = drawingCtx.currentRenderTarget();
+        const auto world = std::chrono::steady_clock::now();
         const uint8_t* lightMap = window.viewports[0] != nullptr ? Lights::buildLightMap(rt, *window.viewports[0], step) : nullptr;
         DayNight::apply(rt, lightMap);
         if (window.viewports[0] != nullptr)
         {
             Lights::drawSources(drawingCtx, *window.viewports[0], step);
+            Weather::draw(rt, Weather::current());
+            window.viewports[0]->renderNightLabels(drawingCtx);
         }
         PingMarker::draw(window, drawingCtx);
+        Cinema::draw(drawingCtx, window);
+        // Only whole pictures: most of the time a few small parts are painted anew.
+        if (timed && rt.width * rt.height > window.width * window.height / 2)
+        {
+            static int pictures = 0;
+            static float total = 0, longest = 0, painting = 0;
+            painting += std::chrono::duration<float, std::milli>(world - started).count();
+            const auto ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - started).count();
+            total += ms;
+            longest = std::max(longest, ms);
+            if (++pictures == 100)
+            {
+                Diagnostics::Logging::info("DRAW-TIME: {:.2f} ms on average ({:.2f} the world itself, the rest light and weather), {:.2f} at most; {} pictures of land", total / pictures, painting / pictures, longest, Gfx::Hd::landImageCount());
+                pictures = 0;
+                total = longest = painting = 0;
+            }
+        }
     }
 
     static void onUpdate(Ui::Window& window)
     {
+        Cinema::update(window);
         DayNight::update();
+        // Snow gathers and melts all over the country; a view repainted only here and there would
+        // keep patches of the old depth.
+        static int snowSeen = 0;
+        Weather::updateLyingSnow();
+        if (const int depth = static_cast<int>(Weather::lyingSnow() * 8); depth != snowSeen)
+        {
+            snowSeen = depth;
+            window.invalidate();
+        }
+        if (Weather::updateWetRoads())
+        {
+            window.invalidate();
+        }
+        if (Vehicles::LineNumbers::update())
+        {
+            window.invalidate();
+        }
+        if (window.viewports[0] != nullptr)
+        {
+            static uint32_t labelsSeen = 0;
+            StationLabels::update(window.viewports[0]->zoom);
+            if (labelsSeen != StationLabels::revision())
+            {
+                labelsSeen = StationLabels::revision();
+                window.invalidate();
+            }
+        }
         // v4.10: with lights on, redraw the whole view every frame. The game only redraws what
         // moved; a lamp just outside such a patch was not reported there, so its glow was
         // missing inside it - dark holes and edges behind every moving train ("looks shabby").
-        if (Lights::lightsOn(DayNight::currentStep()))
+        // Falling rain is everywhere as well.
+        if (Lights::lightsOn(DayNight::currentStep()) || Weather::current().kind != Weather::Kind::none)
         {
             window.invalidate();
         }

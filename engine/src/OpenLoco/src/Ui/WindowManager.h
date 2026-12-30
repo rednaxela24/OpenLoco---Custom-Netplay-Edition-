@@ -7,6 +7,8 @@
 #include <OpenLoco/Engine/World.hpp>
 #include <cstddef>
 #include <functional>
+#include <set>
+#include <string>
 #include <string_view>
 
 namespace OpenLoco
@@ -217,10 +219,18 @@ namespace OpenLoco::Ui::Windows
         Window* open();
     }
 
+    namespace Search
+    {
+        Window* open();
+        Window* openWith(const std::string& text, bool jump = false);
+    }
+
     namespace RouteManager
     {
         // filter: 0 = all vehicles, otherwise VehicleType + 1 (as the window's filter button).
         Window* open(uint8_t filter = 0);
+        // One row per line (vehicles with the same stops) with what it earns, or one per vehicle.
+        void showLines(bool byLine);
     }
 
     namespace OwnSongs
@@ -502,7 +512,13 @@ namespace OpenLoco::Ui::Windows
 
     namespace Town
     {
+        // Window::currentTab while the town's stops are listed; rowHover is the stop under the mouse.
+        constexpr uint16_t kStationsTab = 3;
+
         Window* open(uint16_t townId);
+        Window* openStations(uint16_t townId);
+        // Pulls down what these stations of the player have at roads. Returns the number of parts.
+        size_t removeStops(const std::set<StationId>& stops);
     }
 
     namespace TownList

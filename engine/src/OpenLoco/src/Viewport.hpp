@@ -174,6 +174,8 @@ namespace OpenLoco::Ui
         }
 
         void render(Gfx::DrawingContext& drawingCtx);
+        // The names on the main view, once it has been darkened (28.12.2026).
+        void renderNightLabels(Gfx::DrawingContext& drawingCtx);
         viewport_pos centre2dCoordinates(const World::Pos3& loc);
         SavedViewSimple toSavedView() const;
 

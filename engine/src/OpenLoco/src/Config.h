@@ -176,6 +176,9 @@ namespace OpenLoco::Config
 
         float scaleFactor = 1.0f;
         bool showFPS = false;
+        // v5.0: draw the main view at twice the resolution of the interface (Graphics/HdSprites.h).
+        // Only takes effect when HD packs are installed; switched in the view menu.
+        bool hdWorld = true;
         bool uncapFPS = false;
 
         int32_t constructionMarker;
@@ -228,8 +231,14 @@ namespace OpenLoco::Config
         // Host only: ask the router to forward the game port (UPnP). Pointless over a VPN.
         bool mpUpnp = false;
         // Day and night (Graphics/DayNight.cpp): purely visual, each player for themselves.
-        bool dayNight = false;
+        bool dayNight = true;
         int32_t dayNightCycleDays = 30;
+        // Zoomed out: no station names on top of each other, stops only under the mouse (World/StationLabels.h).
+        bool stationNamesTidy = true;
+        // Rain and snow now and then (Graphics/Weather.h): purely visual, each player for themselves.
+        bool weather = true;
+        // The light on hills runs softly from tile to tile (Gfx::Hd::smoothLandImage): purely visual.
+        bool smoothLand = true;
         // Autosave by wall clock instead of by game month: on fast forward the monthly
         // autosave fired every few seconds on both machines.
         int32_t mpAutosaveMinutes = 5;

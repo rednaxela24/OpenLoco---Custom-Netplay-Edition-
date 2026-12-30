@@ -7,6 +7,7 @@
 #include "Graphics/Colour.h"
 #include "Graphics/DrawingContext.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/HdSprites.h"
 #include "Graphics/ImageIds.h"
 #include "Input.h"
 #include "Localisation/StringIds.h"
@@ -16,6 +17,7 @@
 #include "Objects/RoadObject.h"
 #include "Objects/TrackObject.h"
 #include "Objects/WaterObject.h"
+#include "Ui/Cinema.h"
 #include "Ui/Dropdown.h"
 #include "Ui/Widget.h"
 #include "Vehicles/Vehicle.h"
@@ -159,13 +161,35 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         Dropdown::add(11, 0);
         Dropdown::add(12, StringIds::dropdown_without_checkmark, StringIds::menu_town_names_displayed);
         Dropdown::add(13, StringIds::dropdown_without_checkmark, StringIds::menu_station_names_displayed);
-        // Multiplayer edition: day and night (Graphics/DayNight.cpp), a setting, not a viewport flag.
-        Dropdown::add(14, 0);
-        Dropdown::add(15, StringIds::dropdown_without_checkmark, StringIds::menu_day_night);
-        Dropdown::showBelow(window, widgetIndex, 16, 0);
+        // Multiplayer edition: the plain stops (World/StationLabels.h), day and night
+        // (Graphics/DayNight.cpp) and the weather are settings, not viewport flags.
+        Dropdown::add(14, StringIds::dropdown_without_checkmark, StringIds::menu_all_stops_zoomed_out);
+        Dropdown::add(15, 0);
+        Dropdown::add(16, StringIds::dropdown_without_checkmark, StringIds::menu_day_night);
+        Dropdown::add(17, StringIds::dropdown_without_checkmark, StringIds::menu_weather);
+        Dropdown::add(18, StringIds::dropdown_without_checkmark, StringIds::menu_hd_graphics);
+        Dropdown::add(19, 0);
+        Dropdown::add(20, StringIds::dropdown_stringid, StringIds::menu_cinema);
+        Dropdown::showBelow(window, widgetIndex, 21, 0);
+        if (!Config::get().stationNamesTidy)
+        {
+            Dropdown::setItemSelected(14);
+        }
         if (Config::get().dayNight)
         {
-            Dropdown::setItemSelected(15);
+            Dropdown::setItemSelected(16);
+        }
+        if (Config::get().weather)
+        {
+            Dropdown::setItemSelected(17);
+        }
+        if (!Gfx::Hd::packsInstalled())
+        {
+            Dropdown::setItemDisabled(18);
+        }
+        else if (Config::get().hdWorld)
+        {
+            Dropdown::setItemSelected(18);
         }
 
         ViewportFlags current_viewport_flags = WindowManager::getMainWindow()->viewports[0]->flags;
@@ -301,7 +325,8 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         auto interface = ObjectManager::get<InterfaceSkinObject>();
         Dropdown::add(0, StringIds::menu_sprite_stringid, { interface->img + InterfaceSkin::ImageIds::toolbar_menu_towns, StringIds::menu_towns });
         Dropdown::add(1, StringIds::menu_sprite_stringid, { interface->img + InterfaceSkin::ImageIds::toolbar_menu_industries, StringIds::menu_industries });
-        Dropdown::showBelow(window, widgetIndex, 2, 25, (1 << 6));
+        Dropdown::add(2, StringIds::menu_sprite_stringid, { interface->img + InterfaceSkin::ImageIds::toolbar_menu_zoom_in, StringIds::menu_search });
+        Dropdown::showBelow(window, widgetIndex, 3, 25, (1 << 6));
         Dropdown::setHighlightedItem(_lastTownOption);
     }
 
@@ -420,10 +445,35 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         {
             viewport->flags ^= ViewportFlags::hideStationNames;
         }
-        else if (itemIndex == 15)
+        else if (itemIndex == 14)
+        {
+            auto& config = Config::get();
+            config.stationNamesTidy = !config.stationNamesTidy;
+            Config::write();
+            Gfx::invalidateScreen();
+        }
+        else if (itemIndex == 20)
+        {
+            Cinema::start();
+        }
+        else if (itemIndex == 16)
         {
             auto& config = Config::get();
             config.dayNight = !config.dayNight;
+            Config::write();
+            Gfx::invalidateScreen();
+        }
+        else if (itemIndex == 17)
+        {
+            auto& config = Config::get();
+            config.weather = !config.weather;
+            Config::write();
+            Gfx::invalidateScreen();
+        }
+        else if (itemIndex == 18 && Gfx::Hd::packsInstalled())
+        {
+            auto& config = Config::get();
+            config.hdWorld = !config.hdWorld;
             Config::write();
             Gfx::invalidateScreen();
         }
@@ -497,6 +547,10 @@ namespace OpenLoco::Ui::Windows::ToolbarTop::Common
         {
             IndustryList::open();
             _lastTownOption = 1;
+        }
+        else if (itemIndex == 2)
+        {
+            Search::open();
         }
     }
 

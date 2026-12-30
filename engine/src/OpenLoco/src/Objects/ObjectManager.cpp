@@ -1,4 +1,5 @@
 #include "ObjectManager.h"
+#include "Graphics/HdSprites.h"
 #include "AirportObject.h"
 #include "BridgeObject.h"
 #include "BuildingObject.h"
@@ -356,6 +357,23 @@ namespace OpenLoco::ObjectManager
         });
     }
 
+    // For Gfx::Hd::noteObjectImages.
+    static Gfx::Hd::ImagesOf imagesOf(ObjectType type)
+    {
+        switch (type)
+        {
+            case ObjectType::land:
+            case ObjectType::snow:
+            case ObjectType::water:
+            case ObjectType::cliffEdge:
+                return Gfx::Hd::ImagesOf::ground;
+            case ObjectType::competitor:
+                return Gfx::Hd::ImagesOf::faces;
+            default:
+                return Gfx::Hd::ImagesOf::things;
+        }
+    }
+
     // 0x0047237D
     void reloadAll()
     {
@@ -367,7 +385,10 @@ namespace OpenLoco::ObjectManager
         forEachLoadedObject([&loadedObjects](const LoadedObjectHandle& handle) {
             auto* obj = getAny(handle);
             auto& extHdr = getRepositoryItem(handle.type).objectEntryExtendeds[handle.id];
+            const auto firstImage = getTotalNumImages();
             callObjectLoad(handle, *obj, std::span<const std::byte>(reinterpret_cast<std::byte*>(obj), extHdr.dataSize));
+            // v5.0: sharp-world packs are keyed by object name (Graphics/HdSprites.h).
+            Gfx::Hd::noteObjectImages(extHdr.getName(), firstImage, getTotalNumImages() - firstImage, imagesOf(handle.type));
             loadedObjects++;
         });
 
@@ -569,7 +590,9 @@ namespace OpenLoco::ObjectManager
             preLoadObj->header, static_cast<uint32_t>(preLoadObj->objectData.size())
         };
 
+        const auto firstImage = getTotalNumImages();
         callObjectLoad({ preLoadObj->header.getType(), id }, *preLoadObj->object, preLoadObj->objectData);
+        Gfx::Hd::noteObjectImages(preLoadObj->header.getName(), firstImage, getTotalNumImages() - firstImage, imagesOf(preLoadObj->header.getType()));
 
         return true;
     }

@@ -1,5 +1,6 @@
 #include "PaintSurface.h"
 #include "Config.h"
+#include "Graphics/HdSprites.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
 #include "Map/MapSelection.h"
@@ -10,11 +11,13 @@
 #include "Objects/IndustryObject.h"
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
+#include "Graphics/Weather.h"
 #include "Objects/SnowObject.h"
 #include "Objects/TunnelObject.h"
 #include "Objects/WaterObject.h"
 #include "Paint.h"
 #include "PaintTileDecorations.h"
+#include "SceneManager.h"
 #include "Ui/ViewportInteraction.h"
 #include "World/IndustryManager.h"
 #include "World/Station.h"
@@ -44,6 +47,13 @@ namespace OpenLoco::Paint
         MicroZ self1;      // cl self corner 1
         MicroZ neighbour1; // ch neighbour corner 1
     };
+
+    // The game's own snow, or what the weather has put on top. Not under water.
+    static uint8_t snowShown(const World::SurfaceElement& surface, const World::Pos2& pos, uint8_t zoom)
+    {
+        const bool underWater = surface.water() && surface.waterHeight() > surface.baseHeight();
+        return underWater ? surface.snowCoverage() : Weather::snowShownOn(surface.snowCoverage(), pos.x, pos.y, zoom > 0 || !Config::get().smoothLand);
+    }
 
     struct TileDescriptor
     {
@@ -629,6 +639,18 @@ namespace OpenLoco::Paint
         session.addToPlotListAsParent(imageId, offsetUnk, bbSizeUnk);
     }
 
+    // Fields and ground of a sharp pack come in several drawings, a tile keeps its own.
+    static uint32_t fieldImage(const PaintSession& session, uint32_t imageIndex, uint8_t zoomLevel)
+    {
+        if (zoomLevel != 0)
+        {
+            return imageIndex;
+        }
+        const auto pos = World::toTileSpace(session.getUnkPosition());
+        const auto mixed = static_cast<uint32_t>(pos.x) * 73856093U ^ static_cast<uint32_t>(pos.y) * 19349663U;
+        return Gfx::Hd::houseImage(imageIndex, std::nullopt, (mixed ^ mixed >> 13) % 60);
+    }
+
     struct SnowImage
     {
         uint32_t baseImage;
@@ -813,6 +835,10 @@ namespace OpenLoco::Paint
 
         const auto selfObj = self.snowCoverage >= 4 ? 0xFFU : self.landObjectId;
         const auto neighbourObj = neighbour.snowCoverage >= 4 ? 0xFFU : neighbour.landObjectId;
+        if (Config::get().smoothLand && (selfObj == 0xFFU) != (neighbourObj == 0xFFU))
+        {
+            return; // the snow runs over this edge by itself, see snowedLandImage
+        }
         const auto landObjectFlags = ObjectManager::getLandObjectFlagsCache();
 
         if (self.growthStage == neighbour.growthStage && selfObj == neighbourObj)
@@ -1409,10 +1435,101 @@ namespace OpenLoco::Paint
 
         descriptor.landObjectId = surface->isIndustrial() ? static_cast<uint8_t>(0xFFU) : surface->terrain();
         descriptor.slope = surfaceSlope;
-        descriptor.snowCoverage = surface->snowCoverage();
+        descriptor.snowCoverage = snowShown(*surface, position, session.getRenderTarget()->zoomLevel);
         descriptor.growthStage = surface->getGrowthStage();
 
         return descriptor;
+    }
+
+    // The picture for this piece of land with its light running into that of the tiles around it, see
+    // Gfx::Hd::smoothLandImage. firstImage: the flat one of its set.
+    static uint32_t smoothLand(const PaintSession& session, uint32_t imageIndex, uint32_t firstImage, const TileDescriptor& self, const CornerHeight& selfCorner, const std::array<TileDescriptor, 4>& neighbours, uint8_t rotation)
+    {
+        static constexpr auto kHeights = []() {
+            std::array<Gfx::Hd::LandHeights, Gfx::Hd::kLandSlopes> heights{};
+            for (size_t slope = kCornerHeights.size(); slope-- > 0;) // the ones that do not exist show slope 0
+            {
+                const auto& c = kCornerHeights[slope];
+                heights[kSlopeToDisplaySlope[slope]] = { c.top, c.right, c.bottom, c.left };
+            }
+            return heights;
+        }();
+        const auto& slopes = Gfx::Hd::landSlopes(firstImage, kHeights);
+        const auto slopeOf = [&slopes](uint8_t slope) -> const Gfx::Hd::LandSlope& { return slopes[kSlopeToDisplaySlope[slope]]; };
+        const auto& own = slopeOf(self.slope);
+        if (!own.isKnown())
+        {
+            return imageIndex;
+        }
+        // Around the tile, each with its height at the corner it shares.
+        const auto position = session.getSpritePosition();
+        const auto turned = session.getUnkPosition() - position; // see kNeighbourOffsets
+        const auto& offsets = kNeighbourOffsets[rotation];
+        struct Around
+        {
+            const World::SurfaceElement* surface;
+            uint8_t slope;
+            CornerHeight corner;
+        };
+        const auto look = [&](const World::SurfaceElement* surface) {
+            Around around{ surface, 0, {} };
+            if (surface != nullptr)
+            {
+                around.slope = getRotatedSlope(surface->slope(), rotation);
+                const MicroZ z = surface->baseZ() / kMicroToSmallZStep;
+                const auto& c = kCornerHeights[around.slope];
+                around.corner = { static_cast<MicroZ>(z + c.top), static_cast<MicroZ>(z + c.right), static_cast<MicroZ>(z + c.bottom), static_cast<MicroZ>(z + c.left) };
+            }
+            return around;
+        };
+        const auto diagonal = [&](int a, int b) {
+            const auto pos = position + offsets[a] + offsets[b] - turned;
+            return look(World::validCoords(pos) ? World::TileManager::get(pos).surface() : nullptr);
+        };
+        const auto sw = look(neighbours[0].elSurface), se = look(neighbours[1].elSurface), nw = look(neighbours[2].elSurface), ne = look(neighbours[3].elSurface);
+        const auto north = diagonal(2, 3), east = diagonal(1, 3), south = diagonal(0, 1), west = diagonal(0, 2);
+
+        // The corners by their numbers in LandHeights: 0 top, 1 right, 2 bottom, 3 left.
+        struct Beside
+        {
+            const Around* tile;
+            MicroZ height;
+            size_t corner;
+        };
+        const auto tone = [&](MicroZ height, size_t corner, const std::array<Beside, 3>& tiles) {
+            auto sum = own.corner(corner);
+            int count = 1;
+            for (const auto& [tile, there, which] : tiles)
+            {
+                if (tile->surface != nullptr && there == height && slopeOf(tile->slope).isKnown()) // no light over a cliff
+                {
+                    const auto other = slopeOf(tile->slope).corner(which);
+                    for (size_t c = 0; c < sum.size(); c++)
+                    {
+                        sum[c] += other[c];
+                    }
+                    count++;
+                }
+            }
+            // Averaging flattens: a small rise could hardly be told from level ground any more, and
+            // players build on it. So a corner differs a little more from level ground than it would.
+            constexpr float kStronger = 0.25f;
+            const auto level = slopes[0].corner(corner);
+            for (size_t c = 0; c < sum.size(); c++)
+            {
+                const float ratio = sum[c] / count / level[c];
+                sum[c] = level[c] * ratio * (1.0f + kStronger * (ratio - 1.0f));
+            }
+            return sum;
+        };
+        const auto& base = kCornerHeights[self.slope];
+        const std::array<Gfx::Hd::LandTone, 4> corners{
+            tone(selfCorner.top, 0, { { { &nw, nw.corner.right, 1 }, { &ne, ne.corner.left, 3 }, { &north, north.corner.bottom, 2 } } }),
+            tone(selfCorner.right, 1, { { { &ne, ne.corner.bottom, 2 }, { &se, se.corner.top, 0 }, { &east, east.corner.left, 3 } } }),
+            tone(selfCorner.bottom, 2, { { { &se, se.corner.left, 3 }, { &sw, sw.corner.right, 1 }, { &south, south.corner.top, 0 } } }),
+            tone(selfCorner.left, 3, { { { &sw, sw.corner.top, 0 }, { &nw, nw.corner.bottom, 2 }, { &west, west.corner.right, 1 } } }),
+        };
+        return Gfx::Hd::smoothLandImage(imageIndex, own, { base.top, base.right, base.bottom, base.left }, corners);
     }
 
     // 0x004656BF
@@ -1436,9 +1553,11 @@ namespace OpenLoco::Paint
             {}, // Edge height unused
             elSurface.isIndustrial() ? static_cast<uint8_t>(0xFFU) : elSurface.terrain(),
             rotatedSlope,
-            elSurface.snowCoverage(),
+            snowShown(elSurface, session.getUnkPosition(), zoomLevel),
             elSurface.getGrowthStage(),
         };
+
+        const auto snow = selfDescriptor.snowCoverage;
 
         // Used by bridge shadows to know where to draw
         session.setSurfaceHeight(elSurface.baseHeight());
@@ -1492,7 +1611,7 @@ namespace OpenLoco::Paint
             // Draw trees if they exist
             {
                 const auto height = baseHeight + k4FD30C[displaySlope];
-                const auto imageIndex = industryObj->fieldImageIds + variation + (elSurface.snowCoverage() ? 20 : 19);
+                const auto imageIndex = fieldImage(session, industryObj->fieldImageIds + variation + (snow ? 20 : 19), zoomLevel);
 
                 const World::Pos3 offset(0, 0, height);
                 const World::Pos3 bbOffset(14, 14, height + 4);
@@ -1503,28 +1622,28 @@ namespace OpenLoco::Paint
             session.setItemType(Ui::ViewportInteraction::InteractionItem::surface);
 
             if ((zoomLevel == 0 && industryObj->hasFlags(IndustryObjectFlags::farmTilesDrawAboveSnow))
-                || elSurface.snowCoverage() == 0)
+                || snow == 0)
             {
                 // Draw main surface image
-                const auto imageIndex = industryObj->fieldImageIds + variation + displaySlope;
+                const auto imageIndex = fieldImage(session, industryObj->fieldImageIds + variation + displaySlope, zoomLevel);
                 paintMainSurface(session, imageIndex, baseHeight);
             }
             else
             {
                 // Draw snow surface image
                 auto* snowObj = ObjectManager::get<SnowObject>();
-                if (elSurface.snowCoverage() == 5)
+                if (snow == 5)
                 {
                     paintMainSurface(session, displaySlope + snowObj->image, baseHeight);
                 }
                 else
                 {
-                    const auto imageIndex = industryObj->fieldImageIds + variation + displaySlope;
+                    const auto imageIndex = fieldImage(session, industryObj->fieldImageIds + variation + displaySlope, zoomLevel);
                     paintMainSurface(session, imageIndex, baseHeight);
 
                     if ((session.getViewFlags() & (Ui::ViewportFlags::underground_view | Ui::ViewportFlags::flag_7)) == Ui::ViewportFlags::none)
                     {
-                        snowImage = SnowImage{ .baseImage = displaySlope + snowObj->image, .imageMask = kSnowCoverageSlopeToMask[elSurface.snowCoverage() - 1][displaySlope] };
+                        snowImage = SnowImage{ .baseImage = displaySlope + snowObj->image, .imageMask = kSnowCoverageSlopeToMask[snow - 1][displaySlope] };
                     }
                 }
             }
@@ -1532,22 +1651,65 @@ namespace OpenLoco::Paint
         else
         {
             const auto variation = landObj->numImagesPerGrowthStage * elSurface.getGrowthStage() + ((landObj->numImageAngles - 1) & rotation) * 25;
-            if (elSurface.snowCoverage())
+            const auto smoothed = [&](uint32_t imageIndex, uint32_t firstImage) {
+                const bool smooth = zoomLevel == 0 && Config::get().smoothLand && !SceneManager::isTitleMode();
+                imageIndex = fieldImage(session, imageIndex, zoomLevel);
+                return smooth ? smoothLand(session, imageIndex, firstImage, selfDescriptor, selfCornerHeight, tileDescriptors, rotation) : imageIndex;
+            };
+            // Snow, fallen or the game's own on high ground, in patches that run on from tile to tile.
+            // The game has dots for where it ends.
+            const auto ownSnow = [](const World::SurfaceElement* surface) { return surface != nullptr ? surface->snowCoverage() : 0; };
+            const bool underWater = elSurface.water() && elSurface.waterHeight() > elSurface.baseHeight();
+            const bool patchy = zoomLevel == 0 && Config::get().smoothLand && !SceneManager::isTitleMode()
+                && ((Weather::lyingSnow() > 0 && !underWater) || ownSnow(&elSurface) != 0
+                    || std::any_of(tileDescriptors.begin(), tileDescriptors.end(), [&](const TileDescriptor& tile) { return ownSnow(tile.elSurface) != 0; }));
+            if (patchy)
+            {
+                const auto own = session.getUnkPosition();
+                const auto shift = session.getSpritePosition() - own;
+                const auto& around = kNeighbourOffsets[rotation];
+                const auto corner = [&](int a, int b) {
+                    const auto diagonal = session.getSpritePosition() + around[a] + around[b] + shift;
+                    const auto* beyond = World::validCoords(diagonal) ? World::TileManager::get(diagonal).surface() : nullptr;
+                    int sum = 0, count = 0;
+                    for (const auto* surface : { static_cast<const World::SurfaceElement*>(&elSurface), tileDescriptors[a].elSurface, tileDescriptors[b].elSurface, beyond })
+                    {
+                        if (surface != nullptr)
+                        {
+                            sum += surface->snowCoverage();
+                            count++;
+                        }
+                    }
+                    const auto fallen = underWater ? uint8_t{ 0 } : Weather::fallenAt(std::max(own.x, diagonal.x), std::max(own.y, diagonal.y));
+                    return std::max<uint8_t>(fallen, (sum * Weather::kFullyCovered + count * 5 / 2) / (count * 5));
+                };
+                const std::array<uint8_t, 4> covered{ corner(2, 3), corner(1, 3), corner(0, 1), corner(0, 2) };
+                // Which tile it is as seen on the screen, whatever way the view is turned.
+                const auto placeAlong = [&](int direction) {
+                    const auto step = session.getSpritePosition() + around[direction] - own;
+                    return (own.x * step.x + own.y * step.y) / 1024;
+                };
+                const auto& c = kCornerHeights[rotatedSlope];
+                const auto* snowObj = ObjectManager::get<SnowObject>();
+                const auto ground = smoothed(landObj->image + variation + displaySlope, landObj->image + variation);
+                const auto white = snowObj != nullptr ? smoothed(snowObj->image + displaySlope, snowObj->image) : ground;
+                paintMainSurface(session, Gfx::Hd::snowedLandImage(ground, white, { c.top, c.right, c.bottom, c.left }, covered, Weather::kFullyCovered, { placeAlong(0), placeAlong(1) }), baseHeight);
+            }
+            else if (snow)
             {
                 // Draw snow surface image
                 auto* snowObj = ObjectManager::get<SnowObject>();
-                if (elSurface.snowCoverage() == 5)
+                if (snow == 5)
                 {
-                    paintMainSurface(session, displaySlope + snowObj->image, baseHeight);
+                    paintMainSurface(session, smoothed(displaySlope + snowObj->image, snowObj->image), baseHeight);
                 }
                 else
                 {
-                    const auto imageIndex = landObj->image + variation + displaySlope;
-                    paintMainSurface(session, imageIndex, baseHeight);
+                    paintMainSurface(session, smoothed(landObj->image + variation + displaySlope, landObj->image + variation), baseHeight);
 
                     if ((session.getViewFlags() & (Ui::ViewportFlags::underground_view | Ui::ViewportFlags::flag_7)) == Ui::ViewportFlags::none)
                     {
-                        snowImage = SnowImage{ .baseImage = displaySlope + snowObj->image, .imageMask = kSnowCoverageSlopeToMask[elSurface.snowCoverage() - 1][displaySlope] };
+                        snowImage = SnowImage{ .baseImage = displaySlope + snowObj->image, .imageMask = kSnowCoverageSlopeToMask[snow - 1][displaySlope] };
                     }
                 }
             }
@@ -1566,7 +1728,7 @@ namespace OpenLoco::Paint
                     return landObj->image + variation + displaySlope;
                 }();
 
-                paintMainSurface(session, imageIndex, baseHeight);
+                paintMainSurface(session, smoothed(imageIndex, landObj->image + variation), baseHeight);
             }
         }
         // 0x00465E92
@@ -1664,7 +1826,7 @@ namespace OpenLoco::Paint
                 auto* industryObj = ObjectManager::get<IndustryObject>(industry->objectId);
 
                 const auto variation = industryObj->numImagesPerFieldGrowthStage * elSurface.getGrowthStage() + ((industryObj->farmTileNumImageAngles - 1) & rotation) * 21;
-                const auto imageIndex = industryObj->fieldImageIds + variation + displaySlope;
+                const auto imageIndex = fieldImage(session, industryObj->fieldImageIds + variation + displaySlope, zoomLevel);
 
                 if ((zoomLevel == 0 && industryObj->hasFlags(IndustryObjectFlags::farmTilesDrawAboveSnow))
                     || selfDescriptor.snowCoverage == 0)

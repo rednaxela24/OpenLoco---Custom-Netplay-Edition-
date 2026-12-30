@@ -252,6 +252,8 @@ namespace OpenLoco::Game
         Ui::WindowManager::close(Ui::WindowType::saveGamePrompt);
 
         SceneManager::removeSceneFlags(SceneManager::Flags::editor);
+        // First, or their handles would point at sounds that belong to somebody else later on.
+        Audio::stopAmbientNoise();
         Audio::stopAll();
 
         if (Input::hasFlag(Input::Flags::rightMousePressed))

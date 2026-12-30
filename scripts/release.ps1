@@ -5,6 +5,7 @@ Veroeffentlicht eine neue Version der OpenLoco Netplay Edition.
   .\scripts\release.ps1 -Probelauf       # nur bauen und testen, nichts committen oder hochladen
   .\scripts\release.ps1 -OhneSelbsttest  # Selbsttest auslassen (nur im Notfall / auf Zuruf)
   .\scripts\release.ps1 -Hauptversion 5  # neue Hauptnummer (v5.0) statt weiterzuzaehlen
+  .\scripts\release.ps1 -Grafik <Ordner> # dazu die HD-Pakete aus <Ordner> als eigene Zip
 
 Ablauf (seit dem Monorepo, 04.12.2026; vorher gitlab\release.ps1 mit denselben Schritten)
  1. Naechste Versionsnummer: hoechster Tag vX.Y -> vX.Y+1 (z.B. v4.11 -> v4.12). Unabhaengig
@@ -22,7 +23,9 @@ Ablauf (seit dem Monorepo, 04.12.2026; vorher gitlab\release.ps1 mit denselben S
     Ins Repository kommt nur Quelltext - Binaries haelt .gitignore draussen.
  7. Wenn gh angemeldet ist: GitHub-Release mit Notizen und Spiel-Zip im Verteilungs-
     Repository (scripts\verteilung-repo.txt), dazu dasselbe mit pdb im privaten Repository.
-    Die Spiel-Zip enthaelt keine pdb und keine BUILD-INFO.txt.
+    Die Spiel-Zip enthaelt keine pdb und keine BUILD-INFO.txt. Mit -Grafik kommt eine zweite
+    Zip dazu (Ordner hd\ mit .hdp/.hdl/.hds, GRAFIK.txt, LICENSE.txt), weil die Pakete ueber
+    500 MB gross sind und sich seltener aendern als das Spiel.
  8. MultiplayerVersion.h auf "vX.Y-dev", damit spaetere lokale Builds nicht wie das
     Release aussehen (wird beim naechsten Commit mitgenommen).
 #>
@@ -31,7 +34,8 @@ param(
     [switch]$OhneSelbsttest,
     [string]$Spielstand = (Join-Path $env:APPDATA 'OpenLoco\save\selftest-input\aerophobia_2026-11-28.SV5'),
     [int]$Dauerlauf = 0,
-    [int]$Hauptversion = 0
+    [int]$Hauptversion = 0,
+    [string]$Grafik = ''
 )
 
 # Nicht 'Stop': git und gh schreiben Statusmeldungen auf stderr, und Windows PowerShell 5.1
@@ -64,6 +68,7 @@ try {
     $remote = git remote get-url origin 2>$null
     if (-not $remote) { Stop-Release "Kein Remote 'origin' eingerichtet." }
     $repoSlug = ([regex]::Match($remote, '[:/]([^/:]+/[^/]+?)(\.git)?$')).Groups[1].Value
+    if ($Grafik -and -not (Get-ChildItem $Grafik -Filter *.hdp -ErrorAction SilentlyContinue)) { Stop-Release "Keine HD-Pakete (.hdp) in '$Grafik'." }
     $verteilungSlug = if (Test-Path $verteilungDatei) { ([IO.File]::ReadAllText($verteilungDatei)).Trim() } else { '' }
     if (-not $Probelauf -and -not $verteilungSlug) { Stop-Release "scripts\verteilung-repo.txt fehlt (eine Zeile besitzer/repo des Verteilungs-Repositorys)." }
     if (-not $Probelauf -and (git status --porcelain)) { Stop-Release "Es gibt uncommittete Aenderungen - erst committen, dann veroeffentlichen." }
@@ -181,6 +186,22 @@ try {
     Remove-Item $staging -Recurse -Force
     Write-Host "Spiel-Zip: $spielZip"
 
+    $grafikZip = @()
+    if ($Grafik) {
+        $grafikName = "OpenLoco-HD-Grafik-$version"
+        $staging = Join-Path $paket $grafikName
+        New-Item -ItemType Directory -Force (Join-Path $staging 'hd') | Out-Null
+        Get-ChildItem $Grafik -File | Where-Object { $_.Extension -in '.hdp', '.hdl', '.hds' } |
+            Copy-Item -Destination (Join-Path $staging 'hd') -Force -ErrorAction Stop
+        Copy-Item (Join-Path $Workspace 'distribution\GRAFIK.txt') $staging -Force -ErrorAction Stop
+        Copy-Item (Join-Path $Workspace 'LICENSE') (Join-Path $staging 'LICENSE.txt') -Force -ErrorAction Stop
+        $grafikZip = @(Join-Path $paket "$grafikName.zip")
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::CreateFromDirectory($staging, $grafikZip[0], [IO.Compression.CompressionLevel]::Optimal, $false)
+        Remove-Item $staging -Recurse -Force
+        Write-Host "Grafik-Zip: $($grafikZip[0]) ($([int]((Get-Item $grafikZip[0]).Length / 1MB)) MB)"
+    }
+
     # Nicht ueber PATH suchen: ein Terminal, das vor der gh-Installation geoeffnet wurde,
     # kennt den Ordner nicht.
     $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
@@ -190,11 +211,11 @@ try {
     if ($ghOk) {
         $notizDatei = Join-Path $paket 'notizen.md'
         [IO.File]::WriteAllText($notizDatei, $notizen, $Utf8)
-        & $gh release create $version $spielZip --repo $verteilungSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
+        & $gh release create $version $spielZip @grafikZip --repo $verteilungSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
         if ($LASTEXITCODE -ne 0) { Write-Host "GitHub-Release konnte nicht angelegt werden - Tag und Push sind trotzdem erfolgt." -ForegroundColor Yellow }
-        # Das Arbeits-Repository bekommt dasselbe Release mit der passenden pdb (es ist privat
-        # und enthaelt ohnehin den ganzen Quellcode).
-        & $gh release create $version $spielZip (Join-Path $archiv 'OpenLoco.pdb') --repo $repoSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
+        # Das Arbeits-Repository bekommt dasselbe Release mit der passenden pdb (der
+        # Quellcode ist dort ohnehin oeffentlich).
+        & $gh release create $version $spielZip @grafikZip (Join-Path $archiv 'OpenLoco.pdb') --repo $repoSlug --title "OpenLoco Mehrspieler $version" --notes-file $notizDatei
         if ($LASTEXITCODE -ne 0) { Write-Host "Release im Arbeits-Repository nicht angelegt (gh-Zugang fuer $repoSlug fehlt?)." -ForegroundColor Yellow }
         Remove-Item $notizDatei -ErrorAction SilentlyContinue
     }

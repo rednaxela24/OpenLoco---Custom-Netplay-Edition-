@@ -207,7 +207,20 @@ roter, blauer und gruener Linie). Er klappt wie die anderen Knoepfe ein Menue au
 alle eigenen Fahrzeuge dieser Art mit ihren Routen; Klick
 waehlt aus, Strg+Klick macht ein Fahrzeug zur Vorlage. Dann Routen der
 Auswahl oder alle Routen loeschen, oder die Route der Vorlage auf alle
-gewaehlten Fahrzeuge gleicher Art uebertragen.
+gewaehlten Fahrzeuge gleicher Art uebertragen. Rechts steht der Gewinn je
+Monat. "Linien zeigen" fasst Fahrzeuge mit denselben Halten zusammen, die beste
+Linie oben; ein Klick waehlt alle Fahrzeuge der Linie. Busse mit Zieltafel
+tragen darin klein die Nummer ihrer Linie (in doppelter Aufloesung); ohne
+Haltefolge bleibt die Tafel schwarz.
+
+Kinomodus: F11 oder unten im Auge-Menue. Leisten, Fenster und Namen
+verschwinden, die Kamera faehrt mit einem Fahrzeug mit (mit dem, dessen Fenster
+offen ist, sonst abwechselnd). Leertaste: anderes Fahrzeug, Esc oder ein
+Mausklick: zurueck. Das Spiel laeuft dabei weiter.
+
+Suche: Strg+F oder "Suchen" im Menue der Staedte (oben rechts). Namen tippen
+(Stadt, Haltestelle, Industrie, eigenes Fahrzeug), Klick auf einen Treffer
+springt hin, die Eingabetaste nimmt den ersten.
 
 Kredit: Im Firmenfenster unter "Finanzen" gibt es "Kredit aufnehmen..." und
 "Kredit tilgen...". Betrag eintippen, er wird dazugenommen bzw.
@@ -215,9 +228,17 @@ zurueckgezahlt ("max" bzw. "alles" fuer alles). Ist es zu viel, sagt die
 Bank, wie viel hoechstens geht. Daneben steht, wie viel Kredit die Bank
 hoechstens gibt und wie viel davon noch moeglich ist.
 
-Tag und Nacht (experimentell): Im Ansichts-Menue (Auge oben links) "Tag und
-Nacht (experimentell)" einschalten. Noch nicht fertig, die Lichter sehen
-stellenweise unschoen aus. Die Landschaft wird ueber einen Spielmonat dunkel und wieder
+Neue Grafik (HD): Sie ist ein eigener Download, OpenLoco-HD-Grafik-....zip.
+Darin liegt ein Ordner "hd" - den ganzen Ordner neben die openloco.exe legen,
+Spiel starten, fertig. Ohne ihn sieht das Spiel aus wie bisher. Am schoensten
+ist sie in der naechsten Zoomstufe. An- und ausschalten: Ansichts-Menue (Auge
+oben links), "HD-Grafik"; ist der Punkt grau, fehlt der Ordner. Jeder schaltet
+sie fuer sich, auch im Netzwerkspiel: Einer kann mit, der andere ohne spielen.
+Die Originalgrafik von Locomotion wird weiter gebraucht (Menues, Symbole und
+alles, was nicht neu gezeichnet ist).
+
+Tag und Nacht: Im Ansichts-Menue (Auge oben links) "Tag und Nacht" an- oder
+ausschalten. Die Landschaft wird ueber einen Spielmonat dunkel und wieder
 hell; wie lang ein Zyklus ist, steht in der openloco.yml
 (dayNightCycleDays). Jeder schaltet es fuer sich, im Netzwerkspiel ist bei
 beiden gleichzeitig Nacht. Nachts leuchten Strassenlaternen, Bahnsteige,
@@ -225,7 +246,29 @@ Haltestellen, Flughaefen, Haefen und das Hauptquartier, Zuege, Busse und
 LKW fahren mit zwei Scheinwerfern und roten Rueckleuchten (je Modell
 eingestellt in data\vehicle-lights.yml), Personenwagen haben erleuchtete Fenster, Signale
 leuchten rot oder gruen, Bahnuebergaenge blinken, und in den Staedten sind
-viele Fenster erleuchtet.
+viele Fenster erleuchtet. Vor der Nacht faerbt die tiefe Sonne alles
+golden, die Lichter am Ufer spiegeln sich im Wasser.
+
+Wetter: Ab und zu regnet es, im Winter schneit es dort, wo es eine
+Schneegrenze gibt, und der Schnee bleibt eine Weile liegen. Bei Regen werden
+die Strassen nass und es rauscht (Lautstaerke:
+Optionen, Ton, Umgebung). Nur fuer Auge und Ohr, ohne Einfluss aufs Spiel. Abschalten im
+Ansichts-Menue unter "Regen und Schnee".
+
+Stationsnamen: Beim Rauszoomen zeigt das Spiel nur noch so viele Namen, wie
+nebeneinander passen. Einfache Haltestellen zeigen ihren Namen, wenn die Maus
+darauf steht. Beim Bauen und bei Auftraegen sind alle Namen da. Immer alle
+zeigen: Ansichts-Menue (Auge), "Alle Haltestellen auch beim Rauszoomen".
+
+Haltestellen einer Stadt finden oder abreissen: auf den Stadtnamen klicken und
+im Stadtfenster die letzte Seite waehlen. Dort stehen alle Haltestellen, ein
+Klick springt hin, und solange die Liste offen ist, zeigt die Karte alle Namen
+dieser Stadt. "Bauen / Abreissen" oeffnet das Haltestellen-Bauen, danach
+entfernt ein Rechtsklick auf die Haltestelle in der Karte.
+Mehrere auf einmal: in der Liste die Kaestchen vor den eigenen Haltestellen
+ankreuzen und "Markierte abreissen" waehlen. Vorher kommt eine Rueckfrage mit
+Kosten oder Erloes und der Zahl der Fahrzeuge, die dort halten. Bahnhoefe
+und Gleise bleiben immer stehen.
 
 Lebensmittelfabriken gehoeren jetzt zu Ketten (Lidel, Kaufmann, Aldo, Rewo,
 Edeca, Netta, Pennie) mit eigenem Namen und eigener Farbe. Sie arbeiten

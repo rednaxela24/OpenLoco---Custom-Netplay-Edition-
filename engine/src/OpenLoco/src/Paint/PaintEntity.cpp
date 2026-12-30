@@ -2,6 +2,7 @@
 #include "Config.h"
 #include "Effects/Effect.h"
 #include "Entities/EntityManager.h"
+#include "Graphics/HdSprites.h"
 #include "Graphics/RenderTarget.h"
 #include "Map/Tile.h"
 #include "Paint.h"
@@ -32,10 +33,12 @@ namespace OpenLoco::Paint
         for (auto* entity : entities)
         {
             // TODO: Create a rect from context dims
-            auto left = rt->x;
-            auto top = rt->y;
-            auto right = left + rt->width;
-            auto bottom = top + rt->height;
+            // Sharp world: pack images may reach past the entity bounds (Gfx::Hd::entityMargin).
+            const auto margin = Gfx::Hd::entityMargin();
+            auto left = rt->x - margin;
+            auto top = rt->y - margin;
+            auto right = rt->x + rt->width + margin;
+            auto bottom = rt->y + rt->height + margin;
 
             // TODO: Create a rect from sprite dims and use a contains function
             if (entity->spriteTop > bottom)

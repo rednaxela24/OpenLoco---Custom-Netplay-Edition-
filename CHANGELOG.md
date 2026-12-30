@@ -7,6 +7,56 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+**Neue Grafik, Nacht, Wetter und ein stabilerer Beitritt.** Keine Netzwerkänderung: 5.0 spielt auch mit
+v4.12 bis v4.14 zusammen (Netz 17). Alte Spielstände laden wie immer.
+
+**So kommt die neue Grafik ins Spiel:** Sie ist ein eigener Download, `OpenLoco-HD-Grafik-v5.0.zip`. Den Ordner
+`hd` daraus neben die `OpenLoco.exe` legen, fertig. Ohne ihn sieht das Spiel aus wie bisher. Im Auge-Menü schaltet
+„HD-Grafik“ sie jederzeit an und aus, jeder für sich.
+
+### Neue Grafik
+- **Alles neu gezeichnet, doppelt so fein:** 165 Fahrzeuge, 76 Gebäude, 39 Bäume, 22 Industrien mit ihren Feldern,
+  dazu Brücken, Bahnhöfe, Tunnel, Flughäfen, Häfen, Straßen, Mauern, Klippen und der Boden.
+- **Städte mit eigenem Gesicht:** Für viele Häuser gibt es mehrere Entwürfe, jede Stadt zeigt eine andere Auswahl.
+- **Ladung auf die Tonne genau:** Kipper und Pritschen zeigen, wie voll sie sind.
+- **Liniennummer am Bus:** Vier Busse mit Zieltafel tragen darin klein die Nummer ihrer Linie.
+- **Weiche Hügel:** Die Farben laufen von Feld zu Feld ineinander, auch ohne die neue Grafik.
+
+### Nacht
+- **Fenster, die einzeln leuchten:** In der Dämmerung gehen sie nach und nach an, in Häusern, Zügen und Bussen.
+- **Abend- und Morgenrot**, Lichter spiegeln sich im Wasser, Feuer beleuchtet Türme und Tanks.
+- **Flugzeuge mit Blinklichtern**, Startbahnen mit Randlampen, kleinere Lichtkreise unter den Laternen.
+- **Licht scheint nicht mehr durch Häuser**, und Namen bleiben im Dunkeln lesbar.
+- Bei neuen Installationen ist „Tag und Nacht“ von Anfang an eingeschaltet. Wer schon spielt, behält seine Einstellung
+  (Auge-Menü).
+
+### Wetter
+- **Regen** mit nassen Straßen, Pfützen und Geräusch. **Schnee**, der auf Dächern, Bäumen und Feldern liegen
+  bleibt und wieder taut. Beide Spieler sehen dasselbe Wetter. Abschaltbar im Auge-Menü, ohne Einfluss aufs Spiel.
+
+### Neue Werkzeuge
+- **Suche (Strg+F):** Städte, Haltestellen, Industrien und eigene Fahrzeuge finden und hinspringen.
+- **Gewinn je Linie** im Routen-Manager: „Linien zeigen“ fasst Fahrzeuge mit denselben Halten zusammen.
+- **Haltestellen je Stadt:** Neue Seite im Stadtfenster mit allen Haltestellen, mehrere auf einmal abreißen.
+- **Kinomodus (F11):** Leisten weg, die Kamera fährt mit einem Fahrzeug mit. Esc beendet ihn.
+- **Weniger Stationsnamen beim Rauszoomen:** Die Schilder überdecken sich nicht mehr. Abschaltbar im Auge-Menü.
+
+### Mehrspieler
+- **Absturz beim Beitreten behoben:** Kam auf einer schlechten Leitung das erste Paket der Welt zu spät an, lud
+  der Mitspieler eine leere Welt und das Spiel stürzte ab. Die Reihenfolge der Pakete ist jetzt egal. Den Fehler
+  gab es schon in allen früheren Versionen.
+- **Mitspieler nicht mehr doppelt angemeldet**, wenn sein Anmelde-Paket zweimal ankommt.
+- Geprüft auf einer absichtlich gestörten Leitung: 8 von 100 Paketen verloren, bis zu 150 ms Verzögerung, Pakete
+  doppelt und in falscher Reihenfolge. Beide Welten blieben gleich.
+
+### Flüssiger und weniger Fehler
+- **Kein Hänger mehr beim Autosave** (9 statt 830 ms) und ruhiges Schieben der Karte, auch bei Nacht und im Winter.
+- **Seltener Hänger beim Start behoben**, der etwa jeden zehnten Start traf.
+- **Kein Ruckeln mehr ohne Tongerät**, wenn eigene Musik eingerichtet ist.
+- **Fahrzeuge in Kurven** werden vorne nicht mehr abgeschnitten, Busse in der Fahrzeugliste nicht mehr hinten.
+- **Leute am Bahnsteig** stehen nicht mehr im Zug.
+- **Pause heißt Pause:** Auch das Regengeräusch hört dann auf.
+
 ## v4.14 - 2026-12-10
 
 Neue Fahrzeuglichter (vorher als v4.13-beta zum Ansehen). Keine Netzwerkänderung: spielt mit

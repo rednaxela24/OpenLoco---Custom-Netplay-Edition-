@@ -2,6 +2,7 @@
 #include "DrawSprite.h"
 #include "Font.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/HdSprites.h"
 #include "Graphics/ImageIds.h"
 #include "Localisation/Formatting.h"
 #include "RenderTarget.h"
@@ -42,6 +43,36 @@ namespace OpenLoco::Gfx
         };
 
         static void drawRect(const RenderTarget& rt, int16_t x, int16_t y, uint16_t dx, uint16_t dy, uint8_t colour, RectFlags flags);
+
+        // v5.0 sharp world: a target with hd set, seen as an ordinary zoom 0 target whose
+        // coordinates are in its own (small) pixels, with its top left corner at 0,0.
+        // Positions drawn into it go through hdPos. The corner is not doubled in place:
+        // world coordinates beyond +-16383 (rotated views of big maps) do not fit int16_t
+        // when doubled and the draw then wrote outside the buffer.
+        static RenderTarget hdPixels(const RenderTarget& rt)
+        {
+            auto out = rt;
+            out.hd = 0;
+            out.zoomLevel = 0;
+            out.x = 0;
+            out.y = 0;
+            out.width = static_cast<int16_t>(rt.width * 2);
+            out.height = static_cast<int16_t>(rt.height * 2);
+            return out;
+        }
+
+        // A position on an hd target in the small pixels of hdPixels(rt).
+        static Ui::Point hdPos(const RenderTarget& rt, int32_t x, int32_t y)
+        {
+            return Ui::Point((x - rt.x) * 2, (y - rt.y) * 2);
+        }
+
+        // Same for the int16_t rectangle code: clamped just outside the target, which
+        // still clips the same.
+        static int16_t hdClamp(int32_t v, int32_t size)
+        {
+            return static_cast<int16_t>(std::clamp(v, -4, size + 4));
+        }
         static void drawImageSolid(const RenderTarget& rt, const Ui::Point& pos, const ImageId& image, PaletteIndex_t paletteIndex);
 
         // 0x00447485
@@ -49,8 +80,8 @@ namespace OpenLoco::Gfx
         // ebp: fill
         static void clear(const RenderTarget& rt, uint32_t fill)
         {
-            int32_t w = rt.width / (1 << rt.zoomLevel);
-            int32_t h = rt.height / (1 << rt.zoomLevel);
+            int32_t w = rt.pixelWidth();
+            int32_t h = rt.pixelHeight();
             uint8_t* ptr = rt.bits;
 
             for (int32_t y = 0; y < h; y++)
@@ -229,9 +260,33 @@ namespace OpenLoco::Gfx
         // 0x00448D90
         static void drawImagePaletteSet(const RenderTarget& rt, const Ui::Point& pos, const ImageId& image, const PaletteMap::View palette, const G1Element* noiseImage)
         {
+            if (rt.hd)
+            {
+                const auto* hdElement = Hd::hdElement(image.getIndex());
+                if (hdElement == nullptr)
+                {
+                    return;
+                }
+                const auto* hdNoise = noiseImage != nullptr ? Hd::hdElementOf(noiseImage) : nullptr;
+                drawImagePaletteSet<0, false>(hdPixels(rt), hdPos(rt, pos.x, pos.y), image, *hdElement, palette, hdNoise);
+                return;
+            }
             const auto* element = getG1Element(image.getIndex());
             if (element == nullptr)
             {
+                return;
+            }
+
+            // v5.0 sharp world: the new picture made smaller, not the old one.
+            if (const auto* small = Hd::smallElement(image.getIndex(), rt.zoomLevel); small != nullptr)
+            {
+                auto smallRt = rt;
+                smallRt.x = rt.x >> rt.zoomLevel;
+                smallRt.y = rt.y >> rt.zoomLevel;
+                smallRt.width = rt.width >> rt.zoomLevel;
+                smallRt.height = rt.height >> rt.zoomLevel;
+                smallRt.zoomLevel = 0;
+                drawImagePaletteSet<0, false>(smallRt, Ui::Point(pos.x >> rt.zoomLevel, pos.y >> rt.zoomLevel), image, *small, palette, noiseImage);
                 return;
             }
 
@@ -382,6 +437,9 @@ namespace OpenLoco::Gfx
         }
 
         template<int32_t TZoomLevel>
+        static void drawImageMaskedElements(const RenderTarget& rt, const Ui::Point& pos, const G1Element* g1Image, const G1Element* g1ImageMask);
+
+        template<int32_t TZoomLevel>
         static void drawImageMaskedZoom(const RenderTarget& rt, const Ui::Point& pos, const ImageId& image, const ImageId& maskImage)
         {
             const auto* g1Image = Gfx::getG1Element(image.getIndex());
@@ -441,7 +499,12 @@ namespace OpenLoco::Gfx
                     }
                 }
             }
+            drawImageMaskedElements<TZoomLevel>(rt, pos, g1Image, g1ImageMask);
+        }
 
+        template<int32_t TZoomLevel>
+        static void drawImageMaskedElements(const RenderTarget& rt, const Ui::Point& pos, const G1Element* g1Image, const G1Element* g1ImageMask)
+        {
             int16_t imageHeight = g1Image->height;
             int16_t imageWidth = g1Image->width;
 
@@ -550,6 +613,16 @@ namespace OpenLoco::Gfx
         // 0x00450705
         static void drawImageMasked(const RenderTarget& rt, const Ui::Point& pos, const ImageId& image, const ImageId& maskImage)
         {
+            if (rt.hd)
+            {
+                const auto* hdImage = Hd::hdElement(image.getIndex());
+                const auto* hdMask = Hd::hdElement(maskImage.getIndex());
+                if (hdImage != nullptr && hdMask != nullptr && hdImage->width == hdMask->width && hdImage->height == hdMask->height)
+                {
+                    drawImageMaskedElements<0>(hdPixels(rt), hdPos(rt, pos.x, pos.y), hdImage, hdMask);
+                }
+                return;
+            }
             switch (rt.zoomLevel)
             {
                 case 0:
@@ -592,6 +665,15 @@ namespace OpenLoco::Gfx
         // edi: rt
         static void drawRectImpl(const RenderTarget& rt, int16_t left, int16_t top, int16_t right, int16_t bottom, uint8_t colour, RectFlags flags)
         {
+            if (rt.hd)
+            {
+                const auto w = rt.width * 2;
+                const auto h = rt.height * 2;
+                const auto tl = hdPos(rt, left, top);
+                const auto br = hdPos(rt, right, bottom);
+                drawRectImpl(hdPixels(rt), hdClamp(tl.x, w), hdClamp(tl.y, h), hdClamp(br.x + 1, w), hdClamp(br.y + 1, h), colour, flags);
+                return;
+            }
             if (left > right)
             {
                 return;
@@ -848,6 +930,14 @@ namespace OpenLoco::Gfx
          */
         static void drawHorizontalLine(const RenderTarget& rt, PaletteIndex_t colour, const Ui::Point& startCoord, int32_t length)
         {
+            if (rt.hd)
+            {
+                const auto px = hdPixels(rt);
+                const auto p = hdPos(rt, startCoord.x, startCoord.y);
+                drawHorizontalLine(px, colour, p, length * 2);
+                drawHorizontalLine(px, colour, Ui::Point(p.x, p.y + 1), length * 2);
+                return;
+            }
             Ui::Point offset(startCoord.x - rt.x, startCoord.y - rt.y);
 
             // Check to make sure point is in the y range

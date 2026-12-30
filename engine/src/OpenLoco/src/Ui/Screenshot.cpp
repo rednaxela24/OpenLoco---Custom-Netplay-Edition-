@@ -106,19 +106,19 @@ namespace OpenLoco::Ui
                 throw Exception::RuntimeError("png_create_info_struct failed.");
             }
 
-            palette = (png_colorp)png_malloc(pngPtr, 246 * sizeof(png_color));
+            palette = (png_colorp)png_malloc(pngPtr, 256 * sizeof(png_color));
             if (palette == nullptr)
             {
                 throw Exception::RuntimeError("png_malloc failed.");
             }
 
-            for (size_t i = 0; i < 246; i++)
+            for (size_t i = 0; i < 256; i++)
             {
                 palette[i].blue = rgbaPalette[i].b;
                 palette[i].green = rgbaPalette[i].g;
                 palette[i].red = rgbaPalette[i].r;
             }
-            png_set_PLTE(pngPtr, infoPtr, palette, 246);
+            png_set_PLTE(pngPtr, infoPtr, palette, 256);
 
             png_byte transparentIndex = 0;
             png_set_tRNS(pngPtr, infoPtr, &transparentIndex, 1, nullptr);
@@ -184,7 +184,9 @@ namespace OpenLoco::Ui
 
     void saveScreenshotTo(const std::string& path)
     {
-        auto& rt = Gfx::getDrawingEngine().getScreenRT();
+        // v5.0: with the sharp world on, the picture that reaches the window is the 2x one.
+        auto& engine = Gfx::getDrawingEngine();
+        const auto& rt = engine.isHdActive() ? engine.getHdRT() : engine.getScreenRT();
         std::fstream outputStream(fs::u8path(path), std::ios::out | std::ios::binary);
         saveRenderTargetToPng(rt, outputStream);
     }

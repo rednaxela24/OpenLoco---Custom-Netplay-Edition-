@@ -129,13 +129,13 @@ namespace OpenLoco::Paint
             const coord_t z = elRoad.baseHeight() + 9;
             if (firstPair)
             {
-                Lights::addAtWorld(World::Pos3(tile.x + 2, tile.y + 2, z), session.getRotation(), Lights::Kind::crossingRed);
-                Lights::addAtWorld(World::Pos3(tile.x + 30, tile.y + 30, z), session.getRotation(), Lights::Kind::crossingRed);
+                Lights::addAtWorld(World::Pos3(tile.x + 2, tile.y + 2, z), session.getRotation(), Lights::Kind::crossingRed, 0, { .groundZ = elRoad.baseHeight() });
+                Lights::addAtWorld(World::Pos3(tile.x + 30, tile.y + 30, z), session.getRotation(), Lights::Kind::crossingRed, 0, { .groundZ = elRoad.baseHeight() });
             }
             else
             {
-                Lights::addAtWorld(World::Pos3(tile.x + 2, tile.y + 30, z), session.getRotation(), Lights::Kind::crossingRed);
-                Lights::addAtWorld(World::Pos3(tile.x + 30, tile.y + 2, z), session.getRotation(), Lights::Kind::crossingRed);
+                Lights::addAtWorld(World::Pos3(tile.x + 2, tile.y + 30, z), session.getRotation(), Lights::Kind::crossingRed, 0, { .groundZ = elRoad.baseHeight() });
+                Lights::addAtWorld(World::Pos3(tile.x + 30, tile.y + 2, z), session.getRotation(), Lights::Kind::crossingRed, 0, { .groundZ = elRoad.baseHeight() });
             }
         }
 
@@ -222,6 +222,29 @@ namespace OpenLoco::Paint
     };
     constexpr auto kStreetlightBoundingBoxSizes = World::Pos3{ 1, 1, 6 };
 
+    // Multiplayer edition: where the light comes out of each street lamp picture, from the foot
+    // of the post, and how far below that the road is (an arm reaches over the road).
+    struct StreetlightHead
+    {
+        int8_t x;
+        int8_t y;
+        uint8_t drop;
+    };
+    constexpr std::array<StreetlightHead, 12> kStreetlightHeads = {
+        StreetlightHead{ 0, -18, 18 }, // lantern on a post, the same from all sides
+        StreetlightHead{ 0, -18, 18 },
+        StreetlightHead{ 0, -18, 18 },
+        StreetlightHead{ 0, -18, 18 },
+        StreetlightHead{ -2, -19, 20 }, // short arm
+        StreetlightHead{ -2, -22, 21 },
+        StreetlightHead{ 3, -22, 21 },
+        StreetlightHead{ 3, -19, 20 },
+        StreetlightHead{ -5, -23, 25 }, // long arm
+        StreetlightHead{ -5, -28, 24 },
+        StreetlightHead{ 5, -28, 24 },
+        StreetlightHead{ 5, -23, 25 },
+    };
+
     static void paintRoadStreetlight(PaintSession& session, const int16_t baseHeight, const uint8_t style, const int16_t streetlightHeight, const uint8_t rotation)
     {
         assert(style < static_cast<int32_t>(kStreetlightImageFromStyle.size()));
@@ -240,13 +263,11 @@ namespace OpenLoco::Paint
             heightOffset + kStreetlightOffsets[rotation],
             heightOffset + kStreetlightBoundingBoxOffsets[rotation],
             kStreetlightBoundingBoxSizes);
-        // Multiplayer edition: the lamp head (top of the sprite) shines at night.
+        // Multiplayer edition: the lamp shines at night.
         if (ps != nullptr && Lights::isCapturing())
         {
-            if (const auto* g1 = Gfx::getG1Element(lampImage.getIndex()); g1 != nullptr)
-            {
-                Lights::addAtViewport(Ui::viewport_pos(ps->vpPos.x + g1->xOffset + g1->width / 2, ps->vpPos.y + g1->yOffset + 2), Lights::Kind::lamp);
-            }
+            const auto& head = kStreetlightHeads[imageIndexOffset];
+            Lights::addAtViewport(Ui::viewport_pos(ps->vpPos.x + head.x, ps->vpPos.y + head.y), Lights::Kind::lamp, 0, 100, head.drop, { .groundZ = baseHeight });
         }
     }
 

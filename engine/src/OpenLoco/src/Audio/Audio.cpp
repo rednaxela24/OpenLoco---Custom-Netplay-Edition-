@@ -43,6 +43,8 @@ namespace OpenLoco::Audio
 
     void updateVehicleNoise();
     void updateAmbientNoise();
+    void updateWeatherNoise();
+    void disposeWeatherNoise();
 
     static void playSound(SoundId id, ChannelId channel, const World::Pos3& loc, int32_t volume, int32_t pan, int32_t frequency);
 
@@ -249,6 +251,7 @@ namespace OpenLoco::Audio
 
     static void disposeSamples()
     {
+        disposeWeatherNoise();
         if (_customMusicBuffer.has_value())
         {
             unloadBuffer(*_customMusicBuffer);
@@ -645,6 +648,7 @@ namespace OpenLoco::Audio
         reclaimFinishedInstances();
         updateVehicleNoise();
         updateAmbientNoise();
+        updateWeatherNoise();
     }
 
     void resetSoundObjects()

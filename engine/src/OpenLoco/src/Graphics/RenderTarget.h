@@ -17,6 +17,14 @@ namespace OpenLoco::Gfx
         int16_t height;     // 0x0A
         int16_t pitch;      // 0x0C note: this is actually (pitch - width)
         uint16_t zoomLevel; // 0x0E
+        // v5.0 sharp world: 1 = two pixels per unit of x/y/width/height in both directions
+        // ("zoom -1"); pitch then counts those small pixels too. Drawing code doubles
+        // positions and uses the 2x images (Graphics/HdSprites.h).
+        uint8_t hd = 0;
+
+        // Pixels of one row / number of rows in the buffer.
+        int32_t pixelWidth() const { return hd ? width * 2 : width >> zoomLevel; }
+        int32_t pixelHeight() const { return hd ? height * 2 : height >> zoomLevel; }
 
         Ui::Rect getUiRect() const;
         Ui::Rect getDrawableRect() const;

@@ -106,7 +106,9 @@ namespace OpenLoco::Audio
 
     void playMusicFile(const std::string& path, int32_t volume)
     {
-        if (!isAudioEnabled())
+        // Without a device a song is over at once, and the jukebox read the next one from disk in
+        // every frame (up to 40 MB each).
+        if (!isAudioEnabled() || !hasDevice())
         {
             return;
         }

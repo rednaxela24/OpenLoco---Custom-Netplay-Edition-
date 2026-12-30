@@ -18,6 +18,7 @@
 #include "Network/Network.h"
 #include "SceneManager.h"
 #include "Tutorial.h"
+#include "Ui/Cinema.h"
 #include "Ui/Dropdown.h"
 #include "Ui/ScrollView.h"
 #include "Ui/ToolManager.h"
@@ -328,6 +329,16 @@ namespace OpenLoco::Input
     void handleMouse(int32_t x, int32_t y, MouseButton button)
     {
         _lastKnownButtonState = button;
+
+        // A click ends cinema mode and does nothing else.
+        if (Ui::Cinema::isActive())
+        {
+            if (button == MouseButton::leftPressed || button == MouseButton::rightPressed)
+            {
+                Ui::Cinema::stop();
+            }
+            return;
+        }
 
         Ui::Window* window = WindowManager::findAt(x, y);
 

@@ -83,6 +83,8 @@ namespace OpenLoco::Ui
         routeManager = 67,
         // Multiplayer edition (v4.11): list and delete own songs (OwnSongs.cpp).
         ownSongs = 68,
+        // Multiplayer edition: find a town, stop, industry or vehicle by name (SearchWindow.cpp).
+        search = 69,
 
         undefined = 255
     };

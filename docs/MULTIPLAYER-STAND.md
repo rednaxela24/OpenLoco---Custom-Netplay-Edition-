@@ -864,6 +864,20 @@ Quellzeile, wieder nach 30 s und 120 s (bewegt er sich?). `HANG-END`, wenn
 es weitergeht. Dazu die Phase (`tick`, `render`, `messages`, `simulate`), in
 der er hing. Beim nächsten Hänger steht damit die Stelle im Log.
 
+**Alle Threads (09.12.2026, Zweig `experimentell`).** Ein Hänger beim Testen der
+HD-Grafik zeigte nur, dass der Hauptthread in `Viewport::paint` auf die parallel
+malenden Spalten wartet (`TpWaitForWork`) – wer hing, stand nicht im Log. Seitdem
+schreibt der Wächter beim ersten Bericht auch jeden anderen Thread (`HANG-THREAD`,
+danach dessen `HANG-STACK`; gleiche Technik: anhalten, Register und Stack kopieren,
+weiterlaufen lassen, die Kopie auswerten). Damit war es sofort klar: zwei Malthreads
+drehten sich endlos in einer `unordered_map`-Suche in `VehicleLamps.cpp` `find()`.
+Der erste Aufruf lud `vehicle-lights.yml` auf jedem Thread, der gleichzeitig ankam,
+alle schrieben ungeschützt in dieselbe Tabelle – sie ging kaputt. Etwa jeder zehnte
+Start hing so im ersten Bild. Jetzt laufen Laden und Neu-Laden unter einer Sperre und
+veröffentlichen eine fertige Tabelle; ersetzte Tabellen bleiben stehen, weil ein
+anderer Thread noch einen Zeiger hineinhalten kann (neu geladen wird nur beim
+Einstellen von Hand). 15 Testläufe danach ohne Hänger, vorher 2 von 23.
+
 **Kartenrand.** Alle paar Minuten schrieben **beide** Seiten im selben
 Moment 5–15 Zeilen `Attempted to get tile out of bounds!` (Zeilen 384/385
 einer 384er-Karte, Spalte -1) – also Simulation. Mit einem neuen
@@ -1165,6 +1179,10 @@ Aerophobia und einem Spielstand der Spieler. Befunde und Änderungen:
   Prüfwerkzeug: `OPENLOCO_LIGHTSHOT_MODEL=<Name>` folgt einem Fahrzeug dieses Modells; gibt
   es keins, wird der Führungswagen eines Zuges mit gleich vielen Teilen als dieses Modell
   gezeichnet (Objekt wird nachgeladen; nur zum Ansehen, der Lauf wird nie gespeichert).
+  Mit `OPENLOCO_LIGHTSHOT_TYPE=road` (14.12.2026) gilt das auch für Busse, Lkw und
+  Straßenbahnen: ein Bus wird als das gewünschte Busmodell gezeichnet (LEOP1 und CLASSIC fahren
+  in keinem Spielstand). Vorher nahm der Rückfall nur Züge, Lightshot meldete „no moving train".
+  Nur Testcode in `Showcase.cpp`.
   `OPENLOCO_LIGHTSHOT_TOUR=1`: folgt 60 Bilder lang, hält an, sobald beide Drehgestelle frei
   stehen (kein Bahnhof, keine Brücke, kein Gebäude), und schießt das Fahrzeug von allen vier
   Seiten. `OPENLOCO_LIGHTSHOT_TOUR=2`: dieselbe Wartezeit, dann läuft das Spiel weiter und
@@ -1187,6 +1205,21 @@ Aerophobia und einem Spielstand der Spieler. Befunde und Änderungen:
   `%AppData%\OpenLoco\save\Lichter-Teststrecke.SV5`, der geladene Spielstand bleibt
   unverändert. Aus Aerophobia: 116 von 116. Start bei Dauer-Nacht:
   `C:\OL\_lokal\Lichter-Teststrecke-Nacht.bat`. Log-Präfix `LAMPTRACK:`.
+  `OPENLOCO_LAMPTRACK_NAME=<Name>` (12.12.2026) speichert unter `<Name>.SV5` statt
+  `Lichter-Teststrecke.SV5`, damit eine zweite Karte die Lichter-Teststrecke nicht
+  überschreibt. Damit gebaut: `HD-Teststrecke.SV5` aus dem Szenario `Test-Claude.SC5` des
+  Nutzers (flache Karte, viel Geld; Start mit dem Szenario als Argument geht wie mit einem
+  Spielstand). 111 von 116: 36R, CLASSIC, TDH5301 und OGESTAR1 „not loaded", weil der
+  Bildspeicher für Objekte voll war (`ObjectManager::load` lehnt ab, wenn
+  `getTotalNumImages()` die G1-Grenze erreicht - das Szenario hat viele Mod-Objekte), CL20
+  ohne Platz. RTMASTER dort Zug 792, AILSA1 645, WMCBUS 878, VULCAN 871, LEOP1 764.
+  `OPENLOCO_LAMPTRACK_ONLY=<Name>[,<Name>...]` (13.12.2026) baut nur diese Modelle. Damit
+  passt eine kleine Vergleichskarte unter die Bildgrenze der Objekte, die eine Karte mit allen
+  Modellen erreicht. Gedacht für ein HD-Modell neben einer umbenannten Kopie seines
+  Originalobjekts (`mods/hd-grafik/tools/originalkopie.py`, nur im Testordner `objects\`).
+  Die Kopie hat keine HD-Bilder und erscheint deshalb im Original. Die Ausgabe von HD-Bildern
+  hängt am Objektnamen (`HdSprites.cpp`), anders kann dasselbe Modell nicht zugleich alt und
+  neu gezeigt werden.
   Nachbesserung (08.12.2026 abends): Die Höhe für den Rundkurs wurde *vor* dem Einebnen
   gelesen – eingeebnet wurde aber auf die Höhe der Eckkachel, so lagen manche Kurse in
   Gruben oder halb unter der Erde (Busse unsichtbar, Lightshot meldete „went underground").
@@ -1204,6 +1237,239 @@ Aerophobia und einem Spielstand der Spieler. Befunde und Änderungen:
   sehen). `OPENLOCO_LIGHTSHOT_TRAIN=<id>` gilt jetzt immer (auch Straße, auch stehend) und
   überspringt Tunnel- und Freistreckenprüfung. Gute Gruppe in Aerophobia: Zug 1824 (CL47),
   daneben 5 weitere Kurse. GIFs `teststrecke-*.gif` im Ordner `lichter-prototyp`.
+  HD-Grafik (11.12.2026): `OPENLOCO_LIGHTSHOT_COLOUR=<Colour-Index>` lackiert den verfolgten
+  Zug nach der Auswahl um (Hauptfarbe aller Karosserie- und Drehgestellteile; 27 rot, 1 grau
+  für Silber), damit ein neues HD-Sprite in mehreren Firmenfarben geprüft werden kann. Nur
+  Lightshot-Läufe, die nie gespeichert werden und nie im Netzspiel laufen. Log:
+  `LIGHTSHOT: train <id> repainted in colour <n>`. Bewährt für Straßenfahrzeuge in der
+  Lichter-Teststrecke: AILSA1 Zug 2356 (eigener Rundkurs, alle vier Seiten frei).
+  HD-Grafik (14.12.2026), Rand um Fahrzeuge: Die Bildgrenzen eines Fahrzeugs
+  (`spriteWidth`, `spriteHeightNegative/Positive`, daraus `spriteLeft` … `spriteBottom`)
+  stammen aus den Originalbildern (`Gfx::getImagesMaxExtent` beim Laden des Objekts). Sie
+  sind Spielzustand: Sie stehen in den Fahrzeug-Entities, im Spielstand und damit auch im
+  Weltabgleich mit dem Mitspieler. HD-Bilder reichen teils 1-2 Pixel darüber hinaus
+  (RTMASTER +2 breit, VULCAN +2 hoch). Diesen Rand malte das Spiel beim Weiterfahren nicht
+  sauber neu, und in der Nachbarspalte (die Welt wird in 32-Pixel-Spalten gemalt) fehlte er
+  ganz. Die Busse flackerten deshalb vorne (Nutzer). Darum ändern sich nicht die Grenzen,
+  sondern nur lokal das Malen: `Gfx::Hd::entityMargin()` liefert bei eingeschalteter
+  HD-Welt 4 Pixel, sonst 0. `Paint/PaintEntity.cpp` nimmt Entities um diesen Rand früher
+  in eine Spalte auf, `ViewportManager::invalidate(EntityBase*)` erneuert den Rand mit.
+  Keine Simulation, keine Netzwerkänderung.
+  Fahrzeugliste (14.12.2026): `drawTrainInline` (Fahrzeug- und Stationsliste) legt die
+  Wagen nach ihrer Objektlänge aus. Busse sind im Bild länger, das Heck lag links vor dem
+  Zeilenrand und wurde abgeschnitten. `inlineLeftOverhang` in `VehicleDraw.cpp` misst,
+  wie weit die Bilder des ersten Wagens nach links ragen, und rückt den ganzen Zug um so
+  viel ein. Die Oberfläche zeigt weiter die Originalbilder, HD gilt nur für die Welt.
+  Füllstand der LKWs (26.12.2026): Ein Bild je Tonne aus dem HD-Pack (`Gfx::Hd::loadImage`,
+  Aufruf in `Paint/PaintVehicle.cpp`, `imageOfLoad`). `cargoFrame` ist Spielzustand (gespeichert, im
+  Weltabgleich) und bleibt unverändert; gewählt wird erst beim Zeichnen aus `primaryCargo.qty/maxQty`.
+  Die Stufen haben Bildnummern hinter dem letzten Objektbild, `getG1Element` liefert dafür das
+  Originalbild der vollen Ladung (Grenzen, Sichtbarkeit). `VehicleBody::updateCargoSprite` malt das
+  Fahrzeug mit HD-Welt bei jeder Mengenänderung neu. Keine Netzwerkänderung. Selbsttest mit
+  HD-Pack bestanden (27.12.2026, `-Dauerlauf 10000`; ohne Dauerlauf reichen die 600 s Zeitgrenze
+  nicht, wenn der Rechner nebenbei rendert).
+  Volle HD-Schärfe (27.12.2026): `WindowManager.cpp` (`drawSingle`) meldete beim Nachzeichnen
+  durchscheinender Fenster die Zeichenfläche der ganzen Ansicht an `noteWindowDrawn`; die Maske
+  `_hdMask` nahm dort das verdoppelte 1x-Bild. Die Fläche ist jetzt auf das Fenster begrenzt, leere
+  Flächen kehren in `noteWindowDrawn` sofort zurück. Geprüft bei Tag, Nacht und in Zoom 1
+  (`_lokal\werkzeuge\hd-test\paar.py`: Wechsel innerhalb der 2er-Paare vorher 0, jetzt überall
+  darüber). Keine Netzwerkänderung. Selbsttest mit HD-Pack bestanden (27.12.2026, `-Dauerlauf 10000`,
+  Befehlsströme 24/24, Weltvergleich gleich).
+  Blinklichter der Flugzeuge (27.12.2026): `addAircraftLamps` in `PaintVehicle.cpp` ersetzt das eine
+  weiße Licht am vorderen Drehgestell. Dieses „Drehgestell“ ist bei Flugzeugen der Schatten, der
+  Punkt lief deshalb im Flug über den Boden. Lampenpunkte je Modell stehen als `air:` in
+  `data\vehicle-lights.yml` (Flügelspitzen, Heck, Rumpfoberseite, Bug, Kabine), gemessen an den
+  HD-Modellen und gegen die Originalbilder aller Richtungen geprüft; unbekannte Flugzeuge haben nur
+  das Rundumlicht. Takt: `getScenarioTicks` modulo 48, je Fahrzeug versetzt, beim Vorspulen durch 3
+  bzw. 9 geteilt (`Lights::displayTicks`), steht in der Pause. Rundumlicht außer beim Halt am Terminal, Blitze nicht beim
+  Rollen. Neu in `Lights`: `navRed`, `navGreen`, `navWhite`, `beacon`, `strobe`, `cabin`, dazu
+  `glow` (Schein wächst mit der Spannweite); `DayNight` hat Farbtafeln für rotes und grünes Licht
+  (`kLightTints`). Nur Darstellung, keine Netzwerkänderung. Selbsttest
+  27.12.2026 BESTANDEN (`-Dauerlauf 10000 -Zeitlimit 2400`, Nacht erzwungen, HD-Paket; Host 25/25,
+  Client 24/24, Welten gleich). Mit dem festen Zeitlimit von 800 s waren zwei Läufe vorher bei
+  laufendem Rendern nicht fertig geworden, ohne Fehler.
+  Städte bei Nacht (27.12.2026): `LitWindows.cpp`. Die Originalzeichner haben die Fenster aller
+  Gebäude in einer einzigen Palettenfarbe gemalt (58, dunkelrot). Zusammenhängende Flecken dieser
+  Farbe sind Fenster; Bänder und Glasfronten werden in Scheiben geteilt, Flecken mit überwiegend
+  rotem Rand (rote Kräne) ausgelassen. Die Maske wird je Bild einmal berechnet und nach dem Laden von
+  Objekten verworfen (`Hd::imagesGeneration`). Beleuchtete Fenster stehen als Werte 240..255 im
+  Kennungspuffer (`drawTag`), Besitzer nur noch 3..239; davor Gezeichnetes verdeckt sie von selbst.
+  Welche leuchten, folgt aus Haus, Bildlage und Fensternummer, dazu wechselt je Fenster etwa alle
+  8192 Ticks der Zustand. `houseWindow` und `building` (Fleck an der Hausecke) sind entfallen.
+  Lichtkarte: Lichter wurden je Zeichenspalte (32 Pixel) neu gemeldet und aufaddiert, jetzt werden
+  doppelte vor dem Aufbau entfernt. 16 statt 8 Stufen, vier Farbtöne (warm, rot, grün, weiß); Grün
+  ist bei warmem Licht nur noch auf Flächen erlaubt, die auch bei Tag grün sind. Zeichenzeit nachts
+  mit HD 1728 x 1216: 190 statt 187 ms je zwei Bilder samt PNG-Ausgabe.
+  Laternen und Startbahn (27.12.2026):
+  Laternenschein mit Radius 9 statt 26, Kopf und Fußpunkt je Laternenbild aus `kStreetlightHeads`
+  (`PaintRoad.cpp`), Abstand zum Boden als `drop` in `addAtViewport`. Fest stehende Lampen
+  (`isFixedLamp`) addieren sich nicht mehr, die stärkere zählt. Laternen beleuchten keine
+  Stationsdächer mehr. `airfield` (zwei Lampen je Flughafenkachel) ist ersetzt durch `runwayEdge`,
+  `runwayStart`, `runwayEnd` (`addRunwayLights` in `PaintStation.cpp`): Lage aus dem Aufsetzpunkt
+  der Bewegungsknoten, 30 Einheiten neben der Bahnmitte, alle 16 Einheiten, passend zu den
+  Lampen, die AIRPORT1 im Originalbild hat. Bei allen drei Originalflughäfen liegt die Bahn längs x.
+  Ein Kegel in der Luft unter der Lampe wurde ausprobiert und verworfen (die Palette macht
+  daraus graugrüne Streifen).
+  Lichter sauber (28.12.2026). Nur Darstellung, keine Netzwerkänderung.
+  - Kennungspuffer: Häuser, Bäume und Fahrzeuge teilten sich die Werte 3..239 per Hash; ab und zu
+    hatte ein Haus die Nummer eines Zuges und wurde von dessen Lampen beleuchtet. Jede Art hat jetzt
+    einen eigenen Bereich, Boden zählt nach Höhe (Tabelle in `Lights.h`). `Detail::groundZ` sagt, welche
+    Höhe ein Licht erreicht (±1 Stufe).
+  - `Walls` (`Lights.cpp`): Hausfußflächen im Kennungspuffer unterbrechen die Sichtlinie Lampe → Boden.
+  - `layBeam`: Der Scheinwerferkegel wird je Bildpunkt auf den Boden zurückgerechnet (Richtung,
+    Steigung, Länge in `Detail`); eigene Farbtafel (Tint 4) in `DayNight`.
+  - Fenster der Fahrzeuge: Der runde Fleck je Wagen (`vehicleWindow`, bei Flugzeugen `cabin`) ist
+    entfallen. `<OBJ>.hdl` neben `<OBJ>.hdp` nennt die Scheiben und Lampen jedes Bildes
+    (`Hd::lightMaskOf`, `LitWindows::tagVehicle`), gebaut von `mods\hd-grafik\tools\lichtmaske.py` aus
+    `modelle\lichtdaten.py` (Züge), `modelle\lichtdaten_flug.py` (Flugzeuge) und dem Materialbild
+    (Busse, LKW, Trams). Ohne `.hdl` bleiben die Fenster dunkel; `WMCBUS` hat noch keine.
+  - Schlusslichter am letzten Bauteil des letzten Wagens statt an dessen erstem.
+  - Lichter wurden nur aus dem Streifen gemeldet, der gerade gezeichnet wurde; Kegel und Scheine endeten
+    an dessen Rand in einer geraden Kante. `InvalidationGrid::traverseDirtyCells` fasst nebeneinander
+    liegende Spalten zusammen, `gatherLights` merkt sich Lichter neben offenen Fenstern (400 ms).
+    Zeit je Bild bei 1920x1080 HD, Nacht, Großstadt, mit Render im Hintergrund: 7,3 statt 11,8 ms.
+  - Namen, Geldbeträge und Auftragsnummern: `Viewport::renderNightLabels` zeichnet sie nach der
+    Abdunklung (`Main.cpp`), Bahnhofsschrift nachts weiß.
+  - Prüfen: `OPENLOCO_LIGHT_TAGS=1` zeigt den Kennungspuffer, `OPENLOCO_LIGHTSHOT_TOWN=<n>` (mit
+    `OPENLOCO_LIGHTSHOT_STATIC=1`) blickt auf die n-t größte Stadt, `OPENLOCO_LIGHTSHOT_TYPE=air` bzw.
+    `=water` folgt Flugzeugen und Schiffen. Durch entfallene Lichtarten haben sich die Bits von
+    `OPENLOCO_LIGHT_KINDS` verschoben (Reihenfolge von `Kind` in `Lights.h`).
+  Stimmung (28.12.2026, sechs Ideen). Nur Darstellung, keine
+  Netzwerkänderung; alles folgt aus Spielstand und Datum, nichts davon wird gespeichert.
+  - Feuer: Industriebilder mit zusammenhängenden Flammenfarben (`LitWindows::tagFlames`) behalten nachts
+    ihre Farbe und melden ein Licht (`Kind::fire`, `Reach::works`: Anlagen ganz, Boden zu einem Viertel).
+    Eigene Farbtafel (Tint 5), denn mit dem Laternenlicht wurde Gras olivgrün. Industrien
+    haben im Kennungspuffer den Bereich 26..45.
+  - Spiegelungen: Wasser hat die Kennung 223 (`kTagWater`; `drawTag` lässt dafür das eine
+    durchscheinende Bild zu). `drawReflections` spiegelt je Bildspalte an der Uferlinie nur Leuchtendes:
+    Fenster über ihre Kennung, Lampen als Streifen. Licht wird addiert (`DayNight::shineOn`), gemischt
+    wurde Gelb auf Blau grün.
+  - Abend- und Morgenrot: `DayNight` kennt statt einer Dunkelstufe ein `Look` (Dunkelheit, Glut, Morgen,
+    Wolken). Tabellen entstehen beim Wechsel. `isPlainDay()` statt „Stufe 0“ fragt, ob gefärbt wird.
+  - Wetter: `Graphics/Weather.*`, je zehn Spieltage ein Würfel aus Datum und Jahreszeit. Die Bühne wird bei
+    Regen wie bei Nacht jedes Bild neu gezeichnet. Titelbild und Editor haben kein Wetter.
+  - Liegender Schnee (28.12., Wunsch des Nutzers): `Weather::lyingSnow()` rechnet die Höhe (0..6) aus dem
+    Wetter der letzten 60 Spieltage, also ohne Speichern und auf beiden Rechnern gleich.
+    `SurfaceElement::snowCoverage` bleibt unberührt, denn das ist Simulation. Je Feldecke liegt
+    etwas anderes (`fallenAt`), `Hd::snowedLandImage` mischt daraus Flecken. Eigene Flecken, weil die
+    Übergangsbilder des Originals bei dünnem Schnee fast leer sind; das Muster läuft über vier Felder,
+    sonst wiederholt es sich sichtbar. Nur in der nächsten Zoomstufe mit `smoothLand` fleckig.
+  - Schnee auf Häusern (28.12.):
+    Ein Haus besteht aus gestapelten Bildern, das erste ist das Grundstück, das letzte das Dach.
+    `Hd::snowedHouseImage` weißt nur diese beiden. Was am letzten Bild Dach ist, schätzt `roofOf` aus den
+    Farben (oben häufig, unten nicht); Flachdächer haben die Farbe ihrer Wände, für sie steht die Wandhöhe
+    je Haus in `kRoofHints`. An allen 49 Häusern der Testwelt angesehen, unbekannte laufen über die
+    Schätzung. Fabriken, Häfen, Flughäfen und Bahnhöfe (`snowOnBuildingsHere`, `SnowOn::works/port`) nutzen
+    dieselbe Tabelle; unbekannte bekommen nur eine dünne Kappe. Kühltürme, Schornsteine, Glasdächer und
+    Landeplätze bleiben frei. Bei Häfen und Flughäfen ist das erste Objektbild das für das Menü, die
+    Nummern in der Tabelle zählen ohne dieses.
+  - Regen hören (28.12.): `Audio/WeatherAudio.cpp` errechnet den Klang beim ersten Bedarf, ohne Datei und
+    fremde Aufnahme. Schleife ohne Naht, Kanal `ambient`, folgt `Weather::current()`. Anhören ohne Spiel:
+    `OPENLOCO_DUMP_SOUNDS=<Ordner>` schreibt ihn als WAV. Grillen in Sommernächten waren kurz drin und sind
+    auf Wunsch des Nutzers wieder entfernt: nicht wieder einbauen.
+  - Kinomodus (28.12.): `Ui/Cinema.*`. Die Fenster bleiben offen und werden nur nicht gezeichnet und nicht
+    getroffen (`isHidden` in `WindowManager.cpp`), danach ist alles wie vorher. Eigener Zufall für die
+    Fahrzeugwahl, nie der des Spiels (der gehört zur gemeinsamen Welt). Beendet sich selbst, wenn ein
+    Fehler- oder Abfragefenster aufgeht. Chat und Meldungen sieht man erst danach. Test:
+    `OPENLOCO_LIGHTSHOT_WINDOW=cinema`.
+  - Liniennummer (28.12.): `Vehicles/LineNumbers.*` fasst Busse bzw. Straßenbahnen mit gleicher Haltefolge
+    zusammen (derselbe Schlüssel wie im Routen-Manager) und nimmt die kleinste Fahrzeugnummer
+    (`ordinalNumber`) als Liniennummer. So bleibt sie gleich, wenn andere Linien kommen und gehen, und beide
+    Rechner zeigen dieselbe, ohne etwas zu speichern oder zu senden. `paintLineNumber` (`PaintVehicle.cpp`)
+    hängt das Schild als Bild an das Fahrzeug, darum verdecken Häuser es von selbst. Ort je Modell:
+    `sign` in `data/vehicle-lights.yml` (vorn, oben, Breite, Höhe; Breite 0 = das Busbild hat schon eine dunkle Tafel) nur für die vier Busse mit
+    echter Zieltafel (`RTMASTER`, `AILSA1`, `CLASSIC`, `36R`); alle anderen und alle Straßenbahnen ohne
+    (Spielerwunsch: klein in der Tafel, aber als Zahl zu erkennen; ohne Haltefolge schwarz). `Hd::signImage`
+    zeichnet Tafel und Ziffern in der Ebene der Busfront: dünne Linienzüge, knapp 4 Bildpunkte hoch,
+    weiche Ränder (`kSignShades`), von 16 Teilpixel-Lagen die klarste. Gerade, ganze Bildpunkte wirkten
+    aufgeklebt. Nachts behalten die Ziffern über die Kennung 239 (`kSignTag`) ihre Farbe. Test: `OPENLOCO_LINE_NUMBER=<n>`.
+  - Nasse Straßen (28.12.): `Weather::wetRoads()` (0..3) folgt der Stärke des Schauers, der langsam
+    anfängt und aufhört, ist also auf beiden Rechnern gleich. `Hd::wetRoadImage` rechnet aus dem Straßenbild ein dunkleres mit Pfützen;
+    das Muster hängt am Ort in der Welt, läuft also über Feldgrenzen weiter. Nur in der nächsten Zoomstufe.
+    Nasse Straße hat im Kennungspuffer den Bereich 199..222 (je Höhe), Fahrzeuge deshalb nur noch
+    121..198. `drawOnWetRoads` zeichnet die Lichtstreifen nur auf diese Kennung, also nie auf Autos.
+  - Dampf (28.12.): `Graphics/SoftSmoke.*` rechnet aus jedem Rauchbild des Spiels eine weiche, durchsichtige
+    Wolke gleicher Größe (nur HD). Dieselabgas ist im Original ein durchsichtiger Schatten (`isBlended`) und
+    bleibt dunkel. Weißer Dampf hat im Kennungspuffer eine gemeinsame Kennung (`Lights::tagOfSteam`) und fängt
+    immer etwas Licht, sonst wäre er nachts kaum zu sehen; am Schornstein leuchtet `Kind::steamGlow`, nur
+    auf Dampf. Vergleich: `OPENLOCO_SOFTSMOKE=0`, Test: `OPENLOCO_LIGHTSHOT_STEAM=<Nummer>` (4 = Dampf).
+  - Nachtfarben (28.12.): `DayNight::buildMap` meidet für Grau und Weiß die violetten Farben der Palette,
+    ebenso für Blaugrün (Wasser der HD-Brunnen).
+  - HD-Szenerie (28.12., nur Darstellung): `Hd::snowedHouseImage` legt Schnee in doppelter Auflösung auf
+    Häuser. Was unter freiem Himmel liegt, steht in `<OBJEKT>.hds` neben dem Paket (ohne Datei gilt das alte
+    Verfahren). `LitWindows` nimmt die Scheiben eines Hauses aus `<OBJEKT>.hdl` (gleiches Format wie bei
+    Fahrzeugen, je Bild Läufe mit Fensternummer) und zündet auch graues Glas (`kGlassColours`) und Gardinen
+    (`kCurtainColours`) an. `wetted` rechnet Straßen in doppelter Auflösung. Bilder ohne Paket werden wie
+    bisher verdoppelt. Test: `OPENLOCO_LIGHTSHOT_FIND=<Art>:<n>`, für Häuser `house:<OBJEKTNAME>:<n>`, für Flughäfen und Häfen `airport:` bzw. `dock:<OBJEKTNAME>:<n>`; steht keiner auf der Karte, lädt `buildStation` (Showcase.cpp) das Objekt und baut ihn auf den ersten baumfreien Platz. Hafenlampen: `addDockLights` (PaintStation.cpp), drei feste Punkte je Hafen, verdeckte werden je Ansicht weggelassen.
+  - Scharfer Boden (28.12., nur Darstellung): `smoothLandImage`, `snowedLandImage` und `landSlopes` in `HdSprites.cpp`
+    rechnen zusätzlich auf den Paketbildern (`sharpGround`, Maßstab 2). `landGrid` teilt die Kachel in zwei ebene
+    Dreiecke (Knick waagerecht, wenn linke und rechte Ecke gleich hoch sind); ein Dreieck, das genau von der Kante
+    gesehen wird, übernimmt in `landSlopes` den Ton des anderen. `LandImage::sharp` ist ein `shared_ptr`, weil dasselbe
+    Bild mehrmals gebraucht wird. Varianten je Kachel über `fieldImage` in `PaintSurface.cpp`.
+  - Herausgezoomt (28.12., nur Darstellung): `Hd::smallElement(Bild, Zoomstufe)` halbiert das Paketbild je Stufe
+    (`halved`), `drawImagePaletteSet` in `SoftwareDrawingContext.cpp` nimmt es statt des Originals. Bodenobjekte (land, snow,
+    water, cliffEdge, gemerkt in `noteObjectImages`) bleiben beim Original, sonst ginge die Körnung verloren. `houseImage`,
+    `snowedHouseImage` und `wetRoadImage` rechnen ebenfalls auf der verkleinerten Fassung. `LitWindows::tag` nutzt die
+    Fensterlisten (`.hdl`) jetzt in jeder Zoomstufe. Grenzen und Spielzustand kommen weiter vom Original.
+  - Durchsichtige Fenster (28.12., nur Darstellung): `noteWindowDrawn(…, seeThrough)` lässt Stellen scharf, an denen ein
+    Fenster mit `WindowFlags::transparent` nichts gezeichnet hat (Stücke ab 8 Bildpunkten; einzelne gleiche Farben sind Zufall).
+  - Feldvarianten (28.12., nur Darstellung): `fieldImage` in `PaintSurface.cpp` wählt bei Zoom 0 über `Hd::houseImage`
+    je Kachel ein Bild (Nummer + 1000·n) für Industriefelder und deren Bäume (Bild 19/20). Die Wahl folgt nur aus der
+    Kachelposition, kein Spielzustand. Für Aufnahmen ohne Zug: `OPENLOCO_LIGHTSHOT_TRAIN=none`.
+  - Hausentwürfe (28.12., nur Darstellung): `Hd::houseImage(Bild, Entwurf, Stockwerk)` ersetzt `storeyImage`,
+    `Hd::houseDesigns` zählt die Entwürfe im Paket (Bildnummer + 10000·n, Blickfänge ab n = 50, die nur auf
+    etwa jedem 29. Bauplatz stehen). Hat ein Objekt Entwürfe, zeigt das Spiel auch Entwurf 0 herausgezoomt aus dem Paket. `houseDesignHere` in
+    `PaintBuilding.cpp` wählt nach der nächsten Stadt und dem Bauplatz (kein Zufall, kein Zustand, nichts im
+    Spielstand oder im Netz). Mehrspieler: Jeder sieht, was sein eigenes HD-Paket hergibt, die Welt ist gleich.
+  - Suche (28.12.): `Ui/Windows/SearchWindow.cpp`, Fensterart 69, Kürzel `openSearch`. Vergleicht die
+    fertig formatierten Namen, Umlaute eingeschlossen. Prüft beim Klick, ob das Ziel noch existiert.
+  - Gewinn je Linie (28.12.): `Ui/Windows/RouteManager.cpp`. Gleiche Linie heißt gleiche Haltefolge,
+    egal bei welchem Halt sie beginnt (kleinste Drehung als Schlüssel), und gleiche Fahrzeugart. Gewinn
+    wie in der Fahrzeugliste (`totalRecentProfit() / 4`). Suche und Linien sind nur Anzeige; Auswahl und
+    Löschen laufen über die bisherigen Befehle.
+  - Stationsnamen: `World/StationLabels.*` wählt je Zoomstufe unabhängig vom Bildausschnitt, damit beim
+    Verschieben nichts kommt und geht. Trefferprüfung (`getStationNameInteractionInfo`) und Zeichnen fragen
+    dieselbe Funktion. Mit aktivem Werkzeug sind alle Namen da.
+  - Haltestellen je Stadt (28.12., Rückmeldung des Nutzers: ausgeblendete Haltestellen waren nicht mehr zu
+    finden, etwa zum Abreißen): vierte Seite in `Ui/Windows/TownWindow.cpp` (`Stations`,
+    `Town::openStations`). `StationLabels::readTownWindows` sieht vor jedem Zeichnen nach, welche
+    Stadtfenster diese Seite zeigen (statt sich melden zu lassen, damit nach dem Schließen nichts hängen
+    bleibt), und zeigt deren Namen in jeder Zoomstufe; die Zeile unter der Maus hebt ihr Schild hervor.
+    Der Knopf ruft nur `StationPicker::build`, abgerissen wird weiter über den üblichen Befehl der Karte.
+    Nur Anzeige, keine Netzwerkänderung. Test: `OPENLOCO_LIGHTSHOT_STOPS=<Zeile>[b|c|v|V]` mit
+    `OPENLOCO_LIGHTSHOT_TOWN` (b Knopf, c schließen, v Auge-Menü, V Haken setzen, m die ersten vier
+    eigenen markieren, M zusätzlich über Knopf und Rückfrage abreißen; bei m/M nimmt der Test die Stadt
+    mit den meisten eigenen Haltestellen, die Rückfrage liegt als `question.png` neben `lightshot`).
+  - Mehrere Haltestellen auf einmal abreißen (28.12.): Kästchen nur bei eigenen Stationen mit Straßenteil
+    (`canBeMarked`); Gleise, Häfen und Flughäfen bewusst nicht, weil ein Fehlklick dort viel zerstört.
+    `partsOf` sucht je Feld das Straßenstück unter dem Haltestellenelement und baut denselben Befehl, den
+    ein Rechtsklick auf der Karte auslöst (`RoadStationRemovalArgs`). `Town::removeStops` schickt je Teil
+    einen eigenen Befehl mit `Flags::apply` über den üblichen Weg: Der Host führt aus und verteilt, es gibt
+    also **keinen neuen Befehl und keine neue Netzwerkversion**. Die Markierungen sind reine Anzeige
+    (`_marked`) und verlassen den Rechner nicht. Nach der Rückfrage werden die Teile neu gesucht.
+    Stationen ohne jede Verkehrsart (gerade abgerissen, Name noch reserviert) stehen nicht in der Liste.
+    Selbsttest: Schritte `stops-remove`/`stops-check`, Ergebnis `stops-removed`.
+  - Weiche Hügel: `Hd::smoothLandImage` erzeugt je Bodenbild und Eckfarben ein Bild mit eigener Nummer
+    (hinter den Füllstufen, ab 12288 wird zwischen zwei Bildern aufgeräumt). Je Hangbild zählen die Dreiecke einzeln (`LandSlope`), sonst
+    wurden flache Hälften zu hell. Schnee und Felder bleiben, wie sie sind; nur Zoomstufen mit voller
+    Bildgröße.
+  - Prüfen: `OPENLOCO_FORCE_PHASE=<0..1>` (0,45 Abend, 0,97 Morgen), `OPENLOCO_FORCE_WEATHER=rain|snow<0-9>`
+    (Ziffer = Schneehöhe), `OPENLOCO_LIGHTSHOT_WINDOW=routes|lines|search:<Text>|jump:<Text>` (mit
+    `OPENLOCO_LIGHTSHOT_TOWN`), `OPENLOCO_LIGHTSHOT_INDUSTRY=<Objektname>`, `OPENLOCO_LIGHTSHOT_SHORE=<n>` (n-t bestes Ufer mit Häusern),
+    `OPENLOCO_DRAW_TIME=1` (Zeit je Bild im Log, Marker `DRAW-TIME`).
+  Kurven-Abschneiden (14.12.2026): Auch mit dem HD-Rand flackerte die Busfront in Kurven
+  weiter (Nutzer). Ein Standbild-Clip (RTMASTER, Zug 28 in `HD-Review-Busse.SV5`) zeigte
+  in einem Bild die Front schräg abgeschnitten, und zwar genauso ohne HD (`OPENLOCO_HD=0`):
+  ein Fehler des Originals. Eine vorübergehende Ausgabe der Sortier-Box je Bild (wieder
+  entfernt) ergab: `kBoundingBoxFactorsByYaw` (0x005001B4) ist in der zweiten Hälfte
+  (Einträge 17-31, Fahrt auf dem Bildschirm nach unten/oben) viel kleiner als die
+  Spiegeleinträge 15-1, bei 22 z. B. 4×16 statt 16×16, bei 24 10×10 statt 18×18 Einheiten
+  (Bus, halfLength 54). Die Box endete vor der Front, das Straßenstück der Kachel davor
+  wurde nach dem Bus sortiert und übermalte die Nase. Ein Körper belegt bei Gier 16+k
+  dieselbe Fläche wie bei 16-k, darum wiederholt die zweite Hälfte jetzt die erste.
+  Kontrolle: derselbe Clip mit HD, nur Bild 68 ändert sich (Front jetzt ganz), die
+  Tunneleinfahrt bleibt unverändert. Nur Malreihenfolge, kein Spielzustand, keine
+  Netzwerkänderung.
 
 Präsentationsbilder und GIFs für die Seite der Spieler liegen außerhalb von Git unter
 `C:\OL\_lokal\testbilder\praesentation` (Abendstufe 6 – Stufe 8 ist für Bilder zu dunkel und
@@ -1220,6 +1486,48 @@ neuer). Ohne Selbsttest veröffentlicht (Wunsch des Nutzers); die Lichter sind r
 Darstellung, jeder Rechner zeichnet sie für sich.
 
 ---
+
+### 37. Beitritt auf schlechter Leitung: leere Welt, Absturz (v5.0, 30.12.2026, ohne Protokolländerung)
+
+Gefunden mit einem Selbsttest über eine absichtlich gestörte Leitung (`scripts\netzstoerung.py`:
+Pakete verloren, verzögert, vertauscht, doppelt). Client-Log: `NET-XFER: world arrived, 0 chunk(s)`
+im Sekundentakt, „Unable to load S5", danach Absturz im Titelmenü; der Host meldete nur einen
+Zeitablauf. **Ursache:** Die Welt kommt als Kopf (`RequestStateResponse`, Zahl der Stücke) und
+rund 400 Stücke. UDP hält keine Reihenfolge, und ein verlorenes Paket kommt erst nach einer
+Sekunde noch einmal. War ein Stück vor dem Kopf da, verglich der Client „1 Stück von 0", hielt die
+Welt für vollständig und lud einen leeren Spielstand. Kam der Kopf danach an, setzte er den
+Zähler auf 0 zurück, die früheren Stücke zählten nicht mehr mit, und der Beitritt hing für immer.
+Der Fehler steckt in allen Versionen seit v1.0 und trifft jede Leitung, auf der genau dieses eine
+Paket verloren geht oder überholt wird.
+
+**Behoben in `NetworkClient`:** Die Zähler werden beim *Anfragen* zurückgesetzt, nicht beim Kopf.
+`finishStateTransfer()` läuft nach dem Kopf und nach jedem Stück und tut erst etwas, wenn die Zahl
+bekannt ist und alle Stücke da sind; danach vergisst es die Übertragung, damit eine Wiederholung
+sie nicht noch einmal startet. Passt die Gesamtgröße nicht, fragt es neu an, statt Müll zu laden.
+Ein spät wiederholtes Ping setzt außerdem `_localTick` nicht mehr zurück (`std::max`).
+
+**Bewusst nicht gemacht:** alle Pakete in strenge Reihenfolge zwingen. Ein verlorenes Paket kommt
+nach 1000 ms (`kRedeliverTimeout`), so lange stünde dann das ganze Spiel. Befehle haben ihren Index
+und Tick und vertragen die Unordnung (`CMD-DROP`).
+
+**Zweiter Fund, `NetworkServer::onReceivePacket`:** Ein doppeltes `connect`-Paket (auf dem Weg
+verdoppelt oder wiederholt, weil die Bestätigung verloren ging) legte einen zweiten Client für
+dieselbe Adresse an, solange der Haupt-Thread den ersten noch nicht übernommen hatte. Jetzt geht
+es an die schon wartende Verbindung. Sperren in der Reihenfolge des Haupt-Threads: erst
+`_incomingConnectionsSync`, dann `_clientsSync`.
+
+Kleinere Funde derselben Durchsicht: Regengeräusch lief in der Pause weiter (`WeatherAudio.cpp`),
+Host und Client auf demselben Rechner schrieben dieselbe Hilfsdatei `autosave.tmp` (`S5.cpp`, jetzt
+Name des Spielstands + `.tmp`), „Alle auswählen" in der Linienansicht wählte auch Fahrzeuge, die
+dort nicht stehen (`RouteManager.cpp`), ein abgeschnittenes HD-Paket zeigte leere statt alter
+Bilder (`HdSprites.cpp`).
+
+**HD-Grafik an und aus:** `hd_world` ist ab v5.0 von Anfang an eingeschaltet, wirkt aber nur, wenn im
+Ordner `hd` neben der exe Pakete liegen (`HdSprites::packsInstalled`). Schalter im Auge-Menü.
+`dayNight` ist bei neuen Installationen ebenfalls an; vorhandene Einstellungen bleiben.
+
+**Dass v5.0 mit Netz 17 weiterspielt,** ist geprüft: v4.14, v5.0 mit und v5.0 ohne HD-Pakete rechnen
+8.000 und 40.000 Ticks auf zwei Karten zu Byte für Byte gleichen Spielständen (`simulate`).
 
 ## Funktionen, die dazugekommen sind
 
@@ -1398,9 +1706,7 @@ Darstellung, jeder Rechner zeichnet sie für sich.
   Streifen um einen fahrenden Zug der Schein von Laternen knapp außerhalb.
 
   Diagnose: `OPENLOCO_LIGHT_KINDS=<Bitmaske>` zeigt nur die Lichtarten mit
-  gesetztem Bit (Reihenfolge wie `Lights::Kind`: 1 Laterne, 2 Bahnsteig,
-  4 Flugfeld, 8 Hafen, 16 HQ, 32 Scheinwerfer, 64 Wagenfenster, 128/256
-  Signal rot/grün, 512 Bahnübergang, 1024 Hausfenster). Zusammen mit
+  gesetztem Bit (Bit n = n-ter Eintrag von `Lights::Kind` in `Lights.h`, Laterne = 1). Zusammen mit
   `OPENLOCO_FORCE_NIGHT=8` und einem Screenshot lässt sich jede Lichtart
   einzeln ansehen.
 
@@ -1418,7 +1724,8 @@ Darstellung, jeder Rechner zeichnet sie für sich.
   Fahrgästen oder Post (`CargoCategory::passengers/mail` der Hauptfracht)
   haben nachts erleuchtete Fenster; die Zugspitze (Position des
   `VehicleHead`, gemeldet beim Zeichnen des ersten Wagens) einen
-  Scheinwerfer, Flugzeuge ein weißes Licht. Der Lichtkern nimmt feste
+  Scheinwerfer, Flugzeuge ein weißes Licht (seit 27.12.2026 eigene
+  Positions- und Blinklichter, `addAircraftLamps`). Der Lichtkern nimmt feste
   Schattierungen (`Colour::white`/`yellow`, Stufe 9): die „nächste
   Palettenfarbe" zu Weiß war ein Blassgrün.
 
@@ -1921,6 +2228,13 @@ beide selbst beendet haben, vergleicht danach die beiden Spielstände mit dem
 eingebauten `openloco compare` und gibt eine Zusammenfassung aus. Rund
 17 000 Ticks sind ein Spieljahr.
 
+**Schlechte Leitung und verschiedene Einstellungen** (seit v5.0): `-Stoerung 8,90,60,3` schickt den
+Client über `scripts\netzstoerung.py` (8 % verloren, 90 bis 150 ms Verzug, 3 % doppelt, Pakete
+überholen sich). `-HostUmgebung` und `-ClientUmgebung` stellen beide Seiten verschieden ein, z. B.
+`'OPENLOCO_HD=1'` nur beim Host. Auf `127.0.0.1` allein geht nie ein Paket verloren: Abschnitt 37
+blieb deshalb bis v5.0 unentdeckt. Vor jedem Release einmal mit Störung laufen lassen.
+Unsichtbar und stumm mit `SDL_VIDEO_DRIVER=dummy`, `SDL_VIDEODRIVER=dummy`, `ALSOFT_DRIVERS=null`.
+
 **Ablauf.** Der Host steuert, der Client folgt. Abgesprochen wird über ganz
 normale Chatnachrichten (`SELFTEST <absender> <befehl>`), das
 Netzwerkprotokoll bleibt also unverändert. Zwischen zwei Schritten liegen
@@ -2003,6 +2317,11 @@ Befehl ausgeführt hat, bevor das Ergebnis geprüft wird.
    selbst lässt sich nicht prüfen, weil es bis zur Prüfung weitergefahren
    ist) und fährt (`replace-new-running`). Fehlen passende Fahrzeuge (die Einsteigerkarte
    hat keine Busse), entfallen die Fälle mit einer Logzeile.
+8a. **Mehrere Haltestellen abreißen** (seit 28.12.2026, nur Host): `stops-remove` nimmt bis zu drei
+   eigene reine Straßenhaltestellen und reißt sie über `Town::removeStops` ab, `stops-check` prüft,
+   dass sie weg sind (`stops-removed`). Der Endvergleich liegt hinter dem absichtlichen Desync samt neuer
+   Welt und kann das nicht belegen: Beim Client zählen die Zeilen `CMD-EXEC` (gleiches Ergebnis,
+   gleiche Elementzahl `els`) und dass bis zum absichtlichen Desync kein `NET-DESYNC` kam.
 9. **Absichtlicher Desync:** der Client zieht einmal heimlich eine Zufallszahl.
    Geprüft: Schnappschuss auf beiden Seiten, Auto-Resync beim Client, danach
    nicht mehr desynchron — und der Endstand muss trotzdem gleich sein.
@@ -2076,7 +2395,7 @@ lässt sich nur im Vergleich finden.
 | `EXPENSE-WARNING` | große Ausgabe (Grenzen in `openloco.yml`); bis v4.9 Rückfrage mit Antwort, seit v4.10 nur Hinweis (`notice shown`) |
 | `ORDER-OFFSET` | seit v4.10: Löschen/Hoch/Runter mit einem Offset, der keinen Auftrag mehr beginnt – abgelehnt, oder beim Löschen der Auftrag an anderer Stelle gefunden (`order moved from offset … to …`, Abschnitt 31) |
 | `LAMPTRACK:` | Werkzeug `--lamptrack`: Zahl der Modelle, gebaute Rundkurse, nicht gebaute mit Grund, Speicherort |
-| `LIGHTSHOT:` | Werkzeug `--lightshot`: verfolgter Zug, fertig mit Zahl der Bilder |
+| `LIGHTSHOT:` | Werkzeug `--lightshot`: verfolgter Zug, fertig mit Zahl der Bilder. Mit `OPENLOCO_LIGHTSHOT_MODEL` zusätzlich `LIGHTSHOT: candidate <id> <Modell> at x y z` für jedes Fahrzeug des Modells, damit man eines im Freien mit `OPENLOCO_LIGHTSHOT_TRAIN` festnageln kann; mit `OPENLOCO_LIGHTSHOT_COLOUR` `LIGHTSHOT: train <id> repainted in colour <n>` |
 | `LAMPS:` | Werkzeuge `--lampcalibrate` / `--lampcheck`: Zahl der Modelle und Prüfbögen, Ablageordner; beim Spielen: `vehicle-lights.yml` geladen (Zahl der Einträge) oder Lesefehler |
 | `NET-NAME` | Name, mit dem ein Client beitritt (Client: `joining as`, Host: `client #N joined as`) |
 | `SAVE-FAILED` | Spielstand konnte nicht geschrieben werden (z.B. keine Schreibrechte im Ordner); das Spiel zeigt „Speichern fehlgeschlagen" statt abzustürzen |
@@ -2087,7 +2406,8 @@ lässt sich nur im Vergleich finden.
 | `GHOST-STRAY` | verwaiste Vorschau gefunden, aber nicht sicher entfernbar (seit v4.0 nur noch Industrie, Typ 8) — Verdachtsfall für den nächsten Mismatch |
 | `MUSIC-IMPORT` | eine Datei über „Songs importieren" umgewandelt (`'Quelle' -> 'Ziel'`) oder mit Grund abgelehnt |
 | `CMD-DROP` | v4.12: ein Befehl kam an, der schon gelaufen ist oder schon in der Warteschlange steht – verspätete Wiederholung, wird verworfen. Einzelne sind harmlos, viele heißen Paketchaos |
-| `LIGHTS-CAP` | v4.14: in einem Bild gab es mehr Lichter als die Grenze (16384); die übrigen fehlten. Einmal pro Minute |
+| `LIGHTS-CAP` | v4.13: in einem Bild gab es mehr Lichter als die Grenze (16384); die übrigen fehlten. Einmal pro Minute |
+| `DRAW-TIME` | Nur mit `OPENLOCO_DRAW_TIME=1`: mittlere und längste Zeit je Bild der Hauptansicht, alle 100 ganzen Bilder |
 | `NET-BAD-PACKET` | v4.12: ein Weltdaten-Paket gab mehr Daten an, als hineinpassen – beschädigt, gekürzt verarbeitet |
 | `NET-DUP` | einmal pro Minute: so viele Pakete wurden als Duplikat verworfen. Einzelne sind normal (verlorene Bestätigung), Hunderte heißen, dass echte Pakete verloren gehen (Abschnitt 15). Zeigt auch den Teststart `OPENLOCO_NET_SEQ_START` |
 | `TOWN-LIST` | Städteliste importiert, verwendet (`using '…' with N town names`) oder unbrauchbar (mit Grund); beim Szenariostart `N scenario town(s) renamed with '…'` |
@@ -2101,7 +2421,7 @@ lässt sich nur im Vergleich finden.
 | `RESYNC-EXPORT` | Host: Welt an einen Client übergeben, mit `tick=`, `idx=`, `els=` (ohne Vorschauen), `money=` (Firma 0), `bytes=` |
 | `RESYNC-IMPORTED` | Client: dieselben Zahlen direkt nach dem Import. Gleicher Tick, andere Zahlen = Übertragung nicht treu |
 | `NET-MODS` | Mod-Abgleich vor der Übertragung: Liste angeboten, wie viele dem Client fehlen (Client nennt jede), oder „packed in full" ohne Abgleich |
-| `NET-XFER` | Client: Welt angekommen, Zahl der Stücke, Bytes und Dauer in ms seit der Anfrage |
+| `NET-XFER` | Client: Welt angekommen, Zahl der Stücke, Bytes und Dauer in ms seit der Anfrage. `chunk N arrived ahead of the header`: Stücke haben den Kopf überholt, seit v5.0 harmlos (Abschnitt 37). `world has X bytes instead of Y`: unvollständig, wird neu angefragt |
 | `NET-PACE` | viele Pakete warten auf das Sendefenster (alle 256 mehr eine Zeile); oder die Socket-Puffer ließen sich nicht vergrößern |
 | `MOD-INSTALL-FAILED` | eine mitgeschickte Mod wurde nicht installiert, mit Grund |
 | `MOD-JOIN-FAILED` | die Welt ließ sich nicht laden, je fehlendem Objekt eine Zeile mit Grund |
@@ -2119,6 +2439,7 @@ lässt sich nur im Vergleich finden.
 | `SHOWCASE:` | `--showcase`: Objekt ins Szenario aufgenommen (Nummer), wie viele Stücke wo gebaut wurden, Farbmaske und Farben je Zeile; oder warum nicht (nicht im Objektindex, Objektgrenze, kein freies Land) |
 | `UPNP:` | Portfreigabe des Hosts: angefragt, `router forwards UDP … to …`, `failed - Grund`, entfernt, im Menü umgeschaltet |
 | `HANG` / `HANG-STACK` / `HANG-END` | seit v4.7: der Hauptthread hat 10 s (dann 30, 120 s) keinen Durchlauf beendet; Phase (`tick`/`render`/`messages`/`simulate`), Tick und sein Stack mit Funktion und Quellzeile. `HANG-END`: er läuft wieder, mit Dauer (Abschnitt 29) |
+| `HANG-THREAD` | seit 09.12.2026 (experimentell): beim ersten `HANG`-Bericht jeder andere Thread des Prozesses, danach dessen `HANG-STACK` – zeigt, worauf der Hauptthread wartet (z. B. hängende Malthreads) |
 | `TILE-OOB-STACK` | seit v4.7: Stack zu `Attempted to get tile out of bounds!`, einmal je Schub, höchstens fünf pro Lauf (Abschnitt 29) |
 | `TICK-SLOW` | ein Teilschritt eines Ticks brauchte über 250 ms — zeigt Hänger mit Namen |
 | `CRASH` / `CRASH-STACK` | Stacktrace mit Funktion und Quellzeile, aufgelöst über die `OpenLoco.pdb` neben der exe; jede Zeile trägt zusätzlich `[exe+0x…]`, damit sich ein Stack ohne pdb nachträglich mit der pdb des Releases auflösen lässt |
@@ -2183,6 +2504,10 @@ src/OpenLoco/src/Paint/PaintSignal.cpp               rote/grüne Signallichter; 
 src/OpenLoco/src/Paint/PaintRoad.cpp, PaintStation.cpp, PaintBuilding.cpp  melden Laternen, Stationen, HQ als Lichtquelle
 src/OpenLoco/src/Graphics/DayNight.cpp/.h            Tag und Nacht (Nachttabellen, Tageszeit, OPENLOCO_FORCE_NIGHT)
 src/OpenLoco/src/Ui/Windows/ToolbarTopCommon.cpp     Schalter „Tag und Nacht" im Ansichts-Menü
+src/OpenLoco/src/Graphics/HdSprites.cpp/.h          HD-Welt; entityMargin() für Rand um Fahrzeuge (14.12.2026)
+src/OpenLoco/src/Paint/PaintEntity.cpp, ViewportManager.cpp  malen/erneuern den HD-Rand mit
+src/OpenLoco/src/Vehicles/VehicleDraw.cpp           inlineLeftOverhang: Busse in Listen nicht abgeschnitten
+src/OpenLoco/src/Paint/PaintVehicle.cpp              kBoundingBoxFactorsByYaw 17-31 gespiegelt: kein Abschneiden in Kurven
 src/OpenLoco/src/Showcase.cpp/.h                     Gebäude-Schaukasten (--showcase), Aufruf in OpenLoco.cpp
 src/OpenLoco/src/Ui/Windows/ActivityWindow.cpp       Bilanz mit festen Textfarben
 src/OpenLoco/src/Ui/PixelIcons.cpp/.h                Pixel-Symbole (Palette, Zeichnen, Netzwerk-Menü), aus ToolbarTop.cpp herausgelöst

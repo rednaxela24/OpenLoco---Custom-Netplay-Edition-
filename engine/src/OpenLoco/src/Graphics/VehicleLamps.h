@@ -44,12 +44,35 @@ namespace OpenLoco::VehicleLamps
         End back;
     };
 
+    // The lamps of an aircraft, from the point its picture is drawn at: forward, to the side, up.
+    struct Aircraft
+    {
+        float tipForward = 0, tipSide = 0, tipUp = 0; // wing tips
+        float tailForward = 0, tailUp = 0;
+        float topForward = 0, topUp = 0;   // red beacon on the fuselage
+        float noseForward = 0, noseUp = 0; // landing light
+        int shift = 0;                     // some originals are drawn beside their reference point (pixels)
+        bool strobes = false;              // white flashes, from the jet age on
+        bool valid = false;
+    };
+
+    // The destination board on the front of a bus: its middle, from the point the picture is drawn at,
+    // and its size (Gfx::Hd::SignBoard).
+    struct Sign
+    {
+        float forward = 0, up = 0;
+        float width = 0, height = 0;
+        bool valid = false;
+    };
+
     constexpr int kMaxBodies = 4;
 
     struct Model
     {
         Layout layout = Layout::pair;
         Body bodies[kMaxBodies]{};
+        Aircraft air{};
+        Sign sign{};
     };
 
     // A lamp relative to the body pivot: along the car towards the end it sits on, to the side,
