@@ -2,214 +2,146 @@
 
 # OpenLoco Netplay Edition
 
-**Locomotion zu zweit: online in derselben Welt, mit einer gemeinsamen Firma.**
+**Chris Sawyer's Locomotion, online, with a friend. One world, one company, one bank account.**
 
 https://github.com/user-attachments/assets/5ab1aa7f-13fa-4612-b497-794be6afe8d0
 
-**[Trailer in voller Auflösung](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
-**[Version 5.0 herunterladen](../../releases/latest)** ·
-[Was ist neu?](CHANGELOG.md) ·
-[Losspielen](#herunterladen-und-losspielen)
+**[Download version 5.1](../../releases/latest)** ·
+[Trailer in full resolution](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4) ·
+[Get started](#get-started) ·
+[What's new](CHANGELOG.md) ·
+[Deutsch](README.de.md)
 
 </div>
 
-Die OpenLoco Netplay Edition ist [OpenLoco](https://github.com/OpenLoco/OpenLoco) mit einem
-Mehrspielermodus für zwei Spieler und einer Reihe von Werkzeugen, die beim gemeinsamen Spielen
-entstanden sind. Dazu kommen Tag und Nacht, Wetter und, wer mag, eine neu gezeichnete
-Grafik. Ihr spielt zusammen in derselben Welt, mit einer gemeinsamen Firma und einer
-gemeinsamen Kasse. Das Spielgefühl ist das von Locomotion geblieben.
+OpenLoco Netplay Edition is a fan-made version of [OpenLoco](https://github.com/OpenLoco/OpenLoco), the open
+source remake of *Chris Sawyer's Locomotion*, with a working multiplayer mode for two players. You build in the
+same world at the same time and share one company. Day and night, weather, a few tools for big networks and
+optional redrawn graphics come on top. It is free, and it still plays like Locomotion.
 
-> **English:** OpenLoco with online multiplayer for two players who share one company. Also day and
-> night, weather, and optional graphics redrawn at twice the resolution. The game is available in English.
-> [Download the zip](../../releases/latest), extract all of it and run `OpenLoco.exe`; a short English
-> `README.txt` is inside. You need the original *Chris Sawyer's Locomotion*.
+> **Only want the multiplayer?** [OpenLoco Multiplayer](https://github.com/rednaxela24/OpenLoco-Multiplayer) is
+> plain OpenLoco plus the two-player mode, with nothing else changed.
 
-## Zu zweit spielen
+## Play together
 
-![Der Host baut ein Gleis Stück für Stück, beim Mitspieler erscheint jedes Stück im selben Moment](docs/bilder/bauen-live.gif)
+![Two screens side by side: the host lays track from the left, the guest from the right, they meet in the middle and the first train runs over the new line on both screens](docs/bilder/build-together.webp)
 
-*Links baut der Host mit dem Gleisbau-Werkzeug, rechts schaut der Mitspieler zu. Jedes Stück
-erscheint bei beiden im selben Moment, und die Kosten gehen von derselben Kasse ab.*
+*Left the host, right the guest. Both lay track towards each other, and every piece appears on both screens at
+the same moment.*
 
-Im Mehrspielermodus baut ihr beide gleichzeitig. Einer zieht die Strecke zum Bergwerk,
-während der andere in der Stadt Busse einsetzt oder die Fahrpläne aufräumt. Niemand muss
-etwas freigeben, und jede Ausgabe geht von derselben Kasse ab. Damit trotzdem keiner den
-Überblick verliert, steht kurz unten links im Bild, was der andere gerade gekauft oder
-verkauft hat, und die Bilanz pro Spieler zeigt, wer wie viel ausgegeben hat.
+One of you connects the coal mine while the other sets up buses in town or cleans up the timetables. Nobody has
+to approve anything, and every purchase comes out of the same account.
 
-- Eine gemeinsame Firma mit einer gemeinsamen Kasse
-- Gleichzeitiges Bauen und Verwalten der Spielwelt
-- Gemeinsames Vorspulen, ohne dass einer davonläuft
-- Chat mit Nachrichtenverlauf
-- Karten-Pings und ein Knopf, der zum Mitspieler springt
-- Bilanz pro Spieler und ein kurzer Hinweis, wenn eine große Ausgabe ansteht
-- Automatische Erkennung und Behebung von Desynchronisierungen
-- Automatisches Speichern während des Netzwerkspiels
-- Eine Meldung, wenn die Verbindung abbricht oder einer das Spiel verlässt
+- One shared company and one shared bank account
+- Build, buy and manage at the same time
+- Fast forward together, nobody runs ahead
+- Chat with history (**F1**) and map pings (**middle mouse button**)
+- A button that takes you to the spot the other player is looking at
+- A balance per player, so you both know where the money went
+- Autosave during network games, and a message when someone leaves
 
-![Das Fenster „Bilanz pro Spieler“ mit den Ausgaben beider Spieler und den letzten Aktivitäten](docs/bilder/bilanz-pro-spieler.png)
+<img src="docs/bilder/ping-en.png" width="480" alt="A map ping from the other player: a yellow pin next to the track and a note at the top of the screen">
 
-### Chat und Ping
+### Made for real internet connections
 
-Eine Nachricht schreibt ihr mit **F1** oder über das Kartenmenü unten rechts in der
-Zeitleiste. Sie erscheint beim anderen eine halbe Minute lang oben in der Bildmitte, und der
-Chat-Verlauf hebt die letzten Nachrichten auf.
+Both computers calculate the whole world, and only your actions travel over the network. That is quick, but it
+only works if both worlds stay exactly the same. A lot of work went into that:
 
-![Das Eingabefeld für eine Chat-Nachricht](docs/bilder/chat-eingabe.png)
+- **The host's rules count for both.** Breakdowns, computer companies, town growth and other settings that change
+  the simulation come from the host.
+- **Bad lines are fine.** We test with 8 % packet loss, up to 150 ms delay and duplicated packets.
+- **If the worlds ever differ,** the game notices within about a second and fetches a fresh copy from the host.
 
-Wenn ihr etwas zeigen wollt, klickt mit der **mittleren Maustaste** auf die Karte (oder
-**Strg + Linksklick**). Die Stelle bekommt bei beiden eine Stecknadel, gelb für den Ping des
-Mitspielers und weiß für den eigenen. Mit „Zum letzten Ping springen“ fährt die Kamera direkt
-dorthin, und „Zum Mitspieler springen“ zeigt dir, wo der andere gerade hinschaut.
+## What else is in it
 
-<img src="docs/bilder/ping.png" width="480" alt="Ein Karten-Ping beim Mitspieler: die gelbe Stecknadel am Gleis und der Hinweis oben">
+### Day turns into night
 
-## Neu in Version 5.0
+![The same town from afternoon to night: the light turns golden, then blue, and the windows light up one by one](docs/bilder/tag-nacht.webp)
 
-### Stabiler zu zweit
+In the evening, windows light up one by one in houses, trains and buses. Headlights shine on the track, street
+lamps are reflected in the water, and in the morning the light turns pink before the day begins.
 
-- **Gleiche Regeln für beide:** Pannen, KI-Firmen, Stadtwachstum und weitere Spielregeln gibt jetzt der
-  Host vor. Bisher genügte ein Häkchen Unterschied in den Optionen, und die Welten liefen auseinander.
-- **Schlechte Leitung:** Verlorene oder vertauschte Pakete lassen den Beitritt nicht mehr abstürzen.
+### Rain and snow
 
-### Aus Tag wird Nacht
+![The same refinery by day, at night and in winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
 
-![Dieselbe Stadt vom Nachmittag bis in die Nacht: Das Licht wird golden, dann blau, und die Fenster gehen nach und nach an](docs/bilder/tag-nacht.webp)
+Rain makes the roads wet, and you can hear it. Snow settles on roofs, trees and fields and melts in spring. Both
+players see the same weather.
 
-Abends wird das Licht golden, dann gehen in Häusern, Zügen und Bussen die Fenster einzeln an.
-Scheinwerfer leuchten auf die Strecke, Laternen spiegeln sich im Wasser, Flugzeuge blinken, und
-am Morgen wird das Licht rosa, bevor der Tag beginnt.
+### Optional: everything redrawn at twice the resolution
 
-### Regen und Schnee
-
-![Dieselbe Raffinerie am Tag, bei Nacht und im Winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
-
-Regen macht die Straßen nass, und man hört ihn. Schnee bleibt auf Dächern, Bäumen und Feldern
-liegen und taut im Frühling wieder. Beide Spieler sehen dasselbe Wetter.
-
-### Wer mag: alles neu gezeichnet, doppelt so fein
-
-165 Fahrzeuge, 76 Gebäude, 39 Bäume und 22 Industrien, dazu Brücken, Bahnhöfe, Flughäfen, Häfen,
-Straßen und der Boden. Auch alte Spielstände lassen sich damit spielen.
+The game starts with the original graphics you know. If you like, switch to the redrawn set in the options at any
+time: 165 vehicles, 76 buildings, 39 trees and 22 industries, plus bridges, stations, airports, harbours and the
+ground. Each player decides for themselves, and old saves work with both.
 
 | | | |
 |:---:|:---:|:---:|
-| ![Eine Ölplattform mit Bohrtürmen und Kränen](docs/bilder/neu-bohrinsel.webp) | ![Ein Hafen mit einem Luftkissenboot](docs/bilder/neu-hafen.webp) | ![Ein Zug in Firmenfarben auf einem Viadukt](docs/bilder/neu-viadukt.webp) |
-| Ölplattform | Hafen | Viadukt |
-| ![Zwei Windmühlen aus Stein](docs/bilder/neu-muehle.webp) | ![Ein Stahlwerk mit Hochöfen](docs/bilder/neu-stahlwerk.webp) | ![Backsteinhäuser neben einer Brauerei](docs/bilder/neu-altstadt.webp) |
-| Windmühlen | Stahlwerk | Altstadt |
+| ![An oil platform with derricks and cranes](docs/bilder/neu-bohrinsel.webp) | ![A harbour with a hovercraft](docs/bilder/neu-hafen.webp) | ![A train in company colours on a viaduct](docs/bilder/neu-viadukt.webp) |
+| Oil platform | Harbour | Viaduct |
+| ![Two stone windmills](docs/bilder/neu-muehle.webp) | ![A steelworks with blast furnaces](docs/bilder/neu-stahlwerk.webp) | ![Brick houses next to a brewery](docs/bilder/neu-altstadt.webp) |
+| Windmills | Steelworks | Old town |
 
-Das Spiel startet mit der alten Grafik, die neue ist schon dabei. In den Optionen wechselt ihr
-jederzeit zwischen „Original“ und „HD“, und jeder Spieler entscheidet das für sich.
+### Less clicking, more building
 
-### Weniger klicken, mehr bauen
+![The route manager: all buses with orders and profit in one list](docs/bilder/routen-manager.webp)
 
-![Der Routen-Manager: alle Busse mit Fahrplan und Gewinn in einer Liste](docs/bilder/routen-manager.webp)
+- **Route manager:** all vehicles of one kind with their orders and profit. Copy a route to many vehicles or
+  delete several at once.
+- **Search with Ctrl+F:** find towns, stops, industries and your own vehicles, and jump there.
+- **Renew vehicles:** replace a vehicle with a newer model and keep its orders and colours.
+- **Cinema mode with F11:** the toolbars disappear and the camera rides along with a vehicle.
+- **Headquarters with benefits:** five levels that make building cheaper in its town and pay more for cargo.
+- **Loans by amount, your own music, your own town names,** and moving the map with W A S D.
 
-- **Suche mit Strg+F:** Städte, Haltestellen, Industrien und eigene Fahrzeuge finden und hinspringen.
-- **Gewinn je Linie:** Der Routen-Manager fasst Fahrzeuge mit denselben Halten zusammen.
-- **Haltestellen je Stadt:** Alle in einer Liste, mehrere auf einmal abreißen.
-- **Kinomodus mit F11:** Die Leisten verschwinden, und die Kamera fährt mit einem Fahrzeug mit.
+## Get started
 
-## Was sonst noch dazugekommen ist
+You need Windows 10 or 11 (64 bit) and the original *Chris Sawyer's Locomotion*, for example from
+[Steam](https://store.steampowered.com/app/356430/) or
+[GOG](https://www.gog.com/game/chris_sawyers_locomotion). It only has to be installed, you never start it.
 
-Neben dem Mehrspieler haben wir das Spiel an den Stellen erweitert, die uns beim
-gemeinsamen Spielen gefehlt haben:
+1. **Download and extract.** Get the zip from [Releases](../../releases/latest), extract all of it and run
+   `OpenLoco.exe`. On the first start the game may ask for the folder of the original. Windows may warn about an
+   unknown publisher, because the program is not signed: "More info", then "Run anyway".
+2. **Prepare the connection.** The easiest way is a shared VPN such as [Radmin VPN](https://www.radmin-vpn.com/) or
+   [Tailscale](https://tailscale.com/). Without one, the host needs **UDP port 11754** open. The game can ask the
+   router to do that (map menu at the bottom right, "Open router port (UPnP)").
+3. **Host:** start or load a game, click the disk icon at the top left and choose **"Start Server"**.
+4. **Guest:** click **"Multiplayer Mode"** on the title screen and enter the host's address. A few seconds later
+   you are in the same world.
 
-- **Routen-Manager:** Alle Fahrzeuge einer Art mit ihren Fahrplänen auf einen Blick. Routen
-  lassen sich gesammelt löschen oder von einem Fahrzeug auf viele übertragen.
-- **Fahrzeuge erneuern:** Ein Fahrzeug durch ein neueres Modell ersetzen und dabei Fahrplan
-  und Farbe behalten, einen Fahrplan von einem anderen Fahrzeug übernehmen oder ein
-  Fahrzeug ohne Route klonen.
-- **Hauptquartier mit Vorteilen:** Fünf Stufen, die in seiner Stadt das Bauen günstiger
-  machen, mehr für Fracht bringen und ab Stufe 4 die Stadt schneller wachsen lassen. Dafür
-  kostet es Geld und Unterhalt.
-- **Kredit per Betrag:** Aufnehmen und tilgen mit einem eingetippten Betrag, und das Spiel
-  zeigt, wie viel die Bank höchstens gibt.
-- **Eigene Musik und echte Städtenamen:** Songs direkt im Spiel importieren, und Städte nach
-  einer Liste benennen, etwa nach Orten aus Nordrhein-Westfalen oder einer eigenen Datei.
-- **Kleinigkeiten:** Ein eigener Knopf für Bahnhöfe und Haltestellen, Karte mit W A S D
-  bewegen, Router-Port per UPnP öffnen und Lebensmittelfabriken als Ketten mit eigenem Namen.
+Both players need the **same version**. It is shown at the bottom left of the title screen.
 
-## Wie das unter der Haube funktioniert
+![The title screen with the version at the bottom left and "Multiplayer Mode" below the four icons](docs/bilder/title-screen.png)
 
-Beide Rechner berechnen die komplette Spielwelt selbst. Über das Netz gehen nur die Aktionen
-der Spieler, also zum Beispiel „baue hier ein Gleis“ oder „kaufe diese Lok“. Beide Seiten
-führen dieselben Aktionen im selben Moment aus und kommen so zum selben Ergebnis.
+The full manual, with all functions and help for connection problems, is in every download as `README.txt`.
 
-Weichen die beiden Welten trotzdem einmal voneinander ab, merkt das Spiel das nach etwa einer
-Sekunde. Neben dem Datum erscheint dann ein rotes „DESYNC“, und der Mitspieler holt sich
-automatisch eine frische Kopie der Welt vom Host. Nach einer kurzen Pause geht es weiter.
+## How it came about
 
-## Herunterladen und losspielen
+Hi, I'm Alexander, and I have been a big Locomotion fan for years. A stable multiplayer mode has been on many
+wish lists for a long time, and OpenLoco already contained a first experimental network part. It was not enough
+to actually play, because the two worlds drifted apart after a short while. After waiting for about two years, I
+started on it myself.
 
-Die fertigen Builds für Windows 10 und 11 (64 Bit) liegen unter [**Releases**](../../releases).
-Beide Spieler brauchen **dieselbe Version**. Welche ihr habt, steht unten links im
-Titelbildschirm.
+To be honest: my own programming skills would not have taken me far. I built this together with Claude Code, so a
+large part of the code is AI generated, and the redrawn graphics come from AI-written scripts and 3D models. Behind
+it are countless evenings of testing over the internet. Every desync we found was traced back to its cause, and many of the
+features above started as a wish on one of those evenings.
 
-Dazu braucht jeder die Originaldaten von *Chris Sawyer's Locomotion*, zum Beispiel von
-[Steam](https://store.steampowered.com/app/356430/) oder
-[GOG](https://www.gog.com/game/chris_sawyers_locomotion). Locomotion muss nur installiert
-sein, gestartet wird es nie. OpenLoco holt sich daraus Klänge, Karten und alles, was nicht neu gezeichnet ist.
+**Found a bug, or want to tell me how your game went?** [Open an issue](../../issues), in English or German.
+If something went wrong in a network game, "Export all logs" in the map menu creates the files that help most.
 
-Die ausführliche Anleitung zu allen Funktionen, zur Verbindung und zur Fehlersuche liegt
-jedem Download als `LIESMICH.txt` bei. Die Kurzfassung:
+## Building from source
 
-**1. Entpacken und starten.** Die Zip mit „Alle extrahieren“ entpacken und `OpenLoco.exe`
-starten. Beim ersten Start fragt das Spiel nach dem Ordner, in dem Locomotion installiert ist.
+See [docs/BUILDING.md](docs/BUILDING.md).
 
-![Der Titelbildschirm mit der Version unten links und dem Knopf „Mehrspieler-Modus“ unter den vier Symbolen](docs/bilder/titelbildschirm.png)
+## Licence and thanks
 
-**2. Verbindung vorbereiten.** Der Host braucht eine Adresse, unter der der Mitspieler ihn
-erreicht. Am einfachsten ist ein gemeinsames VPN wie [Radmin VPN](https://www.radmin-vpn.com/):
-beide treten demselben Netzwerk bei, und der Host gibt seine Radmin-Adresse weiter. Ohne VPN
-braucht der Host den **UDP-Port 11754** offen und nennt dem Mitspieler seine öffentliche
-IPv4-Adresse. Den Port kann das Spiel per UPnP selbst im Router öffnen (Kartenmenü unten
-rechts, „Router-Port öffnen“), wenn der Router das erlaubt.
+OpenLoco Netplay Edition is released under the [MIT licence](LICENSE), including the multiplayer mode and all
+additions.
 
-**3. Host: Server starten.** Ein Spiel starten oder einen Spielstand laden, dann oben links auf
-das Disketten-Symbol klicken und **„Starte Server“** wählen. Fragt die Windows-Firewall nach,
-den Zugriff erlauben. Am besten startet der Host den Server, bevor gebaut wird: Dann bekommt
-die gemeinsame Firma das anderthalbfache Startguthaben.
+By far the largest part of the code comes from the **OpenLoco team**, who have been rebuilding Locomotion function
+by function since 2018. Without their work this project would not exist. Thank you! Everyone who contributed is
+listed in [engine/CONTRIBUTORS.md](engine/CONTRIBUTORS.md).
 
-![Das Disketten-Menü mit „Starte Server“](docs/bilder/menue-starte-server.png)
-
-**4. Mitspieler: beitreten.** Im Titelbildschirm auf **„Mehrspieler-Modus“** klicken, die
-Adresse des Hosts eingeben und mit Enter bestätigen. Nach ein paar Sekunden ist die Welt
-geladen, und ihr spielt zusammen.
-
-Wer lieber mit der Kommandozeile arbeitet:
-
-```
-OpenLoco.exe host "C:\Pfad\zum\Spielstand.SV5"
-OpenLoco.exe join 26.123.45.67
-```
-
-## Wie es entstanden ist
-
-Moin, ich bin Alexander und seit Jahren großer Locomotion-Fan. Ein stabiler Mehrspieler steht
-bei OpenLoco schon lange auf der Wunschliste, und im Code steckte bereits ein erster,
-experimenteller Netzwerkteil. Zum Spielen reichte der aber nicht,
-weil die beiden Welten nach kurzer Zeit auseinanderliefen. Nach rund zwei Jahren Warten habe
-ich es selbst angefangen.
-
-Ganz ehrlich: Mit meinen eigenen Programmierkenntnissen bin ich nicht weit gekommen. Fertig
-gebaut habe ich es zusammen mit Claude Code, ein großer Teil des Codes ist also KI-generiert.
-Dahinter stecken aber unzählige Testabende über das Internet. Jeder Desync, den wir gefunden
-haben, wurde bis zu seiner Ursache verfolgt, und vieles von dem, was oben steht, ist an
-genau diesen Abenden als Wunsch entstanden.
-
-## Lizenz und Dank
-
-Die OpenLoco Netplay Edition steht vollständig unter der [MIT-Lizenz](LICENSE), auch der
-Mehrspielermodus und die Erweiterungen. Du darfst sie benutzen, verändern und weitergeben,
-solange der Lizenztext dabei bleibt.
-
-Der allergrößte Teil des Codes stammt vom **OpenLoco-Team**, das Locomotion seit 2018 Funktion
-für Funktion nachgebaut und daraus ein eigenständiges, quelloffenes Spiel gemacht hat. Ohne
-diese Arbeit gäbe es dieses Projekt nicht. Danke dafür! Wer alles mitgewirkt hat, steht in
-[engine/CONTRIBUTORS.md](engine/CONTRIBUTORS.md).
-
-Die OpenLoco Netplay Edition ist ein unabhängiges Community-Projekt und kein offizieller Teil
-von OpenLoco. *Chris Sawyer's Locomotion* ist ein Spiel von Chris Sawyer; die Originaldaten
-gehören nicht zu diesem Projekt und müssen gekauft werden.
+This is an independent community project and not an official part of OpenLoco. *Chris Sawyer's Locomotion* is a game
+by Chris Sawyer. The original game data is not included and has to be bought.

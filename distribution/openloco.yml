@@ -1,25 +1,26 @@
 # ============================================================
-# OpenLoco - vollstaendige Konfiguration (Referenz)
+# OpenLoco - complete configuration (reference)
 # ============================================================
 #
-# Das ist eine komplette openloco.yml mit allen Schluesseln, die dieser
-# Build kennt, auf Standardwerten. Die Datei, die das Spiel tatsaechlich
-# liest, liegt hier:
+# This is a full openloco.yml with every key this build knows,
+# set to its default value. The file the game actually reads is
+# here:
 #
-#     %AppData%\Roaming\OpenLoco\openloco.yml
+#     %AppData%\OpenLoco\openloco.yml
 #
-# Sie wird beim ersten Start automatisch angelegt und bei jedem Beenden
-# neu geschrieben. Wer will, kann diese Datei dorthin kopieren und dann
-# nur noch loco_install_path eintragen.
+# It is created on the first start and rewritten every time the
+# game closes. If you like, copy this file there and then only
+# fill in loco_install_path.
 #
-# Fuer den Mehrspieler sind zwei Werte relevant:
+# Two values matter for multiplayer:
 #
-#   network.enabled        muss true sein, sonst fehlt der
-#                          Mehrspieler-Knopf im Titelbildschirm
-#   networkDesyncTrace     nur zur Fehlersuche, siehe ganz unten
+#   network.enabled        must be true, otherwise there is no
+#                          multiplayer button on the title screen
+#   networkDesyncTrace     for debugging only, see near the end
 #
-# KI-Firmen, Pannen und die uebrigen Spielregeln gibt seit v5.0 der Host
-# vor. Die eigenen Werte gelten wieder, sobald man allein spielt.
+# Since v5.0 the host sets computer companies, breakdowns and the
+# other game rules. Your own values apply again as soon as you play
+# alone.
 #
 # ============================================================
 
@@ -76,7 +77,7 @@ audio:
     getMeToGladstoneBay: false
     sandyTrackBlues: false
     locomotionTitle: false
-# Ohne enabled: true gibt es keinen Mehrspieler-Knopf im Titelbildschirm.
+# Without enabled: true there is no multiplayer button on the title screen.
 network:
   enabled: true
 loco_install_path: ""
@@ -116,11 +117,12 @@ zoom_to_cursor: true
 autosave_amount: 12
 autosave_frequency: 1
 exportObjectsWithSaves: true
-# Im Netzwerkspiel gilt der Wert des Hosts.
+# In a network game the host's value counts.
 breakdowns_disabled: false
 buildLockedVehicles: false
 cheats_menu_enabled: false
-# false = KI-Firmen spielen mit. Im Netzwerkspiel gilt der Wert des Hosts.
+# false = computer companies take part. In a network game the host's value
+# counts.
 companyAIDisabled: false
 disableVehicleLoadPenaltyCheat: false
 displayLockedVehicles: false
@@ -193,35 +195,38 @@ shortcuts:
   gameSpeedExtraFastForward: ""
   openDebugWindow: F10
 scenarioSelectedTab: 0
-# Nur zur Fehlersuche. Schreibt eine Zeile pro Tick, bremst das Spiel
-# spuerbar und blaeht die Logs auf hunderttausende Zeilen auf.
+# For debugging only. Writes one line per tick, slows the game down
+# noticeably and bloats the logs to hundreds of thousands of lines.
 networkDesyncTrace: false
-# --- Mehrspieler-Komfort (gilt nur im Netzwerkspiel) ---
-# Rueckfrage vor grossen Ausgaben - ihr zahlt beide aus derselben Kasse.
-# Einzelner Befehl ab diesem Betrag, bzw. eigene Ausgaben im Spielmonat ab
-# diesem Betrag (die Monatsgrenze fragt nur einmal pro Monat). 0 = aus.
+# --- Multiplayer conveniences (network games only) ---
+# Asks before large spending, as you both pay from the same funds.
+# A single command from this amount, or your own spending in a game month
+# from this amount (the monthly limit only asks once a month). 0 = off.
 mpExpenseWarningSingle: 30000
 mpExpenseWarningMonthly: 50000
-# Nach einem erkannten Desync holt sich der Mitspieler selbst die Welt neu.
+# After a detected desync the second player fetches the world again
+# automatically.
 mpAutoResync: true
-# Nur Host: den Router per UPnP bitten, UDP 11754 weiterzuleiten. Ueber ein VPN
-# (Radmin) unnoetig. Auch im Spiel: Kartenmenue -> "Router-Port oeffnen (UPnP)".
+# Host only: ask the router via UPnP to forward UDP 11754. Not needed over a
+# VPN (Radmin). Also in the game: map menu -> "Open router port (UPnP)".
 mpUpnp: false
-# Neue Grafik (rein optisch, jeder fuer sich). Auch in den Optionen, zweiter
-# Reiter: "Grafik" (true = HD, false = Original). Die Bilder liegen im Ordner
-# "hd" neben der openloco.exe.
+# New graphics (looks only, each player decides). Also in the options, second
+# tab: "Graphics" (true = HD, false = original). The pictures are in the "hd"
+# folder next to openloco.exe.
 hd_world: false
-# Tag und Nacht (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
+# Day and night (looks only, each player decides). Also in the view menu.
 dayNight: true
-# Laenge eines Tag-Nacht-Zyklus in Spieltagen.
+# Length of one day and night cycle in game days.
 dayNightCycleDays: 30
-# Ab und zu Regen und Schnee (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
+# Rain and snow now and then (looks only, each player decides). Also in the
+# view menu.
 weather: true
-# Beim Rauszoomen keine uebereinanderliegenden Stationsnamen; einfache Haltestellen
-# zeigen ihren Namen nur unter der Maus. Im Ansichts-Menue umgekehrt benannt:
-# "Alle Haltestellen auch beim Rauszoomen" (angehakt = false).
+# No overlapping station names when zoomed out. Simple stops only show their
+# name under the mouse. The view menu names it the other way round:
+# "All stops when zoomed out" (ticked = false).
 stationNamesTidy: true
-# Weiche Uebergaenge zwischen hellen und dunklen Haengen.
+# Smooth transitions between light and dark slopes.
 smoothLand: true
-# Automatisch speichern alle so viele Minuten Echtzeit (statt jeden Spielmonat).
+# Save automatically every this many minutes of real time (instead of every
+# game month).
 mpAutosaveMinutes: 5

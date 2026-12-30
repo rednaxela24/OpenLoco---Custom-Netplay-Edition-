@@ -1,17 +1,27 @@
-# Änderungsverlauf
+# Changelog
 
-Neueste Einträge oben. Ein Eintrag pro inhaltlicher Änderung, mit dem Grund,
-nicht nur der Maßnahme. Neue Einträge kommen unter **Unveröffentlicht** —
-`release.ps1` macht daraus beim nächsten Release dessen Notizen und benennt
-den Abschnitt in die Versionsnummer um.
+Newest version first. The notes are in English from version 5.1 on; everything up to 5.0 is in German.
 
-## Unveröffentlicht
+## Unreleased
 
-- **Grafik wählen: „Original“ oder „HD (neu gezeichnet)“.** In den Optionen, Reiter „Rendering“, steht jetzt ganz
-  oben eine Auswahl statt eines Häkchens. So sieht jeder, dass es beide gibt und keine Pflicht ist. Der Wechsel
-  wirkt sofort, ohne Neustart.
-- **Das Spiel startet mit der alten Grafik.** Hauptsache ist der Mehrspieler, die neue Grafik ist ein Angebot. Wer in
-  5.0 schon mit HD gespielt hat, behält HD.
+**Multiplayer first: one desync less, and the game looks like Locomotion again.** Please update both computers.
+5.1 still plays with 5.0 (network version 17), but the desync below is only gone when both of you have 5.1. Old
+saves load as always.
+
+- **Desync with computer companies fixed.** Before you build something, your computer asks its own world whether
+  that is possible and what it costs. If the spot was on a route a computer company had planned, that question
+  alone made the company drop its plan, but only on your computer. Some time later the two worlds were different.
+  Now only a real build has that effect, on both computers at the same moment.
+- **Original or HD:** Options, second tab ("Rendering"), "Graphics". You can switch at any time without a restart,
+  and each player decides for themselves. If you already played 5.0 with HD, it stays on.
+- **English manual:** `README.txt` in the download now covers everything. The German one is still `LIESMICH.txt`.
+
+New here? Download the zip below, extract all of it and run
+`OpenLoco.exe`. You need the original *Chris Sawyer's Locomotion*, and both players need the same version.
+
+*Deutsch: Ein Desync ist behoben, der beim Bauen in der Nähe von KI-Firmen auftreten konnte. Bitte beide
+aktualisieren. Das Spiel startet jetzt mit der alten Grafik, die neue lässt sich in den Optionen wählen („Rendering“ →
+„Grafik“). Wer schon mit HD gespielt hat, behält HD. Die Anleitung gibt es jetzt auch vollständig auf Englisch.*
 
 ## v5.0 - 2026-12-30
 

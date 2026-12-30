@@ -21,14 +21,14 @@ Installation
    oeffnet sich ein Fenster, in dem man den Locomotion-Ordner auswaehlt.
    Das ist alles - der Mehrspieler-Knopf ist ab Version 3.2 von Anfang an da.
 
-   Wer Einstellungen aendern will: %AppData%\Roaming\OpenLoco\openloco.yml.
+   Wer Einstellungen aendern will: %AppData%\OpenLoco\openloco.yml.
    Eine vollstaendige, kommentierte Fassung liegt in SETUP\openloco.yml.
 
 WICHTIG - sonst gibt es sofort einen Desync
 -------------------------------------------
 Alle Mitspieler brauchen exakt dieselbe openloco.exe. Unterschiedliche
 Versionen werden beim Verbinden abgelehnt. Welche Version laeuft, steht im
-Titelbildschirm unten links, z.B. "Multiplayer v4.0 (Netz 8)" - vor dem
+Titelbildschirm unten links, z.B. "Multiplayer v5.1 (network 17)" - vor dem
 Spielen kurz vergleichen. Entscheidend ist die Zahl in Klammern: Nur gleiche
 Netzwerkversionen koennen zusammen spielen (v3.4 hatte Netz 3, v3.5 und
 v3.6 Netz 4, v3.7 Netz 5, v3.8 Netz 6, v3.9 Netz 7, v4.0 bis v4.4 Netz 8, v4.5 Netz 9, v4.6 Netz 10, v4.7 Netz 11, v4.8 Netz 12, v4.9 Netz 13, v4.10 Netz 14, v4.11 Netz 15, ab v4.12 Netz 17). Neue
@@ -105,7 +105,7 @@ Eigene Musik: "Songs importieren..." unter Optionen -> Audio (auch im
 Titelbildschirm) oder im Spiel unter Lautsprecher-Menue -> Musik, dann
 Dateien auswaehlen (MP3, WAV, M4A, WMA, FLAC - auch mehrere auf einmal). Sie
 werden umgewandelt und laufen sofort mit der Originalmusik, der Dateiname ist
-der Titel. Gespeichert werden sie in %AppData%\Roaming\OpenLoco\music; WAV-Dateien
+der Titel. Gespeichert werden sie in %AppData%\OpenLoco\music; WAV-Dateien
 kann man dort auch von Hand ablegen. Jeder hoert seine eigene Musik.
 Im Vollbild erscheint das Auswahlfenster auf dem Desktop - danach kommt das
 Spiel von selbst zurueck. Das Spiel laeuft waehrenddessen weiter; solange das
@@ -115,7 +115,7 @@ Echte Staedtenamen: Im Szenario-Editor beim Erzeugen der Landschaft, Reiter
 "Staedte", steht "Staedtenamen". Zur Wahl: zufaellig erzeugt, Deutschland -
 Nordrhein-Westfalen, Deutschland - Grossstaedte oder eine eigene Liste ueber
 "Staedteliste importieren...". Die Datei wird nach
-%AppData%\Roaming\OpenLoco\townlists kopiert. Moegliche Formate (UTF-8):
+%AppData%\OpenLoco\townlists kopiert. Moegliche Formate (UTF-8):
 
   ["Koeln", "Bonn", "Aachen"]                      (JSON-Liste)
   {"name": "Meine Gegend", "towns": ["Koeln", "Bonn"]}   (JSON mit Namen)
@@ -133,7 +133,7 @@ Liste (z.B. NRW) werden die Staedte beim Start umbenannt.
 Eigene Zuege (Mods): Locomotion-Fahrzeuge als .DAT-Dateien. In der
 Szenario-Auswahl unten:
   - "Zuege importieren..." - .DAT-Dateien auswaehlen, sie werden nach
-    %AppData%\Roaming\OpenLoco\objects kopiert (dort kann man sie auch von
+    %AppData%\OpenLoco\objects kopiert (dort kann man sie auch von
     Hand ablegen). Daneben steht, wie viele Mod-Fahrzeuge installiert sind.
   - Haken "Eigene Zuege (Mods) verwenden" - dann kommen alle installierten
     Mod-Fahrzeuge beim Start ins Szenario und erscheinen in ihrem Baujahr.
@@ -309,15 +309,15 @@ knapp werden.
 
 Wenn etwas schiefgeht
 ---------------------
-Logs liegen unter %AppData%\Roaming\OpenLoco\logs\ und werden bei jedem
+Logs liegen unter %AppData%\OpenLoco\logs\ und werden bei jedem
 Start neu angelegt. Bei Problemen bitte die Logs BEIDER Seiten aufheben -
 ein Desync laesst sich nur im Vergleich finden.
 
 Lizenzen
 --------
 OpenLoco und diese Ausgabe stehen unter der MIT-Lizenz (LICENSE.txt, mehr
-dazu in RECHTE.txt). Die mitgelieferten Bibliotheken und ihre
-Lizenzen stehen im Ordner LIZENZEN.
+dazu in COPYRIGHT.txt). Die mitgelieferten Bibliotheken und ihre
+Lizenzen stehen im Ordner LICENCES.
 
 Stand
 -----

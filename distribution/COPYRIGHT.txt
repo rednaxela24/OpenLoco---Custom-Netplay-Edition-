@@ -1,0 +1,20 @@
+OpenLoco Netplay Edition
+========================
+
+Copyright (c) 2026 rednaxela24
+
+The Netplay Edition is released under the MIT licence, just like OpenLoco,
+which it is built on (https://github.com/OpenLoco/OpenLoco). That includes the
+multiplayer mode and everything else that goes beyond OpenLoco. The licence
+text is in LICENSE.txt, the people who contributed to OpenLoco are listed in
+CONTRIBUTORS.md.
+
+In short: you may use, change and pass on the game, as long as the licence
+text stays with it.
+
+The original data of Chris Sawyer's Locomotion is not included. Every player
+needs their own copy (GOG or Steam).
+
+The redrawn graphics in the folder "hd" are part of this edition and under the
+MIT licence as well. Their models are new and were made with the help of AI
+tools.
