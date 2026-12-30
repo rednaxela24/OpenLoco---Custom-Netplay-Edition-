@@ -2351,6 +2351,8 @@ namespace OpenLoco::StringIds
     constexpr StringId town_stops_remove_refund = 2635;
     constexpr StringId options_hd_graphics = 2636;
     constexpr StringId options_hd_graphics_tip = 2637;
+    constexpr StringId options_hd_graphics_original = 2638;
+    constexpr StringId options_hd_graphics_hd = 2639;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

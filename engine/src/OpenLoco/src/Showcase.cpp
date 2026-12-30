@@ -1190,12 +1190,25 @@ namespace OpenLoco::Showcase
                 else if (what.starts_with("options:"))
                 {
                     // options:<tab>[,<widget>...]: that tab of the options, then a click on each widget.
+                    // <widget>=<n> picks entry n of a list, <widget>= only opens the list.
                     auto* window = Ui::Windows::Options::open();
                     int click = 4; // the first tab
                     std::stringstream clicks{ std::string(what.substr(what.find(':') + 1)) };
                     for (std::string item; window != nullptr && std::getline(clicks, item, ','); click = 0)
                     {
-                        window->callOnMouseUp(static_cast<Ui::WidgetIndex_t>(click + std::atoi(item.c_str())), Ui::WidgetId::none);
+                        const auto widget = static_cast<Ui::WidgetIndex_t>(click + std::atoi(item.c_str()));
+                        if (const auto list = item.find('='); list == std::string::npos)
+                        {
+                            window->callOnMouseUp(widget, Ui::WidgetId::none);
+                        }
+                        else if (list + 1 < item.size())
+                        {
+                            window->callOnDropdown(widget, Ui::WidgetId::none, static_cast<int16_t>(std::atoi(item.c_str() + list + 1)));
+                        }
+                        else
+                        {
+                            window->callOnMouseDown(widget, Ui::WidgetId::none);
+                        }
                     }
                 }
                 else if (what == "routes" || what == "lines")

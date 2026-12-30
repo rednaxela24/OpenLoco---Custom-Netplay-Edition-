@@ -7,6 +7,10 @@ den Abschnitt in die Versionsnummer um.
 
 ## Unveröffentlicht
 
+- **Grafik wählen: „Original“ oder „HD (neu gezeichnet)“.** In den Optionen, Reiter „Rendering“, steht jetzt ganz
+  oben eine Auswahl statt eines Häkchens. So sieht jeder, dass es beide gibt und keine Pflicht ist. Der Wechsel
+  wirkt sofort, ohne Neustart.
+
 ## v5.0 - 2026-12-30
 
 > **English:** Redrawn graphics at twice the resolution, city lights at night, rain and snow, search, cinema

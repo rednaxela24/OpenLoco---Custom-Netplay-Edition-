@@ -32,7 +32,7 @@ Useful keys
 F1        chat                    Ctrl+F  search towns, stops, vehicles
 F11       cinema mode             Middle mouse button  ping on the map
 
-New graphics on or off: Options, second tab ("Rendering"), "HD graphics".
+Original or new graphics: Options, second tab ("Rendering"), "Graphics".
 Day and night, weather: eye menu.
 
 Licence: MIT, see LICENSE.txt and RECHTE.txt. A fan project with no connection

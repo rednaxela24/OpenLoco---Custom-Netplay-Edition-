@@ -622,6 +622,9 @@ namespace OpenLoco::Ui::Windows::Options
             enum
             {
                 frame_map_rendering = Common::Widx::tab_miscellaneous + 1,
+                hd_graphics_label,
+                hd_graphics,
+                hd_graphics_btn,
                 vehicles_min_scale_label,
                 vehicles_min_scale,
                 vehicles_min_scale_btn,
@@ -631,7 +634,6 @@ namespace OpenLoco::Ui::Windows::Options
                 construction_marker_label,
                 construction_marker,
                 construction_marker_btn,
-                hd_graphics,
                 landscape_smoothing,
                 gridlines_on_landscape,
                 cash_popup_rendering,
@@ -648,17 +650,20 @@ namespace OpenLoco::Ui::Windows::Options
             Common::makeCommonWidgets(kWindowSize, StringIds::title_options_rendering),
             Widgets::GroupBox({ 4, 49 }, { 392, 144 }, WindowColour::secondary, StringIds::frame_map_rendering),
 
-            Widgets::Label({ 10, 63 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::vehicles_min_scale),
-            Widgets::dropdownWidgets({ 235, 63 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::vehicles_min_scale_tip),
+            // Multiplayer edition: original pictures or the redrawn ones (Graphics/HdSprites.h), greyed out without
+            // their folder. A list instead of a tick, so that both looks are named and nobody feels bound to one.
+            Widgets::Label({ 10, 63 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_hd_graphics),
+            Widgets::dropdownWidgets({ 235, 63 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::options_hd_graphics_tip),
 
-            Widgets::Label({ 10, 79 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::station_names_min_scale),
-            Widgets::dropdownWidgets({ 235, 79 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::station_names_min_scale_tip),
+            Widgets::Label({ 10, 79 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::vehicles_min_scale),
+            Widgets::dropdownWidgets({ 235, 79 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::vehicles_min_scale_tip),
 
-            Widgets::Label({ 10, 95 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::construction_marker),
-            Widgets::dropdownWidgets({ 235, 95 }, { 154, 12 }, WindowColour::secondary, StringIds::empty),
+            Widgets::Label({ 10, 95 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::station_names_min_scale),
+            Widgets::dropdownWidgets({ 235, 95 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::station_names_min_scale_tip),
 
-            // Multiplayer edition: the redrawn pictures (Graphics/HdSprites.h), greyed out without their folder.
-            Widgets::Checkbox({ 10, 110 }, { 346, 12 }, WindowColour::secondary, StringIds::options_hd_graphics, StringIds::options_hd_graphics_tip),
+            Widgets::Label({ 10, 111 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::construction_marker),
+            Widgets::dropdownWidgets({ 235, 111 }, { 154, 12 }, WindowColour::secondary, StringIds::empty),
+
             Widgets::Checkbox({ 10, 126 }, { 346, 12 }, WindowColour::secondary, StringIds::landscape_smoothing, StringIds::landscape_smoothing_tip),
             Widgets::Checkbox({ 10, 142 }, { 346, 12 }, WindowColour::secondary, StringIds::gridlines_on_landscape, StringIds::gridlines_on_landscape_tip),
             Widgets::Checkbox({ 10, 158 }, { 346, 12 }, WindowColour::secondary, StringIds::cash_popup_rendering, StringIds::tooltip_cash_popup_rendering),
@@ -680,15 +685,6 @@ namespace OpenLoco::Ui::Windows::Options
 
             switch (wi)
             {
-                case Widx::hd_graphics:
-                {
-                    auto& cfg = OpenLoco::Config::get();
-                    cfg.hdWorld = !cfg.hdWorld;
-                    Config::write();
-                    Gfx::invalidateScreen();
-                    return;
-                }
-
                 case Widx::landscape_smoothing:
                 {
                     auto& cfg = OpenLoco::Config::get();
@@ -838,6 +834,28 @@ namespace OpenLoco::Ui::Windows::Options
             Gfx::invalidateScreen();
         }
 
+        static void hdGraphicsMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
+        {
+            auto& dropdown = self.widgets[Widx::hd_graphics];
+            Dropdown::show(self.x + dropdown.left, self.y + dropdown.top, dropdown.width() - 4, dropdown.height(), self.getColour(WindowColour::secondary), 2, 0x80);
+
+            Dropdown::add(0, StringIds::dropdown_stringid, StringIds::options_hd_graphics_original);
+            Dropdown::add(1, StringIds::dropdown_stringid, StringIds::options_hd_graphics_hd);
+            Dropdown::setItemSelected(Config::get().hdWorld ? 1 : 0);
+        }
+
+        static void hdGraphicsDropdown(int16_t selectedItem)
+        {
+            if (selectedItem == -1 || (selectedItem == 1) == Config::get().hdWorld)
+            {
+                return;
+            }
+
+            Config::get().hdWorld = selectedItem == 1;
+            Config::write();
+            Gfx::invalidateScreen();
+        }
+
         static void windowFrameStyleMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
         {
             auto& dropdown = self.widgets[Widx::window_frame_style];
@@ -881,6 +899,9 @@ namespace OpenLoco::Ui::Windows::Options
                 case Widx::station_names_min_scale_btn:
                     stationNamesScaleMouseDown(self, wi);
                     break;
+                case Widx::hd_graphics_btn:
+                    hdGraphicsMouseDown(self, wi);
+                    break;
                 case Widx::window_frame_style_btn:
                     windowFrameStyleMouseDown(self, wi);
                     break;
@@ -900,6 +921,9 @@ namespace OpenLoco::Ui::Windows::Options
                     break;
                 case Widx::station_names_min_scale_btn:
                     stationNamesScaleDropdown(item_index);
+                    break;
+                case Widx::hd_graphics_btn:
+                    hdGraphicsDropdown(item_index);
                     break;
                 case Widx::window_frame_style_btn:
                     windowFrameStyleDropdown(item_index);
@@ -949,13 +973,11 @@ namespace OpenLoco::Ui::Windows::Options
 
             self.widgets[Widx::window_frame_style].text = kWindowStyleStringIds[enumValue(Config::get().windowFrameStyle)];
 
-            if (!Gfx::Hd::packsInstalled())
+            const bool hdInstalled = Gfx::Hd::packsInstalled();
+            self.widgets[Widx::hd_graphics].text = hdInstalled && Config::get().hdWorld ? StringIds::options_hd_graphics_hd : StringIds::options_hd_graphics_original;
+            if (!hdInstalled)
             {
-                self.disabledWidgets |= (1ULL << Widx::hd_graphics);
-            }
-            else if (Config::get().hdWorld)
-            {
-                self.activatedWidgets |= (1ULL << Widx::hd_graphics);
+                self.disabledWidgets |= (1ULL << Widx::hd_graphics_label) | (1ULL << Widx::hd_graphics) | (1ULL << Widx::hd_graphics_btn);
             }
 
             if (Config::get().landscapeSmoothing)

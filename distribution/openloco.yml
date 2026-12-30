@@ -208,7 +208,8 @@ mpAutoResync: true
 # (Radmin) unnoetig. Auch im Spiel: Kartenmenue -> "Router-Port oeffnen (UPnP)".
 mpUpnp: false
 # Neue Grafik (rein optisch, jeder fuer sich). Auch in den Optionen, zweiter
-# Reiter: "HD-Grafik". Die Bilder liegen im Ordner "hd" neben der openloco.exe.
+# Reiter: "Grafik" (true = HD, false = Original). Die Bilder liegen im Ordner
+# "hd" neben der openloco.exe.
 hd_world: true
 # Tag und Nacht (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
 dayNight: true

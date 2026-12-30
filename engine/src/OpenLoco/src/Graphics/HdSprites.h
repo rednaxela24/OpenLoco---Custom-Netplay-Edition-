@@ -190,7 +190,7 @@ namespace OpenLoco::Gfx::Hd
 
     // At least one HD pack lies in the pack folder.
     bool packsInstalled();
-    // Sharp world: packs are installed and it is switched on (config hd_world, view menu), or
+    // Sharp world: packs are installed and it is switched on (config hd_world, options), or
     // OPENLOCO_HD=1/0 - read once per frame.
     bool enabled();
     // Extra screen pixels (1x) around entities for painting and invalidation while the sharp
