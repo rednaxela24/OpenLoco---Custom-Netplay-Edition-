@@ -29,7 +29,7 @@ namespace OpenLoco::Network
     // Host: the current settings count from now on until the game is closed. Meanwhile the options
     // and the cheat window show these values and are greyed out.
     void freezeWorldRules();
-    // Client: the host's rules, 0 when the host is older than v5.0 and did not send any.
+    // Client: the host's rules, 0 when the host is older than v1.1 and did not send any.
     void adoptWorldRules(uint32_t packed);
     void releaseWorldRules();
     bool areWorldRulesFrozen();

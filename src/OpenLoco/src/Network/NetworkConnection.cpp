@@ -22,7 +22,7 @@ NetworkConnection::NetworkConnection(IUdpSocket* socket, std::unique_ptr<INetwor
     , _endpoint(std::move(endpoint))
 {
     // Test hook: start the packet numbering just below the 16 bit wrap, so that the self test
-    // (selbsttest.ps1 sets it) runs across the wrap within seconds instead of after about 55
+    // runs across the wrap within seconds instead of after about 55
     // minutes of play. That wrap is where the duplicate window once ate 50 s of packets.
     if (const char* start = std::getenv("OPENLOCO_NET_SEQ_START"))
     {
