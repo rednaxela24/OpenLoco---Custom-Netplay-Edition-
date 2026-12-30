@@ -1,42 +1,82 @@
+<div align="center">
+
 # OpenLoco Netplay Edition
 
+**Locomotion, neu gezeichnet und für zwei Spieler gebaut.**
+
+[![Ausschnitte aus dem Trailer: neue Städte, die Nacht bricht herein, Schnee bedeckt die Landschaft](docs/bilder/trailer-vorschau.webp)](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)
+
+**[▶ Ganzer Trailer mit Musik (2:47)](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
+**[Version 5.0 herunterladen](../../releases/latest)** ·
+[Was ist neu?](CHANGELOG.md) ·
+[Losspielen](#herunterladen-und-losspielen)
+
+</div>
+
 Die OpenLoco Netplay Edition ist [OpenLoco](https://github.com/OpenLoco/OpenLoco) mit einem
-Mehrspielermodus für zwei Spieler und einer Reihe von Erweiterungen, die beim gemeinsamen
-Spielen entstanden sind. Ihr spielt zusammen in derselben Welt, mit einer gemeinsamen Firma
-und einer gemeinsamen Kasse. Einer von euch eröffnet das Spiel, der andere verbindet sich
-direkt über die öffentliche IPv4-Adresse des Hosts oder über ein gemeinsames VPN. Das
-Spielgefühl ist das von Locomotion geblieben.
+Mehrspielermodus für zwei Spieler, neuer Grafik, Tag und Nacht, Wetter und einer Reihe von
+Werkzeugen, die beim gemeinsamen Spielen entstanden sind. Ihr spielt zusammen in derselben Welt,
+mit einer gemeinsamen Firma und einer gemeinsamen Kasse. Das Spielgefühl ist das von
+Locomotion geblieben.
 
-[![Trailer zu Version 5.0: neue Grafik, Nacht, Wetter und Werkzeuge](docs/bilder/trailer.jpg)](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/de/#trailer)
-
-**[Projektseite mit Trailer](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/de/)** ·
-**[Version 5.0 herunterladen](../../releases/latest)** · [Was ist neu?](CHANGELOG.md)
-
-> **English:** This is OpenLoco with online multiplayer for two players who share one company, plus
-> redrawn graphics at twice the resolution, day and night, and weather. See the
-> [project page and trailer](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/).
-> The game itself is available in English; you need the original *Chris Sawyer's Locomotion*.
+> **English:** OpenLoco with online multiplayer for two players who share one company, graphics
+> redrawn at twice the resolution, day and night, and weather. The game is available in English.
+> [Download the zip](../../releases/latest), extract all of it and run `OpenLoco.exe`; a short English
+> `README.txt` is inside. You need the original *Chris Sawyer's Locomotion*.
 
 ## Neu in Version 5.0
 
+### Aus Tag wird Nacht
+
+![Dieselbe Stadt vom Nachmittag bis in die Nacht: Das Licht wird golden, dann blau, und die Fenster gehen nach und nach an](docs/bilder/tag-nacht.webp)
+
+Abends wird das Licht golden, dann gehen in Häusern, Zügen und Bussen die Fenster einzeln an.
+Scheinwerfer leuchten auf die Strecke, Laternen spiegeln sich im Wasser, Flugzeuge blinken, und
+am Morgen wird das Licht rosa, bevor der Tag beginnt.
+
+### Regen und Schnee
+
 ![Dieselbe Raffinerie am Tag, bei Nacht und im Winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
 
-- **Neue Grafik, doppelt so fein:** 165 Fahrzeuge, 76 Gebäude, 39 Bäume und 22 Industrien, dazu
-  Brücken, Bahnhöfe, Flughäfen, Häfen, Straßen und der Boden. Sie ist im Spiel enthalten und
-  eingeschaltet. In den Optionen lässt sie sich ausschalten, und jeder Spieler entscheidet das für sich.
-- **Nacht und Wetter:** Fenster gehen einzeln an, Lichter spiegeln sich im Wasser, Regen macht die
-  Straßen nass, und Schnee bleibt auf Dächern und Feldern liegen.
-- **Neue Werkzeuge:** Suche mit Strg+F, Gewinn je Linie, alle Haltestellen einer Stadt in einer Liste
-  und ein Kinomodus mit F11.
-- **Stabiler auf schlechten Leitungen:** Verlorene oder vertauschte Pakete lassen den Beitritt nicht
-  mehr abstürzen.
+Regen macht die Straßen nass, und man hört ihn. Schnee bleibt auf Dächern, Bäumen und Feldern
+liegen und taut im Frühling wieder. Beide Spieler sehen dasselbe Wetter.
+
+### Alles neu gezeichnet, doppelt so fein
+
+165 Fahrzeuge, 76 Gebäude, 39 Bäume und 22 Industrien, dazu Brücken, Bahnhöfe, Flughäfen, Häfen,
+Straßen und der Boden. Alte Spielstände laden wie immer und sehen einfach neu aus.
+
+| | | |
+|:---:|:---:|:---:|
+| ![Eine Ölplattform mit Bohrtürmen und Kränen](docs/bilder/neu-bohrinsel.webp) | ![Ein Hafen mit einem Luftkissenboot](docs/bilder/neu-hafen.webp) | ![Ein Zug in Firmenfarben auf einem Viadukt](docs/bilder/neu-viadukt.webp) |
+| Ölplattform | Hafen | Viadukt |
+| ![Zwei Windmühlen aus Stein](docs/bilder/neu-muehle.webp) | ![Ein Stahlwerk mit Hochöfen](docs/bilder/neu-stahlwerk.webp) | ![Backsteinhäuser neben einer Brauerei](docs/bilder/neu-altstadt.webp) |
+| Windmühlen | Stahlwerk | Altstadt |
+
+Die neue Grafik ist im Spiel enthalten und eingeschaltet. In den Optionen lässt sie sich
+ausschalten, und jeder Spieler entscheidet das für sich.
+
+### Weniger klicken, mehr bauen
+
+![Der Routen-Manager: alle Busse mit Fahrplan und Gewinn in einer Liste](docs/bilder/routen-manager.webp)
+
+- **Suche mit Strg+F:** Städte, Haltestellen, Industrien und eigene Fahrzeuge finden und hinspringen.
+- **Gewinn je Linie:** Der Routen-Manager fasst Fahrzeuge mit denselben Halten zusammen.
+- **Haltestellen je Stadt:** Alle in einer Liste, mehrere auf einmal abreißen.
+- **Kinomodus mit F11:** Die Leisten verschwinden, und die Kamera fährt mit einem Fahrzeug mit.
+
+### Stabiler zu zweit
+
+- **Gleiche Regeln für beide:** Pannen, KI-Firmen, Stadtwachstum und weitere Spielregeln gibt jetzt der
+  Host vor. Bisher genügte ein Häkchen Unterschied in den Optionen, und die Welten liefen auseinander.
+- **Schlechte Leitung:** Verlorene oder vertauschte Pakete lassen den Beitritt nicht mehr abstürzen.
+
+## Zu zweit spielen
 
 ![Der Host baut ein Gleis Stück für Stück, beim Mitspieler erscheint jedes Stück im selben Moment](docs/bilder/bauen-live.gif)
 
 *Links baut der Host mit dem Gleisbau-Werkzeug, rechts schaut der Mitspieler zu. Jedes Stück
 erscheint bei beiden im selben Moment, und die Kosten gehen von derselben Kasse ab.*
-
-## Zu zweit spielen
 
 Im Mehrspielermodus baut ihr beide gleichzeitig. Einer zieht die Strecke zum Bergwerk,
 während der andere in der Stadt Busse einsetzt oder die Fahrpläne aufräumt. Niemand muss
@@ -110,7 +150,7 @@ Titelbildschirm.
 Dazu braucht jeder die Originaldaten von *Chris Sawyer's Locomotion*, zum Beispiel von
 [Steam](https://store.steampowered.com/app/356430/) oder
 [GOG](https://www.gog.com/game/chris_sawyers_locomotion). Locomotion muss nur installiert
-sein, gestartet wird es nie. OpenLoco holt sich daraus Grafiken und Sounds.
+sein, gestartet wird es nie. OpenLoco holt sich daraus Klänge, Karten und alles, was nicht neu gezeichnet ist.
 
 Die ausführliche Anleitung zu allen Funktionen, zur Verbindung und zur Fehlersuche liegt
 jedem Download als `LIESMICH.txt` bei. Die Kurzfassung:

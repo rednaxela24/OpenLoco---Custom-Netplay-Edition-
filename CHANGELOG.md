@@ -9,8 +9,7 @@ den Abschnitt in die Versionsnummer um.
 
 > **English:** Redrawn graphics at twice the resolution, city lights at night, rain and snow, search, cinema
 > mode, and a much more stable multiplayer. Download the zip, extract all of it, run `OpenLoco.exe`. The original
-> *Chris Sawyer's Locomotion* has to be installed. More on the
-> [project page](https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/).
+> *Chris Sawyer's Locomotion* has to be installed. A short English `README.txt` is inside.
 
 **Neue Grafik, Nacht, Wetter und ein stabilerer Beitritt.** Keine Netzwerkänderung: 5.0 spielt auch mit
 v4.12 bis v4.14 zusammen (Netz 17). Alte Spielstände laden wie immer.

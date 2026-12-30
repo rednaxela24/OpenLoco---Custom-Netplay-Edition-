@@ -12,7 +12,7 @@ mit Visual Studio 2022 in **Release / x64**.
 |---|---|
 | `engine\` | Der **eine** C++-Quellcode (OpenLoco + Mehrspieler + Extras). CMake-Projekt. `engine\README-OpenLoco.md` und `engine\CHANGELOG-OpenLoco.md` sind die Dateien des Original-OpenLoco. |
 | `mods\custom-buildings\` | Eigene Gebäude-Objekte (`.DAT`), Vorschauen, Python-Werkzeuge. `previews\originals` sind Renderings der Original-Locomotion-Gebäude: **nur lokal, nie veröffentlichen** – per `.gitignore` ausgeschlossen und am 07.12.2026 aus der ganzen Git-Historie entfernt, Kopie in `C:\OL\_lokal\privat-originals`. |
-| `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (Aufbau, Zweige, bauen, testen), `bilder\` (Bildschirmfotos für `README.md`), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren), `seite\` (Quelltext der Projektseite, siehe unten). |
+| `docs\` | `MULTIPLAYER-STAND.md` (Netzwerk-Grundprinzip, jeder Fehler mit Begründung, Log-Marker, Offenes), `ENTWICKLER.md` (Aufbau, Zweige, bauen, testen), `bilder\` (Bildschirmfotos für `README.md`), `entwuerfe\` (Konzepte, Symbol-Entwürfe mit Generatoren). |
 | `scripts\` | `build.ps1`, `selbsttest.ps1` (mit `-Stoerung` über `netzstoerung.py` auf einer schlechten Leitung), `release.ps1`, gemeinsame Pfade in `gemeinsam.ps1`, Ziel-Repo der Spieler-Releases in `verteilung-repo.txt`. |
 | `distribution\` | Vorlagen für das Spielpaket: `LIESMICH.txt` (Spieler-Anleitung, die **einzige** Kopie), `README.txt` (kurze englische Fassung), `RECHTE.txt`, `openloco.yml` (kommentierte Einstellungen), `LIZENZEN\`. Keine `.exe`/`.dll`. |
 | Wurzel | `CLAUDE.md`, `README.md`, `CHANGELOG.md` (Release-Notizen der Netplay Edition), `LICENSE`. |
@@ -31,20 +31,20 @@ letzten Baus, dorthin zeigt die Desktop-Verknüpfung „OpenLoco Mehrspieler"),
 - **Keine Binärdateien committen:** `.exe`, `.dll`, `.pdb`, `.rar`, `.7z`, `.zip`, `.SV5`/`.SC5`
   (Testspielstände), Logs. `.gitignore` fängt das ab, umgehen ist verboten. Ausnahme:
   die Mod-Objekte (`.DAT`) und Bilder unter `mods\` und `docs\entwuerfe\` - sie *sind* der Inhalt -
-  sowie die Bildschirmfotos der Startseite unter `docs\bilder\` (klein halten, PNG).
+  sowie die Bildschirmfotos der Startseite unter `docs\bilder\` (klein halten; PNG, bewegte als WebP bis 5 MB).
 - **Nichts veröffentlichen ohne ausdrückliches OK** des Nutzers (Push von Releases, GitHub-
   Releases, öffentliche Repos).
 
-## HD-Grafik und Projektseite
+## HD-Grafik, Startseite und Trailer
 
 - Die **HD-Pakete** (`.hdp`, `.hdl`, `.hds`, über 500 MB) liegen nie in Git. `release.ps1` legt sie
   aus `C:\OL\_lokal\hd-pack-eigen` (oder `-Grafik <Ordner>`) als Ordner `hd` in die Spiel-Zip: Die Grafik ist
   Teil des Spiels, kein Extra-Download. Schalter: Optionen, Reiter „Rendering“ (`hd_world`). Die
   Werkzeuge, mit denen sie entstehen (`mods\hd-grafik`), gibt es nur auf dem Zweig `experimentell`.
-- Die **Projektseite** <https://rednaxela24.github.io/OpenLoco---Custom-Netplay-Edition-/> ist der Zweig
-  `gh-pages` (eigene Geschichte, mit Bildern, Schriften und Trailer). Texte und Gestaltung stehen in
-  `docs\seite\`: dort ändern, `python docs\seite\seite.py <Ordner mit gh-pages>` ausführen, dort committen.
-  Ausgecheckt liegt der Zweig unter `C:\OL\_lokal\seite`.
+- Die **Startseite** auf GitHub ist `README.md`. Bewegte Vorschauen sind animierte WebP in `docs\bilder\` (GitHub
+  zeigt keine Videodateien aus dem Repository an). Der ganze Trailer hängt als Datei am Release v5.0, nie in Git.
+- Eine eigene Webseite kommt später (Wunsch vom 30.12.2026). Ein fertiger Entwurf liegt unter `C:\OL\_lokal\seite`, der
+  Quelltext dazu auf `experimentell` in `docs\seite`. Nicht hochladen ohne Auftrag.
 
 ## Zwei Ausgaben, eine davon eingefroren
 
