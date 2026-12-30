@@ -4,7 +4,7 @@
 
 **Locomotion zu zweit: online in derselben Welt, mit einer gemeinsamen Firma.**
 
-https://github.com/user-attachments/assets/860bf644-4b61-465c-bfb2-e084890bc079
+https://github.com/user-attachments/assets/5ab1aa7f-13fa-4612-b497-794be6afe8d0
 
 **[Trailer in voller Auflösung](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
 **[Version 5.0 herunterladen](../../releases/latest)** ·
