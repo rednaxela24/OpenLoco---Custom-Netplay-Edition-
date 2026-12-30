@@ -10,6 +10,8 @@ den Abschnitt in die Versionsnummer um.
 - **Grafik wählen: „Original“ oder „HD (neu gezeichnet)“.** In den Optionen, Reiter „Rendering“, steht jetzt ganz
   oben eine Auswahl statt eines Häkchens. So sieht jeder, dass es beide gibt und keine Pflicht ist. Der Wechsel
   wirkt sofort, ohne Neustart.
+- **Das Spiel startet mit der alten Grafik.** Hauptsache ist der Mehrspieler, die neue Grafik ist ein Angebot. Wer in
+  5.0 schon mit HD gespielt hat, behält HD.
 
 ## v5.0 - 2026-12-30
 

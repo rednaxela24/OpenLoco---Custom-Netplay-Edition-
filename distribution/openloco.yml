@@ -210,7 +210,7 @@ mpUpnp: false
 # Neue Grafik (rein optisch, jeder fuer sich). Auch in den Optionen, zweiter
 # Reiter: "Grafik" (true = HD, false = Original). Die Bilder liegen im Ordner
 # "hd" neben der openloco.exe.
-hd_world: true
+hd_world: false
 # Tag und Nacht (rein optisch, jeder fuer sich). Auch im Ansichts-Menue.
 dayNight: true
 # Laenge eines Tag-Nacht-Zyklus in Spieltagen.

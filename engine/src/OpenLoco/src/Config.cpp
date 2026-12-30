@@ -127,7 +127,7 @@ namespace OpenLoco::Config
         // Display
         _config.scaleFactor = config["scale_factor"].as<float>(1.0f);
         _config.showFPS = config["showFPS"].as<bool>(false);
-        _config.hdWorld = config["hd_world"].as<bool>(true);
+        _config.hdWorld = config["hd_world"].as<bool>(false);
         _config.uncapFPS = config["uncapFPS"].as<bool>(false);
 
         // Rendering

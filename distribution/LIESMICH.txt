@@ -230,13 +230,15 @@ zurueckgezahlt ("max" bzw. "alles" fuer alles). Ist es zu viel, sagt die
 Bank, wie viel hoechstens geht. Daneben steht, wie viel Kredit die Bank
 hoechstens gibt und wie viel davon noch moeglich ist.
 
-Neue Grafik (HD): Sie ist dabei und eingeschaltet. Am schoensten ist sie in
-der naechsten Zoomstufe. Zwischen alter und neuer Grafik wechseln: Optionen,
-zweiter Reiter ("Rendering"), ganz oben "Grafik": "Original" oder "HD". Jeder entscheidet das fuer sich, auch im
-Netzwerkspiel: Einer kann mit, der andere ohne spielen. Die Bilder liegen im
-Ordner "hd" neben der openloco.exe; fehlt er, ist der Punkt grau und das Spiel
-sieht aus wie frueher. Die Originalgrafik von Locomotion wird weiter gebraucht
-(Menues, Symbole und alles, was nicht neu gezeichnet ist).
+Neue Grafik (HD): Das Spiel startet mit der alten Grafik, die neue ist
+dabei und kann jederzeit gewaehlt werden. Am schoensten ist sie in der
+naechsten Zoomstufe. Zwischen alter und neuer Grafik wechseln: Optionen,
+zweiter Reiter ("Rendering"), ganz oben "Grafik": "Original" oder "HD".
+Jeder entscheidet das fuer sich, auch im Netzwerkspiel: Einer kann mit,
+der andere ohne spielen. Die Bilder liegen im Ordner "hd" neben der
+openloco.exe; fehlt er, ist der Punkt grau und das Spiel sieht aus wie
+frueher. Die Originalgrafik von Locomotion wird weiter gebraucht (Menues,
+Symbole und alles, was nicht neu gezeichnet ist).
 
 Tag und Nacht: Im Ansichts-Menue (Auge oben links) "Tag und Nacht" an- oder
 ausschalten. Die Landschaft wird ueber einen Spielmonat dunkel und wieder

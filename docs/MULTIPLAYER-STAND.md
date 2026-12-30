@@ -1522,7 +1522,8 @@ Name des Spielstands + `.tmp`), „Alle auswählen" in der Linienansicht wählte
 dort nicht stehen (`RouteManager.cpp`), ein abgeschnittenes HD-Paket zeigte leere statt alter
 Bilder (`HdSprites.cpp`).
 
-**HD-Grafik an und aus:** `hd_world` ist ab v5.0 von Anfang an eingeschaltet, wirkt aber nur, wenn im
+**HD-Grafik an und aus:** `hd_world` war in v5.0 von Anfang an eingeschaltet. Danach ist es aus (Wunsch vom
+30.12.2026: Der Mehrspieler ist die Hauptsache, die Grafik ein Angebot); gespeicherte Einstellungen bleiben. Es wirkt nur, wenn im
 Ordner `hd` neben der exe Pakete liegen (`Hd::packsInstalled`). Auswahl „Original / HD“ in den
 Optionen, Reiter „Rendering“ (`Options.cpp`); in v5.0 noch ein Häkchen, seit 30.12.2026 eine Liste, damit beide
 Möglichkeiten einen Namen haben. Foto davon: `OPENLOCO_LIGHTSHOT_WINDOW=options:1,14=` (`14=0` wählt „Original“). Die Pakete sind Teil der Spiel-Zip, kein Extra-Download.

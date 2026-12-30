@@ -178,7 +178,7 @@ namespace OpenLoco::Config
         bool showFPS = false;
         // v5.0: draw the main view at twice the resolution of the interface (Graphics/HdSprites.h).
         // Only takes effect when HD packs are installed; switched in the view menu.
-        bool hdWorld = true;
+        bool hdWorld = false;
         bool uncapFPS = false;
 
         int32_t constructionMarker;

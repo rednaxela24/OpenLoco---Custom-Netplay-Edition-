@@ -14,62 +14,15 @@ https://github.com/user-attachments/assets/5ab1aa7f-13fa-4612-b497-794be6afe8d0
 </div>
 
 Die OpenLoco Netplay Edition ist [OpenLoco](https://github.com/OpenLoco/OpenLoco) mit einem
-Mehrspielermodus für zwei Spieler, neuer Grafik, Tag und Nacht, Wetter und einer Reihe von
-Werkzeugen, die beim gemeinsamen Spielen entstanden sind. Ihr spielt zusammen in derselben Welt,
-mit einer gemeinsamen Firma und einer gemeinsamen Kasse. Das Spielgefühl ist das von
-Locomotion geblieben.
+Mehrspielermodus für zwei Spieler und einer Reihe von Werkzeugen, die beim gemeinsamen Spielen
+entstanden sind. Dazu kommen Tag und Nacht, Wetter und, wer mag, eine neu gezeichnete
+Grafik. Ihr spielt zusammen in derselben Welt, mit einer gemeinsamen Firma und einer
+gemeinsamen Kasse. Das Spielgefühl ist das von Locomotion geblieben.
 
-> **English:** OpenLoco with online multiplayer for two players who share one company, graphics
-> redrawn at twice the resolution, day and night, and weather. The game is available in English.
+> **English:** OpenLoco with online multiplayer for two players who share one company. Also day and
+> night, weather, and optional graphics redrawn at twice the resolution. The game is available in English.
 > [Download the zip](../../releases/latest), extract all of it and run `OpenLoco.exe`; a short English
 > `README.txt` is inside. You need the original *Chris Sawyer's Locomotion*.
-
-## Neu in Version 5.0
-
-### Aus Tag wird Nacht
-
-![Dieselbe Stadt vom Nachmittag bis in die Nacht: Das Licht wird golden, dann blau, und die Fenster gehen nach und nach an](docs/bilder/tag-nacht.webp)
-
-Abends wird das Licht golden, dann gehen in Häusern, Zügen und Bussen die Fenster einzeln an.
-Scheinwerfer leuchten auf die Strecke, Laternen spiegeln sich im Wasser, Flugzeuge blinken, und
-am Morgen wird das Licht rosa, bevor der Tag beginnt.
-
-### Regen und Schnee
-
-![Dieselbe Raffinerie am Tag, bei Nacht und im Winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
-
-Regen macht die Straßen nass, und man hört ihn. Schnee bleibt auf Dächern, Bäumen und Feldern
-liegen und taut im Frühling wieder. Beide Spieler sehen dasselbe Wetter.
-
-### Alles neu gezeichnet, doppelt so fein
-
-165 Fahrzeuge, 76 Gebäude, 39 Bäume und 22 Industrien, dazu Brücken, Bahnhöfe, Flughäfen, Häfen,
-Straßen und der Boden. Alte Spielstände laden wie immer und sehen einfach neu aus.
-
-| | | |
-|:---:|:---:|:---:|
-| ![Eine Ölplattform mit Bohrtürmen und Kränen](docs/bilder/neu-bohrinsel.webp) | ![Ein Hafen mit einem Luftkissenboot](docs/bilder/neu-hafen.webp) | ![Ein Zug in Firmenfarben auf einem Viadukt](docs/bilder/neu-viadukt.webp) |
-| Ölplattform | Hafen | Viadukt |
-| ![Zwei Windmühlen aus Stein](docs/bilder/neu-muehle.webp) | ![Ein Stahlwerk mit Hochöfen](docs/bilder/neu-stahlwerk.webp) | ![Backsteinhäuser neben einer Brauerei](docs/bilder/neu-altstadt.webp) |
-| Windmühlen | Stahlwerk | Altstadt |
-
-Die neue Grafik ist im Spiel enthalten und eingeschaltet. In den Optionen lässt sie sich
-ausschalten, und jeder Spieler entscheidet das für sich.
-
-### Weniger klicken, mehr bauen
-
-![Der Routen-Manager: alle Busse mit Fahrplan und Gewinn in einer Liste](docs/bilder/routen-manager.webp)
-
-- **Suche mit Strg+F:** Städte, Haltestellen, Industrien und eigene Fahrzeuge finden und hinspringen.
-- **Gewinn je Linie:** Der Routen-Manager fasst Fahrzeuge mit denselben Halten zusammen.
-- **Haltestellen je Stadt:** Alle in einer Liste, mehrere auf einmal abreißen.
-- **Kinomodus mit F11:** Die Leisten verschwinden, und die Kamera fährt mit einem Fahrzeug mit.
-
-### Stabiler zu zweit
-
-- **Gleiche Regeln für beide:** Pannen, KI-Firmen, Stadtwachstum und weitere Spielregeln gibt jetzt der
-  Host vor. Bisher genügte ein Häkchen Unterschied in den Optionen, und die Welten liefen auseinander.
-- **Schlechte Leitung:** Verlorene oder vertauschte Pakete lassen den Beitritt nicht mehr abstürzen.
 
 ## Zu zweit spielen
 
@@ -110,6 +63,53 @@ Mitspielers und weiß für den eigenen. Mit „Zum letzten Ping springen“ fäh
 dorthin, und „Zum Mitspieler springen“ zeigt dir, wo der andere gerade hinschaut.
 
 <img src="docs/bilder/ping.png" width="480" alt="Ein Karten-Ping beim Mitspieler: die gelbe Stecknadel am Gleis und der Hinweis oben">
+
+## Neu in Version 5.0
+
+### Stabiler zu zweit
+
+- **Gleiche Regeln für beide:** Pannen, KI-Firmen, Stadtwachstum und weitere Spielregeln gibt jetzt der
+  Host vor. Bisher genügte ein Häkchen Unterschied in den Optionen, und die Welten liefen auseinander.
+- **Schlechte Leitung:** Verlorene oder vertauschte Pakete lassen den Beitritt nicht mehr abstürzen.
+
+### Aus Tag wird Nacht
+
+![Dieselbe Stadt vom Nachmittag bis in die Nacht: Das Licht wird golden, dann blau, und die Fenster gehen nach und nach an](docs/bilder/tag-nacht.webp)
+
+Abends wird das Licht golden, dann gehen in Häusern, Zügen und Bussen die Fenster einzeln an.
+Scheinwerfer leuchten auf die Strecke, Laternen spiegeln sich im Wasser, Flugzeuge blinken, und
+am Morgen wird das Licht rosa, bevor der Tag beginnt.
+
+### Regen und Schnee
+
+![Dieselbe Raffinerie am Tag, bei Nacht und im Winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
+
+Regen macht die Straßen nass, und man hört ihn. Schnee bleibt auf Dächern, Bäumen und Feldern
+liegen und taut im Frühling wieder. Beide Spieler sehen dasselbe Wetter.
+
+### Wer mag: alles neu gezeichnet, doppelt so fein
+
+165 Fahrzeuge, 76 Gebäude, 39 Bäume und 22 Industrien, dazu Brücken, Bahnhöfe, Flughäfen, Häfen,
+Straßen und der Boden. Auch alte Spielstände lassen sich damit spielen.
+
+| | | |
+|:---:|:---:|:---:|
+| ![Eine Ölplattform mit Bohrtürmen und Kränen](docs/bilder/neu-bohrinsel.webp) | ![Ein Hafen mit einem Luftkissenboot](docs/bilder/neu-hafen.webp) | ![Ein Zug in Firmenfarben auf einem Viadukt](docs/bilder/neu-viadukt.webp) |
+| Ölplattform | Hafen | Viadukt |
+| ![Zwei Windmühlen aus Stein](docs/bilder/neu-muehle.webp) | ![Ein Stahlwerk mit Hochöfen](docs/bilder/neu-stahlwerk.webp) | ![Backsteinhäuser neben einer Brauerei](docs/bilder/neu-altstadt.webp) |
+| Windmühlen | Stahlwerk | Altstadt |
+
+Das Spiel startet mit der alten Grafik, die neue ist schon dabei. In den Optionen wechselt ihr
+jederzeit zwischen „Original“ und „HD“, und jeder Spieler entscheidet das für sich.
+
+### Weniger klicken, mehr bauen
+
+![Der Routen-Manager: alle Busse mit Fahrplan und Gewinn in einer Liste](docs/bilder/routen-manager.webp)
+
+- **Suche mit Strg+F:** Städte, Haltestellen, Industrien und eigene Fahrzeuge finden und hinspringen.
+- **Gewinn je Linie:** Der Routen-Manager fasst Fahrzeuge mit denselben Halten zusammen.
+- **Haltestellen je Stadt:** Alle in einer Liste, mehrere auf einmal abreißen.
+- **Kinomodus mit F11:** Die Leisten verschwinden, und die Kamera fährt mit einem Fahrzeug mit.
 
 ## Was sonst noch dazugekommen ist
 

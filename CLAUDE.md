@@ -39,7 +39,8 @@ letzten Baus, dorthin zeigt die Desktop-Verknüpfung „OpenLoco Mehrspieler"),
 
 - Die **HD-Pakete** (`.hdp`, `.hdl`, `.hds`, über 500 MB) liegen nie in Git. `release.ps1` legt sie
   aus `C:\OL\_lokal\hd-pack-eigen` (oder `-Grafik <Ordner>`) als Ordner `hd` in die Spiel-Zip: Die Grafik ist
-  Teil des Spiels, kein Extra-Download. Schalter: Optionen, Reiter „Rendering“ (`hd_world`). Die
+  Teil des Spiels, kein Extra-Download. Auswahl „Original / HD“: Optionen, Reiter „Rendering“ (`hd_world`); **neue Spieler
+  starten mit „Original“** (Wunsch vom 30.12.2026: Hauptsache ist der Mehrspieler, auch auf der Startseite). Die
   Werkzeuge, mit denen sie entstehen (`mods\hd-grafik`), gibt es nur auf dem Zweig `experimentell`.
 - Die **Startseite** auf GitHub ist `README.md`. Bewegte Vorschauen sind animierte WebP in `docs\bilder\` (GitHub
   zeigt keine Videodateien aus dem Repository an). Der ganze Trailer hängt als Datei am Release v5.0, nie in Git.
