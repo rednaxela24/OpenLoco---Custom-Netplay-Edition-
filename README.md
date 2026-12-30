@@ -2,9 +2,9 @@
 
 # OpenLoco Netplay Edition
 
-**Locomotion, neu gezeichnet und für zwei Spieler gebaut.**
+**Locomotion zu zweit: online in derselben Welt, mit einer gemeinsamen Firma.**
 
-https://github.com/user-attachments/assets/020a63a9-e30b-4e17-a177-bcea9729043b
+https://github.com/user-attachments/assets/860bf644-4b61-465c-bfb2-e084890bc079
 
 **[Trailer in voller Auflösung](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
 **[Version 5.0 herunterladen](../../releases/latest)** ·
