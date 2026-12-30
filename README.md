@@ -4,9 +4,9 @@
 
 **Locomotion, neu gezeichnet und für zwei Spieler gebaut.**
 
-[![Ausschnitte aus dem Trailer: neue Städte, die Nacht bricht herein, Schnee bedeckt die Landschaft](docs/bilder/trailer-vorschau.webp)](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)
+https://github.com/user-attachments/assets/020a63a9-e30b-4e17-a177-bcea9729043b
 
-**[▶ Ganzer Trailer mit Musik (2:47)](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
+**[Trailer in voller Auflösung](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
 **[Version 5.0 herunterladen](../../releases/latest)** ·
 [Was ist neu?](CHANGELOG.md) ·
 [Losspielen](#herunterladen-und-losspielen)
