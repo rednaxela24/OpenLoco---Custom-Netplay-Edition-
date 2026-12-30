@@ -7,8 +7,8 @@
 // publishing, the script sets it to "vX.Y-dev" so that later local builds cannot be mistaken for
 // the released one. Since v3.5 the number simply counts releases and is independent of
 // kNetworkVersion (Network.h). Only the network version decides who can play together; the
-// title screen shows it next to this one as "(Netz N)".
+// title screen shows it next to this one as "(network N)".
 namespace OpenLoco::Network
 {
-    constexpr const char* kMultiplayerVersion = "v1.1-dev";
+    constexpr const char* kMultiplayerVersion = "v1.1";
 }
