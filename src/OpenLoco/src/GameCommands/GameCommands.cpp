@@ -97,7 +97,13 @@
 #include "World/Company.h"
 #include "World/CompanyManager.h"
 #include "World/StationManager.h"
+#include <algorithm>
 #include <cassert>
+#include <cstdlib>
+#include <cstring>
+#include <optional>
+#include <span>
+#include <vector>
 
 using namespace OpenLoco::Ui;
 
@@ -255,6 +261,93 @@ namespace OpenLoco::GameCommands
     }
 
     // 0x00431315
+    static bool _localQueryRunning = false;
+
+    bool isLocalQueryRunning()
+    {
+        return _localQueryRunning;
+    }
+
+    // OPENLOCO_QUERY_CHECK=1 (tests): the whole world before and after every local query, byte by
+    // byte. Whatever differs is a desync waiting to happen, because the other machine never asked.
+    class QueryWatch
+    {
+        static std::span<const uint8_t> state()
+        {
+            return { reinterpret_cast<const uint8_t*>(&getGameState()), sizeof(GameState) };
+        }
+
+        static std::span<const uint8_t> tiles()
+        {
+            const auto elements = World::TileManager::getElements();
+            return { reinterpret_cast<const uint8_t*>(elements.data()), elements.size_bytes() };
+        }
+
+        // Kept between the queries: a player hovering a tool asks many times a second.
+        static inline std::vector<uint8_t> _state;
+        static inline std::vector<uint8_t> _tiles;
+        static inline uint32_t _count = 0;
+
+        static void compare(const char* what, std::span<const uint8_t> before, std::span<const uint8_t> after)
+        {
+            const auto size = std::min(before.size(), after.size());
+            if (before.size() == after.size() && std::memcmp(before.data(), after.data(), size) == 0)
+            {
+                return;
+            }
+            const auto at = std::mismatch(before.begin(), before.begin() + size, after.begin()).first - before.begin();
+            Diagnostics::Logging::error("QUERY-LEAK: a local query changed the {} at offset {:#x}", what, at);
+        }
+
+    public:
+        static bool isOn()
+        {
+            static const bool on = std::getenv("OPENLOCO_QUERY_CHECK") != nullptr;
+            return on;
+        }
+
+        QueryWatch()
+        {
+            _state.assign(state().begin(), state().end());
+            _tiles.assign(tiles().begin(), tiles().end());
+        }
+
+        ~QueryWatch()
+        {
+            compare("game state", _state, state());
+            compare("map", _tiles, tiles());
+            if (++_count % 250 == 0)
+            {
+                Diagnostics::Logging::info("QUERY-CHECK: {} local queries compared", _count);
+            }
+        }
+    };
+
+    // While this player alone asks "could I, and what would it cost?" in a network game. Nobody
+    // else runs that query, so nothing in it may touch the shared world (30.12.2026: it made
+    // computer companies drop their building plans on one machine only).
+    class LocalQueryScope
+    {
+        bool _previous;
+        std::optional<QueryWatch> _watch;
+
+    public:
+        explicit LocalQueryScope(bool isLocal)
+            : _previous(_localQueryRunning)
+        {
+            _localQueryRunning = isLocal;
+            if (isLocal && QueryWatch::isOn())
+            {
+                _watch.emplace();
+            }
+        }
+
+        ~LocalQueryScope()
+        {
+            _localQueryRunning = _previous;
+        }
+    };
+
     uint32_t doCommand(GameCommand command, const registers& regs)
     {
         uint16_t flags = regs.bx;
@@ -268,6 +361,7 @@ namespace OpenLoco::GameCommands
 
         if ((flags & Flags::apply) == 0)
         {
+            const LocalQueryScope localQuery(!isWorldSimulationScope() && Network::isConnected());
             return loc_4313C6(esi, regs);
         }
 
@@ -300,7 +394,10 @@ namespace OpenLoco::GameCommands
             // while only querying would advance this instance's rng one extra time, which
             // is enough to make every later random decision differ. Catch it red handed.
             const auto rngBefore = getGameState().rng.srand_0();
-            const auto queryResult = loc_4313C6(esi, copyRegs);
+            const auto queryResult = [&]() {
+                const LocalQueryScope localQuery(true);
+                return loc_4313C6(esi, copyRegs);
+            }();
             const auto rngAfter = getGameState().rng.srand_0();
             if (rngBefore != rngAfter)
             {

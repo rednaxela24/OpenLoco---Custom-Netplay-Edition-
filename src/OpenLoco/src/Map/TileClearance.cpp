@@ -180,7 +180,10 @@ namespace OpenLoco::World::TileClearance
             // to clearance" and the other's did not, and the world checksum differed 12-32
             // ticks later. So a preview may show that the spot is buildable, but it must not
             // touch the AI. The real, replicated command sets the flag on both machines.
-            if (GameCommands::isGhostCommandRunning())
+            // The same goes for the query a player's machine runs before it sends a command (cost
+            // and error message): it set the flag there some ticks before the command itself ran on
+            // both. An AI that looked at its plan in between dropped it on one machine only.
+            if (GameCommands::isGhostCommandRunning() || GameCommands::isLocalQueryRunning())
             {
                 return ClearFuncResult::noCollision;
             }

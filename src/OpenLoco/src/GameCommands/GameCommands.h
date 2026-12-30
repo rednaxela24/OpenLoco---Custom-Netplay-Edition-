@@ -294,6 +294,10 @@ namespace OpenLoco::GameCommands
     CompanyId getUpdatingCompanyId();
     // True while the command being executed (also when nested) is a placement preview.
     bool isGhostCommandRunning();
+
+    // True while this player alone queries a command in a network game (cost, "is it possible?").
+    // Like a preview it exists on one machine only and must not change the shared world.
+    bool isLocalQueryRunning();
     void setUpdatingCompanyId(CompanyId companyId);
     uint8_t getCommandNestLevel();
     void resetCommandNestLevel();
