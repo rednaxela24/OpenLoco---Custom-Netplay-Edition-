@@ -1558,6 +1558,19 @@ Seiten des Selbsttests eine `openloco.yml` teilen: `selbsttest.ps1 -ClientUmgebu
 
 ---
 
+### 39. Verdecktes Fenster bremst das Spiel (v5.0, 30.12.2026)
+
+Der Selbsttest für das Release brach am Zeitlimit ab: 31 statt 40 Ticks je Sekunde, beim Vorspulen 85 statt
+120, Welten gleich. Ursache ist die Windows-Uhr: Ohne besonderen Wunsch weckt Windows ein schlafendes Programm nur
+alle 15,6 ms. SDL bittet um 1 ms, aber Windows 11 beachtet das nicht mehr, sobald das Fenster verdeckt,
+minimiert oder stumm ist. `fixedUpdate` schläft in Schritten von 1 ms, braucht dann zwei Weckrufe (31 ms) für einen
+Tick von 25 ms, und `MaxUpdateTime` wirft den Rest weg. Wechselt der Host in ein anderes Fenster, läuft das Spiel für
+beide langsamer. **Behoben:** `Platform::requestPreciseTimer()` setzt `timeBeginPeriod(1)` und schaltet das
+Ignorieren für diesen Prozess ab (`SetProcessInformation`, `ProcessPowerThrottling`). Gemessen mit unsichtbarem
+Fenster: wieder 40 und 120. `release.ps1` gibt dem Selbsttest außerdem 1200 s statt 660 s.
+
+---
+
 ## Funktionen, die dazugekommen sind
 
 - **Erleuchtete Hausfenster** (v4.5, `Paint/PaintBuilding.cpp`, Lichtart

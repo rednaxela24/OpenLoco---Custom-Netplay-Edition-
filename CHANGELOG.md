@@ -58,6 +58,8 @@ Netzwerkspiel. Beim Aktualisieren den ganzen Ordner neu entpacken, der Ordner `h
   doppelt und in falscher Reihenfolge. Beide Welten blieben gleich.
 
 ### Flüssiger und weniger Fehler
+- **Kein langsameres Spiel mehr im Hintergrund:** War das Fenster verdeckt oder minimiert, lief das Spiel unter
+  Windows 11 nur noch mit etwa 80 % Tempo, im Netzwerkspiel auch beim Mitspieler.
 - **Kein Hänger mehr beim Autosave** (9 statt 830 ms) und ruhiges Schieben der Karte, auch bei Nacht und im Winter.
 - **Seltener Hänger beim Start behoben**, der etwa jeden zehnten Start traf.
 - **Kein Ruckeln mehr ohne Tongerät**, wenn eigene Musik eingerichtet ist.

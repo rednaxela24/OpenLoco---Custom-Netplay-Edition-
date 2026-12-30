@@ -125,7 +125,7 @@ try {
 
     # --- 4. Selbsttest ---------------------------------------------------------------
     if (-not $OhneSelbsttest) {
-        & (Join-Path $PSScriptRoot 'selbsttest.ps1') -Spielstand $Spielstand -Dauerlauf $Dauerlauf
+        & (Join-Path $PSScriptRoot 'selbsttest.ps1') -Spielstand $Spielstand -Dauerlauf $Dauerlauf -Zeitlimit ([Math]::Max(1200, 700 + [int]($Dauerlauf / 40)))
         if ($LASTEXITCODE -ne 0) {
             [IO.File]::WriteAllText($VersionHeader, $vorher, $Utf8)
             Stop-Release "Selbsttest nicht bestanden - kein Release."

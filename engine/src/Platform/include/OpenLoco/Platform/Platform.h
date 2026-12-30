@@ -8,6 +8,8 @@
 namespace OpenLoco::Platform
 {
     uint32_t getTime();
+    // Sleeping one millisecond takes one millisecond, also behind other windows.
+    void requestPreciseTimer();
     fs::path getUserDirectory();
     fs::path promptDirectory(const std::string& title, void* hwnd);
     fs::path getCurrentExecutablePath();

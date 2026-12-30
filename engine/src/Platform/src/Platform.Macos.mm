@@ -16,6 +16,10 @@ namespace OpenLoco::Platform
         return (spec.tv_sec * 1000) + spec.tv_nsec / 1000000;
     }
 
+    void requestPreciseTimer()
+    {
+    }
+
     std::vector<fs::path> getDrives()
     {
         return {};
