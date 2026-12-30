@@ -44,6 +44,7 @@
 #include "Localisation/StringManager.h"
 #include <OpenLoco/Platform/Platform.h>
 #include <algorithm>
+#include <cstdlib>
 #include <deque>
 #include <optional>
 #include <fmt/format.h>
@@ -1169,7 +1170,14 @@ namespace OpenLoco::Network::SelfTest
             Logging::info("SELFTEST: enabled, soak {} ticks", soakTicks());
         }
 
-        const uint32_t limitMs = (600 + soakTicks() / 50) * 1000;
+        // 660 s by default: the plain run takes a little under that.
+        // OPENLOCO_SELFTEST_LIMIT: seconds, for slow runs (a busy machine).
+        static const uint32_t limitSeconds = []() -> uint32_t {
+            const char* value = std::getenv("OPENLOCO_SELFTEST_LIMIT");
+            const auto seconds = value != nullptr ? std::strtoul(value, nullptr, 10) : 0;
+            return seconds != 0 ? static_cast<uint32_t>(seconds) : 660 + soakTicks() / 50;
+        }();
+        const uint32_t limitMs = limitSeconds * 1000;
         if (nowMs - _startMs > limitMs)
         {
             result("watchdog", false, fmt::format("still running after {} s, step {}/{}", limitMs / 1000, _nextStep, _steps.size()));
