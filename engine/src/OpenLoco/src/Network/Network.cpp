@@ -14,6 +14,7 @@
 #include "Activity.h"
 #include "Upnp.h"
 #include "DesyncGuard.h"
+#include "Film.h"
 #include "SelfTest.h"
 #include "Socket.h"
 #include "Map/TileManager.h"
@@ -386,6 +387,7 @@ namespace OpenLoco::Network
             return;
         }
         SelfTest::onChatMessage(message);
+        Film::onChatMessage(message);
 
         // Machine-to-machine traffic shares the chat channel; players never typed it.
         if (message.starts_with("SYS ") || message.starts_with("SELFTEST "))

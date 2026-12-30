@@ -66,6 +66,7 @@
 #include "Network/DesyncGuard.h"
 #include "Network/MultiplayerVersion.h"
 #include "Network/Network.h"
+#include "Network/Film.h"
 #include "Network/SelfTest.h"
 #include "Objects/ObjectIndex.h"
 #include "Objects/ObjectManager.h"
@@ -948,6 +949,7 @@ namespace OpenLoco
                     // After the input handling on purpose: the self test acts like a player,
                     // so its commands have to come from where a player's commands come from.
                     Network::SelfTest::update();
+                    Network::Film::update();
                     Showcase::update();
                     Gfx::Hd::dumpIfRequested();
                     Network::DesyncGuard::update();
