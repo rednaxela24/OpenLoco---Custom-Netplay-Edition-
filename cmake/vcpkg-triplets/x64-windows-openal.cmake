@@ -5,7 +5,7 @@
 # As OpenAL32.dll it can be swapped. The static CRT keeps the DLL free of the Visual C++
 # redistributable, just like the exe. Everything else stays in x64-windows-static.
 #
-# Install (from <repository>\build\windows, see docs/ENTWICKLER.md):
+# Install (from <repository>\build\windows, see docs/DEVELOPERS.md):
 #   _deps\vcpkg-src\vcpkg.exe install openal-soft:x64-windows-openal --classic
 #       --overlay-triplets=..\..\cmake\vcpkg-triplets --x-install-root=vcpkg_openal
 set(VCPKG_TARGET_ARCHITECTURE x64)

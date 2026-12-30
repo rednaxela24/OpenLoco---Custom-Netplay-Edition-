@@ -1,28 +1,29 @@
 # ============================================================
-# OpenLoco - vollstaendige Konfiguration (Referenz)
+# OpenLoco - complete configuration (reference)
 # ============================================================
 #
-# Das ist eine komplette openloco.yml mit allen Schluesseln, die dieser
-# Build kennt, auf Standardwerten. Die Datei, die das Spiel tatsaechlich
-# liest, liegt hier:
+# This is a full openloco.yml with every key this build knows,
+# set to its default value. The file the game actually reads is
+# here:
 #
-#     %AppData%\Roaming\OpenLoco\openloco.yml
+#     %AppData%\OpenLoco\openloco.yml
 #
-# Sie wird beim ersten Start automatisch angelegt und bei jedem Beenden
-# neu geschrieben. Wer will, kann diese Datei dorthin kopieren und dann
-# nur noch loco_install_path eintragen.
+# It is created on the first start and rewritten every time the
+# game closes. If you like, copy this file there and then only
+# fill in loco_install_path.
 #
-# Fuer den Mehrspieler sind vier Werte relevant:
+# Four values matter for multiplayer:
 #
-#   network.enabled        muss true sein, sonst fehlt der
-#                          Mehrspieler-Knopf im Titelbildschirm
-#   companyAIDisabled      muss bei allen gleich sein (Simulation)
-#   breakdowns_disabled    muss bei allen gleich sein (Simulation)
-#   networkDesyncTrace     nur zur Fehlersuche, siehe ganz unten
+#   network.enabled        must be true, otherwise there is no
+#                          multiplayer button on the title screen
+#   companyAIDisabled      changes the simulation
+#   breakdowns_disabled    changes the simulation
+#   networkDesyncTrace     for debugging only, see near the end
 #
-# Stehen die beiden mittleren Werte unterschiedlich, rechnen die Rechner
-# ab der ersten Sekunde verschiedene Dinge aus und die Spielwelten laufen
-# auseinander.
+# With version 1.1 on both sides, the host's gameplay settings
+# count for both players. If one player uses 1.0, the two middle
+# values must be the same for both, otherwise the computers
+# calculate different things and the game worlds drift apart.
 #
 # ============================================================
 
@@ -79,7 +80,7 @@ audio:
     getMeToGladstoneBay: false
     sandyTrackBlues: false
     locomotionTitle: false
-# Ohne enabled: true gibt es keinen Mehrspieler-Knopf im Titelbildschirm.
+# Without enabled: true there is no multiplayer button on the title screen.
 network:
   enabled: true
 loco_install_path: ""
@@ -119,11 +120,11 @@ zoom_to_cursor: true
 autosave_amount: 12
 autosave_frequency: 1
 exportObjectsWithSaves: true
-# MUSS bei allen Mitspielern gleich sein (veraendert die Simulation)
+# Changes the simulation: in a network game the host's value counts (1.0: must match)
 breakdowns_disabled: false
 buildLockedVehicles: false
 cheats_menu_enabled: false
-# MUSS bei allen Mitspielern gleich sein. false = KI-Firmen spielen mit.
+# false = computer companies take part. The host's value counts (1.0: must match)
 companyAIDisabled: false
 disableVehicleLoadPenaltyCheat: false
 displayLockedVehicles: false
@@ -196,11 +197,11 @@ shortcuts:
   gameSpeedExtraFastForward: ""
   openDebugWindow: F10
 scenarioSelectedTab: 0
-# Nur zur Fehlersuche. Schreibt eine Zeile pro Tick, bremst das Spiel
-# spuerbar und blaeht die Logs auf hunderttausende Zeilen auf.
+# For debugging only. Writes one line per tick, slows the game down
+# noticeably and bloats the logs to hundreds of thousands of lines.
 networkDesyncTrace: false
-# --- Mehrspieler-Komfort (gilt nur im Netzwerkspiel) ---
-# Nach einem erkannten Desync holt sich der Mitspieler selbst die Welt neu.
+# --- Multiplayer conveniences (network games only) ---
+# After a detected desync the second player fetches the world again automatically.
 mpAutoResync: true
-# Automatisch speichern alle so viele Minuten Echtzeit (statt jeden Spielmonat).
+# Autosave every this many minutes of real time (instead of every game month).
 mpAutosaveMinutes: 5
