@@ -2,6 +2,7 @@
 #include "Config.h"
 #include "Economy/Expenditures.h"
 #include "Entities/EntityManager.h"
+#include "Network/WorldRules.h"
 #include "VehiclePickupAir.h"
 #include "VehiclePickupWater.h"
 #include "Vehicles/Vehicle.h"
@@ -100,7 +101,7 @@ namespace OpenLoco::GameCommands
             Vehicles::Vehicle sourceTrain(*sourceHead);
             Vehicles::Vehicle destTrain(*destHead);
 
-            if (sourceHead != destHead && !Config::get().keepCargoModifyPickup)
+            if (sourceHead != destHead && !Network::isWorldRule(Network::WorldRule::keepCargoModifyPickup))
             {
                 [&train = sourceTrain, &targetBogie = *sourceBogie]() {
                     for (auto& car : train.cars)

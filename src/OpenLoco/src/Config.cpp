@@ -181,7 +181,7 @@ namespace OpenLoco::Config
         _config.displayLockedVehicles = config["displayLockedVehicles"].as<bool>(false);
         _config.invertRightMouseViewPan = config["invertRightMouseViewPan"].as<bool>(false);
         _config.townGrowthDisabled = config["townGrowthDisabled"].as<bool>(false);
-        _config.trainsReverseAtSignals = config["trainsReverseAtSignals"].as<bool>(false);
+        _config.trainsReverseAtSignals = config["trainsReverseAtSignals"].as<bool>(true);
         _config.disableStationSizeLimit = config["disableStationSizeLimit"].as<bool>(false);
         _config.showAiPlanningAsGhosts = config["showAiPlanningAsGhosts"].as<bool>(false);
         _config.keepCargoModifyPickup = config["keepCargoModifyPickup"].as<bool>(false);

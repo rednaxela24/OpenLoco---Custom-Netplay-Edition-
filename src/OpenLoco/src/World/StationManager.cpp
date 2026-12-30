@@ -13,6 +13,7 @@
 #include "Map/SurfaceElement.h"
 #include "Map/TileManager.h"
 #include "MessageManager.h"
+#include "Network/WorldRules.h"
 #include "Objects/IndustryObject.h"
 #include "Scenario/ScenarioManager.h"
 #include "SceneManager.h"
@@ -584,7 +585,7 @@ namespace OpenLoco::StationManager
     // 0x0048FEF4
     bool exceedsStationSize(Station& station, World::Pos3 pos)
     {
-        if (Config::get().disableStationSizeLimit)
+        if (Network::isWorldRule(Network::WorldRule::stationSizeLimitDisabled))
         {
             return false;
         }

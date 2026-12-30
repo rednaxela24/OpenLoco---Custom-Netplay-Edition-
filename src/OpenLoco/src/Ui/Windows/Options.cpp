@@ -13,6 +13,7 @@
 #include "Localisation/LanguageFiles.h"
 #include "Localisation/Languages.h"
 #include "Localisation/StringIds.h"
+#include "Network/WorldRules.h"
 #include "Objects/CompetitorObject.h"
 #include "Objects/CurrencyObject.h"
 #include "Objects/InterfaceSkinObject.h"
@@ -2254,32 +2255,32 @@ namespace OpenLoco::Ui::Windows::Options
                 self.activatedWidgets |= (1ULL << Widx::enableCheatsToolbarButton);
             }
 
-            if (Config::get().breakdownsDisabled)
+            if (Network::isWorldRule(Network::WorldRule::breakdownsDisabled))
             {
                 self.activatedWidgets |= (1ULL << Widx::disable_vehicle_breakdowns);
             }
 
-            if (Config::get().trainsReverseAtSignals)
+            if (Network::isWorldRule(Network::WorldRule::trainsReverseAtSignals))
             {
                 self.activatedWidgets |= (1ULL << Widx::trainsReverseAtSignals);
             }
 
-            if (Config::get().disableVehicleLoadPenaltyCheat)
+            if (Network::isWorldRule(Network::WorldRule::vehicleLoadPenaltyDisabled))
             {
                 self.activatedWidgets |= (1ULL << Widx::disable_vehicle_load_penalty);
             }
 
-            if (Config::get().disableStationSizeLimit)
+            if (Network::isWorldRule(Network::WorldRule::stationSizeLimitDisabled))
             {
                 self.activatedWidgets |= (1ULL << Widx::disableStationSizeLimit);
             }
 
-            if (Config::get().companyAIDisabled)
+            if (Network::isWorldRule(Network::WorldRule::companyAIDisabled))
             {
                 self.activatedWidgets |= (1ULL << Widx::disableAICompanies);
             }
 
-            if (Config::get().townGrowthDisabled)
+            if (Network::isWorldRule(Network::WorldRule::townGrowthDisabled))
             {
                 self.activatedWidgets |= (1ULL << Widx::disableTownExpansion);
             }
@@ -2287,6 +2288,14 @@ namespace OpenLoco::Ui::Windows::Options
             if (Config::get().exportObjectsWithSaves)
             {
                 self.activatedWidgets |= (1ULL << Widx::export_plugin_objects);
+            }
+
+            // In a network game the host's values count for both and stay as they were at its start.
+            if (Network::areWorldRulesFrozen())
+            {
+                self.disabledWidgets |= (1ULL << Widx::disable_vehicle_breakdowns) | (1ULL << Widx::trainsReverseAtSignals)
+                    | (1ULL << Widx::disable_vehicle_load_penalty) | (1ULL << Widx::disableStationSizeLimit)
+                    | (1ULL << Widx::disableAICompanies) | (1ULL << Widx::disableTownExpansion);
             }
 
             self.widgets[Widx::export_plugin_objects].hidden = !ObjectManager::getCustomObjectsInIndexStatus();

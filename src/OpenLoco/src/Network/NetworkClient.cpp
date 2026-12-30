@@ -7,6 +7,7 @@
 #include "Logging.h"
 #include "Map/TileManager.h"
 #include "Objects/ObjectIndex.h"
+#include "Network/WorldRules.h"
 #include "NetworkConnection.h"
 #include "S5/S5.h"
 #include "SceneManager.h"
@@ -363,6 +364,7 @@ void NetworkClient::receiveRequestStateResponsePacket(const RequestStateResponse
         // "1 of 0 chunks", took that for the whole world and imported it: crash while joining.
         _requestStateNumChunks = response.numChunks;
         _requestStateTotalSize = response.totalSize;
+        _requestStateWorldRules = response.worldRules;
         finishStateTransfer();
     }
 }
@@ -458,6 +460,7 @@ void NetworkClient::processFullState(std::span<uint8_t const> fullData)
     _resyncPending = false;
     _desynced = false;
     _logImportedState = true;
+    adoptWorldRules(_requestStateWorldRules);
     // The rng history and any waiting server samples describe the world being replaced.
     _pendingRngSamples.clear();
     DesyncGuard::reset();

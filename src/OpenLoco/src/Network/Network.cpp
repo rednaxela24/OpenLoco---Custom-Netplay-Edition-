@@ -15,6 +15,7 @@
 #include "SelfTest.h"
 #include "Socket.h"
 #include "Map/TileManager.h"
+#include "Network/WorldRules.h"
 #include "Ui/Window.h"
 #include "Viewport.hpp"
 #include "World/CompanyManager.h"
@@ -191,6 +192,7 @@ namespace OpenLoco::Network
             _server->listen(bind, port);
 
             _mode = NetworkMode::server;
+            freezeWorldRules();
             SceneManager::addSceneFlags(SceneManager::Flags::networked);
             SceneManager::addSceneFlags(SceneManager::Flags::networkHost);
 
@@ -231,6 +233,7 @@ namespace OpenLoco::Network
         _server = nullptr;
         _client = nullptr;
         _mode = NetworkMode::none;
+        releaseWorldRules();
     }
 
     // Set when the host announced that it is leaving. Acted on in update(), never inside the

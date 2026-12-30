@@ -4,6 +4,7 @@
 #include "GameCommands/GameCommands.h"
 #include "Map/StationElement.h"
 #include "Map/TileManager.h"
+#include "Network/WorldRules.h"
 #include "Vehicles/Vehicle.h"
 #include "Vehicles/Vehicle1.h"
 #include "Vehicles/Vehicle2.h"
@@ -80,7 +81,7 @@ namespace OpenLoco::GameCommands
         });
 
         train.head->vehicleFlags |= VehicleFlags::commandStop;
-        if (!Config::get().keepCargoModifyPickup)
+        if (!Network::isWorldRule(Network::WorldRule::keepCargoModifyPickup))
         {
             for (auto& car : train.cars)
             {

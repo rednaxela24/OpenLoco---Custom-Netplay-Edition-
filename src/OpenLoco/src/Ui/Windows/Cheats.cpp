@@ -10,6 +10,7 @@
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
 #include "Localisation/StringManager.h"
+#include "Network/WorldRules.h"
 #include "Objects/InterfaceSkinObject.h"
 #include "Objects/ObjectManager.h"
 #include "Scenario/Scenario.h"
@@ -634,7 +635,7 @@ namespace OpenLoco::Ui::Windows::Cheats
                 self.disabledWidgets |= (1 << Widx::checkbox_build_locked_vehicles);
             }
 
-            if (Config::get().buildLockedVehicles)
+            if (Network::isWorldRule(Network::WorldRule::buildLockedVehicles))
             {
                 self.activatedWidgets |= (1 << Widx::checkbox_build_locked_vehicles);
             }
@@ -643,13 +644,23 @@ namespace OpenLoco::Ui::Windows::Cheats
                 self.activatedWidgets &= ~(1 << Widx::checkbox_build_locked_vehicles);
             }
 
-            if (Config::get().keepCargoModifyPickup)
+            if (Network::isWorldRule(Network::WorldRule::keepCargoModifyPickup))
             {
                 self.activatedWidgets |= (1 << Widx::checkbox_keep_cargo_modify_pickup);
             }
             else
             {
                 self.activatedWidgets &= ~(1 << Widx::checkbox_keep_cargo_modify_pickup);
+            }
+
+            // In a network game the host's values count for both and stay as they were at its start.
+            if (Network::areWorldRulesFrozen())
+            {
+                self.disabledWidgets |= (1 << Widx::checkbox_build_locked_vehicles) | (1 << Widx::checkbox_keep_cargo_modify_pickup);
+            }
+            else
+            {
+                self.disabledWidgets &= ~(1 << Widx::checkbox_keep_cargo_modify_pickup);
             }
         }
 
