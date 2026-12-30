@@ -15,6 +15,7 @@ Aufruf (PowerShell):
              laufendem Rendern reicht das nicht (27.12.2026), dann z. B. 1800.
 -Programm    OpenLoco.exe; Standard ist der frische Bau aus scripts\build.ps1
              (C:\OL\_lokal\build\windows\Release, siehe gemeinsam.ps1).
+-ClientProgramm  andere OpenLoco.exe fuer den Client, z. B. das letzte Release: spielt es noch mit?
 
 -HostUmgebung, -ClientUmgebung  Umgebungsvariablen nur fuer eine Seite ("NAME=WERT", ...), damit
              beide Rechner verschieden eingestellt sind, z. B. HD-Grafik nur beim Host:
@@ -33,6 +34,7 @@ param(
     [int]$Dauerlauf = 0,
     [int]$Zeitlimit = 0,
     [string]$Programm = "",
+    [string]$ClientProgramm = '',
     [string[]]$HostUmgebung = @(),
     [string[]]$ClientUmgebung = @(),
     [double[]]$Stoerung = @()
@@ -72,14 +74,14 @@ function Get-NewLogs { Get-ChildItem $logOrdner -Filter '*.log' | Where-Object {
 
 # Start-Process vererbt die Umgebung dieses Skripts: vor jedem Start die Werte der Seite
 # setzen, danach die alten zurueck.
-function Start-Seite([string[]]$umgebung, [object[]]$argumente) {
+function Start-Seite([string[]]$umgebung, [object[]]$argumente, [string]$exe = $Programm) {
     $alt = @{}
     foreach ($zeile in $umgebung) {
         $name, $wert = $zeile -split '=', 2
         $alt[$name] = [Environment]::GetEnvironmentVariable($name)
         [Environment]::SetEnvironmentVariable($name, $wert)
     }
-    try { return Start-Process -FilePath $Programm -ArgumentList $argumente -WorkingDirectory $arbeitsordner -PassThru }
+    try { return Start-Process -FilePath $exe -ArgumentList $argumente -WorkingDirectory (Split-Path $exe) -PassThru }
     finally { foreach ($name in $alt.Keys) { [Environment]::SetEnvironmentVariable($name, $alt[$name]) } }
 }
 
@@ -111,7 +113,7 @@ if ($Stoerung.Count -gt 0) {
     if ($leitung.HasExited) { Stop-Process -Id $hostProzess.Id -Force; throw "netzstoerung.py laeuft nicht (Python vorhanden?)." }
     Write-Host "Leitung    : $($Stoerung[0]) % Verlust, $($Stoerung[1]) + 0-$($Stoerung[2]) ms, $($Stoerung[3]) % doppelt"
 }
-$clientProzess = Start-Seite $ClientUmgebung $clientArgumente
+$clientProzess = Start-Seite $ClientUmgebung $clientArgumente $(if ($ClientProgramm) { $ClientProgramm } else { $Programm })
 Write-Host "Host PID $($hostProzess.Id), Client PID $($clientProzess.Id) - Test laeuft ..."
 
 $grenze = $(if ($Zeitlimit -gt 0) { $Zeitlimit + 60 } else { 720 + [int]($Dauerlauf / 50) })
