@@ -1491,8 +1491,13 @@ namespace OpenLoco::Network::SelfTest
         {
             _snapshotsBefore = DesyncGuard::getSnapshotCount();
             _autoResyncsBefore = DesyncGuard::getAutoResyncCount();
-            Logging::info("SELFTEST: injecting a desync - drawing one extra number from the shared rng");
-            gPrng1().randNext();
+            // Not one extra draw, as it was until 30.12.2026: this side then happened to need one
+            // draw less right afterwards, both generators were equal again before the next check,
+            // and the test failed although nothing was wrong with the detection. A changed state
+            // never comes back by itself.
+            Logging::info("SELFTEST: injecting a desync - changing the state of the shared rng");
+            auto& rng = gPrng1();
+            rng = Core::Prng(rng.srand_0() ^ 0x5A5A5A5A, rng.srand_1());
             return;
         }
         if (verb == "CHECK-DESYNC")
