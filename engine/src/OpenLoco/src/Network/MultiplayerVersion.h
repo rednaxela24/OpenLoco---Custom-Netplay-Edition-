@@ -10,5 +10,5 @@
 // title screen shows it next to this one as "(network N)".
 namespace OpenLoco::Network
 {
-    constexpr const char* kMultiplayerVersion = "v5.1";
+    constexpr const char* kMultiplayerVersion = "v5.1-dev";
 }
