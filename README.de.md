@@ -8,7 +8,7 @@ https://github.com/user-attachments/assets/5ab1aa7f-13fa-4612-b497-794be6afe8d0
 
 **[Trailer in voller Auflösung](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
 **[Version aussuchen und herunterladen](#version-aussuchen)** ·
-[Was ist neu?](CHANGELOG.md) ·
+[Was ist neu? (Englisch)](CHANGELOG.md) ·
 [Losspielen](#herunterladen-und-losspielen) ·
 [English](README.md)
 
