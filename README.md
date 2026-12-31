@@ -9,13 +9,16 @@
 *Left the host, right the guest. Both lay track towards each other, and every piece appears on both screens at the
 same moment.*
 
-**[Download version 1.1](../../releases/latest)** ·
+**[Download version 1.1](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/tag/v1.1)** ·
 [Get started](#get-started) ·
 [Manual](docs/MANUAL.md) ·
 [What's new](CHANGELOG.md) ·
 [For developers](docs/DEVELOPERS.md)
 
 </div>
+
+> This is the **multiplayer-only** version. The one with day and night, weather and HD graphics is on the
+> [main page](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-#pick-your-version), where you can compare the two.
 
 OpenLoco Multiplayer is [OpenLoco](https://github.com/OpenLoco/OpenLoco), the open source remake of *Chris Sawyer's
 Locomotion*, with a working multiplayer mode for two players. You build in the same world at the same time and share
@@ -54,8 +57,8 @@ You need Windows 10 or 11 (64 bit) and the original *Chris Sawyer's Locomotion*,
 [Steam](https://store.steampowered.com/app/356430/) or
 [GOG](https://www.gog.com/game/chris_sawyers_locomotion). It only has to be installed, you never start it.
 
-**1. Download and extract.** Get the zip from [Releases](../../releases/latest), extract all of it and run
-`OpenLoco.exe`. On the first start the game may ask for the folder of the original. Windows may warn about an unknown
+**1. Download and extract.** Get the zip of [version 1.1](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/tag/v1.1), extract all of it
+and run `OpenLoco.exe`. On the first start the game may ask for the folder of the original. Windows may warn about an unknown
 publisher, because the program is not signed: "More info", then "Run anyway".
 
 **2. Prepare the connection.** The easiest way is a shared VPN such as [Radmin VPN](https://www.radmin-vpn.com/) or
@@ -101,7 +104,7 @@ The two editions cannot play with each other, so choose the same one.
 
 ## Bugs, ideas, code
 
-Bug reports and ideas are welcome as an [issue](../../issues), in English or German. If the two worlds drifted apart,
+Bug reports and ideas are welcome as an [issue](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/issues), in English or German. If the two worlds drifted apart,
 please choose "Export all logs" in the network menu (map button at the bottom right) on **both** computers and attach
 both zips. A desync can only be found by comparing the two sides.
 

@@ -18,9 +18,8 @@ offline version comes with every download as `README.txt`.
 
 ### Download and start
 
-1. On the right-hand side of the project page, click
-   [**Releases**](https://github.com/rednaxela24/OpenLoco-Multiplayer/releases) and download
-   `OpenLoco-Multiplayer-…-Windows-x64.zip` from the latest version.
+1. Open [**version 1.1**](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/tag/v1.1)
+   and download `OpenLoco-Multiplayer-v1.1-Windows-x64.zip`.
 2. Right-click the zip, choose **"Extract All…"** and unpack it, for example to `C:\Games\`.
    Do not start the game from inside the zip, that does not work.
 3. In the unpacked folder, double-click **`OpenLoco.exe`**.
@@ -142,7 +141,7 @@ player. There is a short pause, then you carry on. If that does not work, just c
 **If you want to help find the bug:** both of you choose **"Export all logs"** in the network
 menu (this also works after the game). The game packs the logs and the save games from the
 moment of the desync into a zip and shows it in Explorer. Open an
-[issue](https://github.com/rednaxela24/OpenLoco-Multiplayer/issues) and attach **both** zips.
+[issue](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/issues) and attach **both** zips.
 A desync can only be found by comparing them.
 
 **Want to read the logs live?** Start `OpenLoco-Konsole.exe` instead of `OpenLoco.exe`. It is
