@@ -6,9 +6,8 @@ Newest version first. The notes are in English from version 5.1 on; everything u
 
 ## v5.1 - 2026-12-30
 
-**Multiplayer first: one desync less, and the game looks like Locomotion again.** Please update both computers.
-5.1 still plays with 5.0 (network version 17), but the desync below is only gone when both of you have 5.1. Old
-saves load as always.
+**Multiplayer first: one desync less, and the game looks like Locomotion again.** All players need the
+same version. Old saves load as always.
 
 - **Desync with computer companies fixed.** Before you build something, your computer asks its own world whether
   that is possible and what it costs. If the spot was on a route a computer company had planned, that question
@@ -19,10 +18,10 @@ saves load as always.
 - **English manual:** `README.txt` in the download now covers everything. The German one is still `LIESMICH.txt`.
 
 New here? Download the zip below, extract all of it and run
-`OpenLoco.exe`. You need the original *Chris Sawyer's Locomotion*, and both players need the same version.
+`OpenLoco.exe`. You need the original *Chris Sawyer's Locomotion*.
 
-*Deutsch: Ein Desync ist behoben, der beim Bauen in der Nähe von KI-Firmen auftreten konnte. Bitte beide
-aktualisieren. Das Spiel startet jetzt mit der alten Grafik, die neue lässt sich in den Optionen wählen („Rendering“ →
+*Deutsch: Ein Desync ist behoben, der beim Bauen in der Nähe von KI-Firmen auftreten konnte. Alle Spieler
+brauchen dieselbe Version. Das Spiel startet jetzt mit der alten Grafik, die neue lässt sich in den Optionen wählen („Rendering“ →
 „Grafik“). Wer schon mit HD gespielt hat, behält HD. Die Anleitung gibt es jetzt auch vollständig auf Englisch.*
 
 ## v5.0 - 2026-12-30
