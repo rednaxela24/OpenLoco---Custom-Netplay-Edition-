@@ -35,8 +35,7 @@ Newest version first. Changes to plain OpenLoco are listed in the
 - **Long buses in lists.** Before, the rear of long buses was cut off in the vehicle and station
   lists. They are now shown in full.
 
-The network version is still 16, so 1.1 can join 1.0 and the other way round. Both players
-should update anyway, because some fixes only work when both have them.
+All players need the same version.
 
 ## v1.0
 
