@@ -7,7 +7,7 @@
 https://github.com/user-attachments/assets/5ab1aa7f-13fa-4612-b497-794be6afe8d0
 
 **[Trailer in voller Auflösung](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4)** ·
-**[Version 5.1 herunterladen](../../releases/latest)** ·
+**[Version aussuchen und herunterladen](#version-aussuchen)** ·
 [Was ist neu?](CHANGELOG.md) ·
 [Losspielen](#herunterladen-und-losspielen) ·
 [English](README.md)
@@ -20,8 +20,20 @@ entstanden sind. Dazu kommen Tag und Nacht, Wetter und, wer mag, eine neu gezeic
 Grafik. Ihr spielt zusammen in derselben Welt, mit einer gemeinsamen Firma und einer
 gemeinsamen Kasse. Das Spielgefühl ist das von Locomotion geblieben.
 
-> **Nur den Mehrspieler?** [OpenLoco Multiplayer](https://github.com/rednaxela24/OpenLoco-Multiplayer) ist das
-> normale OpenLoco plus Zwei-Spieler-Modus, sonst unverändert.
+## Version aussuchen
+
+| | **Netplay Edition 5.1** | **Nur Mehrspieler 1.1** |
+|---|:---:|:---:|
+| **Richtig für dich, wenn** | du auch die Extras willst | du Locomotion wie früher willst, nur zu zweit |
+| Zwei Spieler, eine Firma, Chat, Markierungen | ✓ | ✓ |
+| Tag und Nacht, Wetter | ✓ | |
+| Routen-Manager, Suche, Fahrzeuge erneuern | ✓ | |
+| HD-Grafik zum Einschalten | ✓ | |
+| **Herunterladen** | **[Version 5.1](../../releases/latest)** (103 MB) | **[Version 1.1](../../releases/tag/v1.1)** (13 MB) |
+| Seite und Quellcode | diese Seite (Zweig `main`) | [Zweig `multiplayer-only`](../../tree/multiplayer-only) |
+
+Unsicher? Nimm die Netplay Edition. Sie startet mit der alten Grafik, und die Extras drängen sich nicht auf. Ihr
+braucht beide dieselbe Version, die zwei können nicht miteinander spielen.
 
 ## Zu zweit spielen
 

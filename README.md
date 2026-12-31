@@ -6,7 +6,7 @@
 
 https://github.com/user-attachments/assets/5ab1aa7f-13fa-4612-b497-794be6afe8d0
 
-**[Download version 5.1](../../releases/latest)** ·
+**[Pick your version and download](#pick-your-version)** ·
 [Trailer in full resolution](https://github.com/rednaxela24/OpenLoco---Custom-Netplay-Edition-/releases/download/v5.0/OpenLoco-5.0-Trailer.mp4) ·
 [Get started](#get-started) ·
 [What's new](CHANGELOG.md) ·
@@ -19,8 +19,20 @@ source remake of *Chris Sawyer's Locomotion*, with a working multiplayer mode fo
 same world at the same time and share one company. Day and night, weather, a few tools for big networks and
 optional redrawn graphics come on top. It is free, and it still plays like Locomotion.
 
-> **Only want the multiplayer?** [OpenLoco Multiplayer](https://github.com/rednaxela24/OpenLoco-Multiplayer) is
-> plain OpenLoco plus the two-player mode, with nothing else changed.
+## Pick your version
+
+| | **Netplay Edition 5.1** | **Multiplayer only 1.1** |
+|---|:---:|:---:|
+| **Made for you if** | you want the extras too | you want Locomotion as it is, just for two |
+| Two players, one company, chat, map pings | ✓ | ✓ |
+| Day and night, weather | ✓ | |
+| Route manager, search, renewing vehicles | ✓ | |
+| Optional HD graphics | ✓ | |
+| **Download** | **[Version 5.1](../../releases/latest)** (103 MB) | **[Version 1.1](../../releases/tag/v1.1)** (13 MB) |
+| Page and source code | this page (branch `main`) | [branch `multiplayer-only`](../../tree/multiplayer-only) |
+
+Not sure? Take the Netplay Edition. It starts with the original graphics, and the extras stay out of your way. Both of
+you need the same version, the two cannot play with each other.
 
 ## Play together
 
