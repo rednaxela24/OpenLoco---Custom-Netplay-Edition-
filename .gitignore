@@ -51,6 +51,3 @@ __pycache__/
 # vcpkg
 vcpkg/
 vcpkg_installed/
-
-# Renderings of the original Locomotion buildings: private, never publish (copy in _lokal\privat-originals)
-mods/custom-buildings/previews/originals/

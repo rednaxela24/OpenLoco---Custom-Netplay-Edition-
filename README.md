@@ -36,7 +36,7 @@ you need the same version, the two cannot play with each other.
 
 ## Play together
 
-![Two screens side by side: the host lays track from the left, the guest from the right, they meet in the middle and the first train runs over the new line on both screens](docs/bilder/build-together.webp)
+![Two screens side by side: the host lays track from the left, the guest from the right, they meet in the middle and the first train runs over the new line on both screens](docs/images/build-together.webp)
 
 *Left the host, right the guest. Both lay track towards each other, and every piece appears on both screens at
 the same moment.*
@@ -52,7 +52,7 @@ to approve anything, and every purchase comes out of the same account.
 - A balance per player, so you both know where the money went
 - Autosave during network games, and a message when someone leaves
 
-<img src="docs/bilder/ping-en.png" width="480" alt="A map ping from the other player: a yellow pin next to the track and a note at the top of the screen">
+<img src="docs/images/ping.png" width="480" alt="A map ping from the other player: a yellow pin next to the track and a note at the top of the screen">
 
 ### Made for real internet connections
 
@@ -68,14 +68,14 @@ only works if both worlds stay exactly the same. A lot of work went into that:
 
 ### Day turns into night
 
-![The same town from afternoon to night: the light turns golden, then blue, and the windows light up one by one](docs/bilder/tag-nacht.webp)
+![The same town from afternoon to night: the light turns golden, then blue, and the windows light up one by one](docs/images/day-night.webp)
 
 In the evening, windows light up one by one in houses, trains and buses. Headlights shine on the track, street
 lamps are reflected in the water, and in the morning the light turns pink before the day begins.
 
 ### Rain and snow
 
-![The same refinery by day, at night and in winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
+![The same refinery by day, at night and in winter](docs/images/refinery-day-night-winter.jpg)
 
 Rain makes the roads wet, and you can hear it. Snow settles on roofs, trees and fields and melts in spring. Both
 players see the same weather.
@@ -84,18 +84,19 @@ players see the same weather.
 
 The game starts with the original graphics you know. If you like, switch to the redrawn set in the options at any
 time: 165 vehicles, 76 buildings, 39 trees and 22 industries, plus bridges, stations, airports, harbours and the
-ground. Each player decides for themselves, and old saves work with both.
+ground. Each player decides for themselves, and old saves work with both. I designed the look together with the AI,
+[more on that below](#how-it-came-about).
 
 | | | |
 |:---:|:---:|:---:|
-| ![An oil platform with derricks and cranes](docs/bilder/neu-bohrinsel.webp) | ![A harbour with a hovercraft](docs/bilder/neu-hafen.webp) | ![A train in company colours on a viaduct](docs/bilder/neu-viadukt.webp) |
+| ![An oil platform with derricks and cranes](docs/images/hd-oil-platform.webp) | ![A harbour with a hovercraft](docs/images/hd-harbour.webp) | ![A train in company colours on a viaduct](docs/images/hd-viaduct.webp) |
 | Oil platform | Harbour | Viaduct |
-| ![Two stone windmills](docs/bilder/neu-muehle.webp) | ![A steelworks with blast furnaces](docs/bilder/neu-stahlwerk.webp) | ![Brick houses next to a brewery](docs/bilder/neu-altstadt.webp) |
+| ![Two stone windmills](docs/images/hd-windmills.webp) | ![A steelworks with blast furnaces](docs/images/hd-steelworks.webp) | ![Brick houses next to a brewery](docs/images/hd-old-town.webp) |
 | Windmills | Steelworks | Old town |
 
 ### Less clicking, more building
 
-![The route manager: all buses with orders and profit in one list](docs/bilder/routen-manager.webp)
+![The route manager: all buses with orders and profit in one list](docs/images/route-manager.webp)
 
 - **Route manager:** all vehicles of one kind with their orders and profit. Copy a route to many vehicles or
   delete several at once.
@@ -123,7 +124,7 @@ You need Windows 10 or 11 (64 bit) and the original *Chris Sawyer's Locomotion*,
 
 Both players need the **same version**. It is shown at the bottom left of the title screen.
 
-![The title screen with the version at the bottom left and "Multiplayer Mode" below the four icons](docs/bilder/title-screen.png)
+![The title screen with the version at the bottom left and "Multiplayer Mode" below the four icons](docs/images/title-screen.png)
 
 The full manual, with all functions and help for connection problems, is in every download as `README.txt`.
 
@@ -135,9 +136,13 @@ to actually play, because the two worlds drifted apart after a short while. Afte
 started on it myself.
 
 To be honest: my own programming skills would not have taken me far. I built this together with Claude Code, so a
-large part of the code is AI generated, and the redrawn graphics come from AI-written scripts and 3D models. Behind
-it are countless evenings of testing over the internet. Every desync we found was traced back to its cause, and many of the
-features above started as a wish on one of those evenings.
+large part of the code is AI generated. Behind it are countless evenings of testing over the internet. Every desync
+we found was traced back to its cause, and many of the features above started as a wish on one of those evenings.
+
+The redrawn graphics are teamwork too, and I co-designed them. How things should look was my decision: muted colours
+instead of a toy look, weathered but not rusty, towns that do not all look the same, and small things like load straps
+on the trucks. Whatever did not fit Locomotion went back and was made again. The models and pictures themselves were
+then made with AI-written scripts.
 
 **Found a bug, or want to tell me how your game went?** [Open an issue](../../issues), in English or German.
 If something went wrong in a network game, "Export all logs" in the map menu creates the files that help most.

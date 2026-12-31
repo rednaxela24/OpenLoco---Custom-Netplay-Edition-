@@ -16,5 +16,5 @@ The original data of Chris Sawyer's Locomotion is not included. Every player
 needs their own copy (GOG or Steam).
 
 The redrawn graphics in the folder "hd" are part of this edition and under the
-MIT licence as well. Their models are new and were made with the help of AI
-tools.
+MIT licence as well. They were designed by rednaxela24 together with AI tools,
+and their models are new.

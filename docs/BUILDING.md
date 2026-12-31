@@ -38,7 +38,6 @@ save both worlds at the same tick. `openloco compare -a host.SV5 guest.SV5` then
 | `engine/src/OpenLoco/src/Graphics/HdSprites.*` | Optional redrawn graphics from the folder `hd` |
 | `engine/src/OpenLoco/src/Graphics/DayNight.*`, `Weather.*`, `Lights.*` | Day and night, weather, lights |
 | `engine/src/OpenLoco/src/Ui/Windows/RouteManager.cpp`, `SearchWindow.cpp` | Route manager, search |
-| `mods/custom-buildings/` | Own building objects and the tools that make them |
 
 ## Rules for the network code
 

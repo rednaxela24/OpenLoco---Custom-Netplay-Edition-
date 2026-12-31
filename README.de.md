@@ -37,10 +37,10 @@ braucht beide dieselbe Version, die zwei können nicht miteinander spielen.
 
 ## Zu zweit spielen
 
-![Der Host baut ein Gleis Stück für Stück, beim Mitspieler erscheint jedes Stück im selben Moment](docs/bilder/bauen-live.gif)
+![Zwei Bildschirme nebeneinander: Der Host baut das Gleis von links, der Mitspieler von rechts, in der Mitte treffen sie sich, und der erste Zug fährt auf beiden Bildschirmen über die neue Strecke](docs/images/build-together.webp)
 
-*Links baut der Host mit dem Gleisbau-Werkzeug, rechts schaut der Mitspieler zu. Jedes Stück
-erscheint bei beiden im selben Moment, und die Kosten gehen von derselben Kasse ab.*
+*Links der Host, rechts der Mitspieler. Beide bauen aufeinander zu, und jedes Stück erscheint bei
+beiden im selben Moment. Die Kosten gehen von derselben Kasse ab.*
 
 Im Mehrspielermodus baut ihr beide gleichzeitig. Einer zieht die Strecke zum Bergwerk,
 während der andere in der Stadt Busse einsetzt oder die Fahrpläne aufräumt. Niemand muss
@@ -58,7 +58,7 @@ verkauft hat, und die Bilanz pro Spieler zeigt, wer wie viel ausgegeben hat.
 - Automatisches Speichern während des Netzwerkspiels
 - Eine Meldung, wenn die Verbindung abbricht oder einer das Spiel verlässt
 
-![Das Fenster „Bilanz pro Spieler“ mit den Ausgaben beider Spieler und den letzten Aktivitäten](docs/bilder/bilanz-pro-spieler.png)
+![Das Fenster „Bilanz pro Spieler“ mit den Ausgaben beider Spieler und den letzten Aktivitäten](docs/images/balance-de.png)
 
 ### Chat und Ping
 
@@ -66,14 +66,14 @@ Eine Nachricht schreibt ihr mit **F1** oder über das Kartenmenü unten rechts i
 Zeitleiste. Sie erscheint beim anderen eine halbe Minute lang oben in der Bildmitte, und der
 Chat-Verlauf hebt die letzten Nachrichten auf.
 
-![Das Eingabefeld für eine Chat-Nachricht](docs/bilder/chat-eingabe.png)
+![Das Eingabefeld für eine Chat-Nachricht](docs/images/chat-de.png)
 
 Wenn ihr etwas zeigen wollt, klickt mit der **mittleren Maustaste** auf die Karte (oder
 **Strg + Linksklick**). Die Stelle bekommt bei beiden eine Stecknadel, gelb für den Ping des
 Mitspielers und weiß für den eigenen. Mit „Zum letzten Ping springen“ fährt die Kamera direkt
 dorthin, und „Zum Mitspieler springen“ zeigt dir, wo der andere gerade hinschaut.
 
-<img src="docs/bilder/ping.png" width="480" alt="Ein Karten-Ping beim Mitspieler: die gelbe Stecknadel am Gleis und der Hinweis oben">
+<img src="docs/images/ping-de.png" width="480" alt="Ein Karten-Ping beim Mitspieler: die gelbe Stecknadel am Gleis und der Hinweis oben">
 
 ## Neu seit Version 5.0
 
@@ -87,7 +87,7 @@ dorthin, und „Zum Mitspieler springen“ zeigt dir, wo der andere gerade hinsc
 
 ### Aus Tag wird Nacht
 
-![Dieselbe Stadt vom Nachmittag bis in die Nacht: Das Licht wird golden, dann blau, und die Fenster gehen nach und nach an](docs/bilder/tag-nacht.webp)
+![Dieselbe Stadt vom Nachmittag bis in die Nacht: Das Licht wird golden, dann blau, und die Fenster gehen nach und nach an](docs/images/day-night.webp)
 
 Abends wird das Licht golden, dann gehen in Häusern, Zügen und Bussen die Fenster einzeln an.
 Scheinwerfer leuchten auf die Strecke, Laternen spiegeln sich im Wasser, Flugzeuge blinken, und
@@ -95,7 +95,7 @@ am Morgen wird das Licht rosa, bevor der Tag beginnt.
 
 ### Regen und Schnee
 
-![Dieselbe Raffinerie am Tag, bei Nacht und im Winter](docs/bilder/raffinerie-tag-nacht-winter.jpg)
+![Dieselbe Raffinerie am Tag, bei Nacht und im Winter](docs/images/refinery-day-night-winter.jpg)
 
 Regen macht die Straßen nass, und man hört ihn. Schnee bleibt auf Dächern, Bäumen und Feldern
 liegen und taut im Frühling wieder. Beide Spieler sehen dasselbe Wetter.
@@ -103,13 +103,14 @@ liegen und taut im Frühling wieder. Beide Spieler sehen dasselbe Wetter.
 ### Wer mag: alles neu gezeichnet, doppelt so fein
 
 165 Fahrzeuge, 76 Gebäude, 39 Bäume und 22 Industrien, dazu Brücken, Bahnhöfe, Flughäfen, Häfen,
-Straßen und der Boden. Auch alte Spielstände lassen sich damit spielen.
+Straßen und der Boden. Auch alte Spielstände lassen sich damit spielen. Das Aussehen habe ich zusammen mit der KI
+[entworfen](#wie-es-entstanden-ist).
 
 | | | |
 |:---:|:---:|:---:|
-| ![Eine Ölplattform mit Bohrtürmen und Kränen](docs/bilder/neu-bohrinsel.webp) | ![Ein Hafen mit einem Luftkissenboot](docs/bilder/neu-hafen.webp) | ![Ein Zug in Firmenfarben auf einem Viadukt](docs/bilder/neu-viadukt.webp) |
+| ![Eine Ölplattform mit Bohrtürmen und Kränen](docs/images/hd-oil-platform.webp) | ![Ein Hafen mit einem Luftkissenboot](docs/images/hd-harbour.webp) | ![Ein Zug in Firmenfarben auf einem Viadukt](docs/images/hd-viaduct.webp) |
 | Ölplattform | Hafen | Viadukt |
-| ![Zwei Windmühlen aus Stein](docs/bilder/neu-muehle.webp) | ![Ein Stahlwerk mit Hochöfen](docs/bilder/neu-stahlwerk.webp) | ![Backsteinhäuser neben einer Brauerei](docs/bilder/neu-altstadt.webp) |
+| ![Zwei Windmühlen aus Stein](docs/images/hd-windmills.webp) | ![Ein Stahlwerk mit Hochöfen](docs/images/hd-steelworks.webp) | ![Backsteinhäuser neben einer Brauerei](docs/images/hd-old-town.webp) |
 | Windmühlen | Stahlwerk | Altstadt |
 
 Das Spiel startet mit der alten Grafik, die neue ist schon dabei. In den Optionen wechselt ihr
@@ -117,7 +118,7 @@ jederzeit zwischen „Original“ und „HD“, und jeder Spieler entscheidet da
 
 ### Weniger klicken, mehr bauen
 
-![Der Routen-Manager: alle Busse mit Fahrplan und Gewinn in einer Liste](docs/bilder/routen-manager.webp)
+![Der Routen-Manager: alle Busse mit Fahrplan und Gewinn in einer Liste](docs/images/route-manager.webp)
 
 - **Suche mit Strg+F:** Städte, Haltestellen, Industrien und eigene Fahrzeuge finden und hinspringen.
 - **Gewinn je Linie:** Der Routen-Manager fasst Fahrzeuge mit denselben Halten zusammen.
@@ -171,7 +172,7 @@ jedem Download als `LIESMICH.txt` bei. Die Kurzfassung:
 **1. Entpacken und starten.** Die Zip mit „Alle extrahieren“ entpacken und `OpenLoco.exe`
 starten. Beim ersten Start fragt das Spiel nach dem Ordner, in dem Locomotion installiert ist.
 
-![Der Titelbildschirm mit der Version unten links und dem Knopf „Mehrspieler-Modus“ unter den vier Symbolen](docs/bilder/titelbildschirm.png)
+![Der Titelbildschirm mit der Version unten links und dem Knopf für den Mehrspieler-Modus unter den vier Symbolen, hier auf Englisch](docs/images/title-screen.png)
 
 **2. Verbindung vorbereiten.** Der Host braucht eine Adresse, unter der der Mitspieler ihn
 erreicht. Am einfachsten ist ein gemeinsames VPN wie [Radmin VPN](https://www.radmin-vpn.com/):
@@ -185,7 +186,7 @@ das Disketten-Symbol klicken und **„Starte Server“** wählen. Fragt die Wind
 den Zugriff erlauben. Am besten startet der Host den Server, bevor gebaut wird: Dann bekommt
 die gemeinsame Firma das anderthalbfache Startguthaben.
 
-![Das Disketten-Menü mit „Starte Server“](docs/bilder/menue-starte-server.png)
+![Das Disketten-Menü mit „Starte Server“](docs/images/start-server-de.png)
 
 **4. Mitspieler: beitreten.** Im Titelbildschirm auf **„Mehrspieler-Modus“** klicken, die
 Adresse des Hosts eingeben und mit Enter bestätigen. Nach ein paar Sekunden ist die Welt
@@ -211,6 +212,12 @@ gebaut habe ich es zusammen mit Claude Code, ein großer Teil des Codes ist also
 Dahinter stecken aber unzählige Testabende über das Internet. Jeder Desync, den wir gefunden
 haben, wurde bis zu seiner Ursache verfolgt, und vieles von dem, was oben steht, ist an
 genau diesen Abenden als Wunsch entstanden.
+
+Auch die neue Grafik ist Teamarbeit, die Designs habe ich mit entworfen. Wie es aussehen soll, habe
+ich entschieden: gedeckte Farben statt Spielzeug-Look, gealtert, aber nicht verrostet, Städte, die
+nicht alle gleich aussehen, und Kleinigkeiten wie Spanngurte auf den Lastwagen. Was nicht zu
+Locomotion passte, ging zurück und wurde neu gemacht. Die Modelle und Bilder selbst sind dann mit
+KI-geschriebenen Skripten entstanden.
 
 ## Lizenz und Dank
 
